@@ -480,6 +480,33 @@
     return chosen?{time:chosen.time,beat:chosen.beat,chainIndex:chosen.chainIndex,chainBar:chosen.chainBar}:
       {time:now+.05,beat:0,chainIndex:playbackChainIndex,chainBar:playbackChainBarCount};
   }
+  // v0.17.5: a BPM edit must never create an extra, closely spaced click.
+  // v0.17.5's "now + 50ms" boundary could land just after an already queued
+  // click (especially during a long press repeating every 70ms).  Keep the
+  // existing audio timeline and replace a *future scheduled* beat in place.
+  function stableBpmChangeBoundary(){
+    if(!playing||!audioCtx||audioCtx.state!=='running')return null;
+    const now=audioCtx.currentTime;
+    // Audio output already queued too close to 'now' cannot safely be replaced:
+    // WebAudio cancellation and rescheduling need a little render headroom.
+    const minLead=.105;
+    const mode=state.ui.changeApply||'now';
+    const upcoming=visualQueue.filter(e=>!e.countIn&&e.time>=now+minLead&&
+      (mode!=='nextBar'||e.beat===0)).sort((a,b)=>a.time-b.time)[0];
+    if(upcoming)return {time:upcoming.time,beat:upcoming.beat,chainIndex:upcoming.chainIndex,chainBar:upcoming.chainBar};
+    // Low BPM or background buffering can leave the next beat outside the
+    // pre-scheduled visual queue. The scheduler's nextNoteTime is the first
+    // unscheduled rhythmic step: never add a new click ahead of this time.
+    if(!Number.isFinite(nextNoteTime)||nextNoteTime<now+minLead)return null;
+    const meter=getPlaybackMeter(),sub=SUBDIVISIONS[state.subdivision]||SUBDIVISIONS[1];
+    const stepsPerBar=Math.max(1,meter.beats*sub.count);
+    const futureStep=clamp(stepIndex,0,stepsPerBar-1);
+    const remaining=mode==='nextBar'?(stepsPerBar-futureStep)%stepsPerBar:0;
+    const duration=(60/state.bpm)*(4/meter.denominator)/sub.count;
+    const nextStep=mode==='nextBar'?0:futureStep;
+    return {time:nextNoteTime+remaining*duration,step:nextStep,
+      beat:Math.floor(nextStep/sub.count),chainIndex:playbackChainIndex,chainBar:playbackChainBarCount};
+  }
   function rescheduleLiveRhythm(boundary=liveChangeBoundary()){
     if(!boundary||!playing||!audioCtx||scheduleBusy)return;
     const time=Math.max(audioCtx.currentTime+.04,boundary.time);
@@ -489,7 +516,8 @@
     if(state.meterChainEnabled&&boundary.chainIndex>=0){playbackChainIndex=clamp(boundary.chainIndex,0,state.meterChain.length-1);playbackChainBarCount=boundary.chainBar||0;}
     const meter=getPlaybackMeter();
     const info=SUBDIVISIONS[state.subdivision]||SUBDIVISIONS[1];
-    stepIndex=clamp(boundary.beat||0,0,meter.beats-1)*info.count;
+    stepIndex=Number.isInteger(boundary.step)?clamp(boundary.step,0,meter.beats*info.count-1):
+      clamp(boundary.beat||0,0,meter.beats-1)*info.count;
     nextNoteTime=time;clockLast=null;
     if(stepIndex>0&&['drum','both'].includes(state.playbackMode)){
       const beatDuration=(60/state.bpm)*(4/meter.denominator);
@@ -501,7 +529,9 @@
   function setBpm(v,{userEdit=false}={}){
     const next=clamp(Math.round(Number(v)||state.bpm),BPM_MIN,BPM_MAX);
     if(next===state.bpm)return;
-    const boundary=userEdit?liveChangeBoundary():null;
+    // Preserve phase on user BPM edits; repeated +/- holds must not retrigger
+    // a click every key-repeat interval or stack a second click over the first.
+    const boundary=userEdit?stableBpmChangeBoundary():null;
     state.bpm=next;persistBpmSoon();updateBpmUiOnly();
     if(boundary)rescheduleLiveRhythm(boundary);
   }
@@ -978,7 +1008,7 @@
     // thread to prepare future audio nodes; actual clicks remain Web Audio.
     if(!clockWorkletNode&&!clockWorkletLoading&&audioCtx.audioWorklet&&window.AudioWorkletNode){
       const workletContext=audioCtx;
-      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.17.4')
+      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.17.5')
         .then(()=>{
           if(audioCtx!==workletContext||clockWorkletNode)return;
           clockWorkletNode=new AudioWorkletNode(audioCtx,'beatronome-audio-clock');
@@ -992,7 +1022,7 @@
         .finally(()=>{if(audioCtx===workletContext)clockWorkletLoading=null;});
     }
     if(!clockWorker&&typeof Worker!=='undefined'){
-      try{clockWorker=new Worker('./clock-worker.js?v=0.17.4');
+      try{clockWorker=new Worker('./clock-worker.js?v=0.17.5');
         clockWorker.onmessage=()=>{if(playing){if(clockDriver!=='audio-worklet')clockDriver='worker';scheduleTick();}};
         clockWorker.onerror=e=>{console.warn('Scheduler worker unavailable',e.message);clockWorker?.terminate();clockWorker=null;};
       }catch(e){console.warn('Scheduler worker unavailable',e);}
@@ -1321,7 +1351,7 @@
   function knowledgePractice(item){captureUndo('Knowledge 연습 시작');state.groove.genreEnabled=false;state.playbackMode='metro';state.bpm=item?.bpm||100;state.subdivision=item?.type==='scale'?2:1;state.practice.countInBars=1;persist();renderAll();switchTab('metronome');notify(`${item?.label||'이론'} · ${state.bpm} BPM 연습`);}
   window.BeatronomeBridge={recordKnowledge:knowledgeRecord,toggleKnowledgeFavorite:knowledgeToggleFavorite,startKnowledgePractice:knowledgePractice,isKnowledgeFavorite:id=>(state.library.knowledgeFavorites||[]).some(x=>x.id===id),refreshKnowledgeMemory:renderKnowledgeMemory};
 
-  const APP_VERSION='0.17.4';
+  const APP_VERSION='0.17.5';
   let swRegistration=null;
   let offlinePreparing=false;
   let updateWorker=null;
