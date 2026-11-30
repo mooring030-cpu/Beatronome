@@ -232,7 +232,7 @@
   }
   function getTimingStats(){return {samples:clockChecks,meanIntervalErrorMs:clockChecks?Math.round(clockErrorSum/clockChecks*1000*100)/100:0,maxIntervalErrorMs:Math.round(clockErrorMax*1000*100)/100,recoveries:clockRecoveries,driver:clockDriver,hidden:document.hidden,scope:'Web Audio scheduled timestamps; hardware and OS background playback are not guaranteed'};}
 
-  let wakeLock=null,visualQueue=[],drumVisualQueue=[],rafId=null,tapTimes=[],toastTimer=null,drag=null,dialDragging=false,repeatDelay=null,repeatTimer=null,bpmPersistTimer=null;
+  let wakeLock=null,visualQueue=[],drumVisualQueue=[],normalizeNextMainClick=false,rafId=null,tapTimes=[],toastTimer=null,drag=null,bpmPersistTimer=null;
   let selectedGenre=state.groove.genre||'Rock';
   let basicBuffers={},basicLoading=null,miniMuted=false;
   let tunerStream=null,tunerSource=null,tunerAnalyser=null,tunerRaf=null,tunerActiveString=-1;
@@ -450,7 +450,7 @@
   function setSelectedMeterField(key,value){
     const boundary=liveChangeBoundary();
     if(state.meterChainEnabled){ensureChain();const m=state.meterChain[selectedChainIndex];if(key==='beats'){m.beats=clamp(Number(value),1,16);m.pattern=normalizePattern(m.pattern,m.beats);}else m.denominator=Number(value);}
-    else {if(key==='beats'){state.beatsPerBar=clamp(Number(value),1,16);ensureNormalPattern();}else state.denominator=Number(value);}persist();if(boundary)rescheduleLiveRhythm(boundary);
+    else {if(key==='beats'){state.beatsPerBar=clamp(Number(value),1,16);ensureNormalPattern();}else state.denominator=Number(value);}persist();if(boundary)rescheduleLiveRhythm(boundary,{normalizeFirstClick:true});
   }
   function flushPendingBpmSave(){
     if(!bpmPersistTimer)return;
@@ -465,23 +465,33 @@
     if($('miniBpm'))$('miniBpm').textContent=state.bpm;
     if($('focusBpm'))$('focusBpm').textContent=state.bpm;
     if(stageMode&&$('stageBpm'))$('stageBpm').textContent=state.bpm;
-    const angle=-135+(state.bpm-BPM_MIN)/(BPM_MAX-BPM_MIN)*270;
-    if($('tempoDial'))$('tempoDial').style.setProperty('--angle',`${angle}deg`);
     if($('meterTop')&&!state.meterChainEnabled)$('meterTop').textContent=`${meter.beats}/${meter.denominator}`;
   }
   function liveChangeBoundary(){
-    if(!playing||!audioCtx)return null;
+    if(!playing||!audioCtx||audioCtx.state!=='running')return null;
     const now=audioCtx.currentTime;
+    const minLead=.105; // same buffer safety margin as live BPM edits
     const mode=state.ui.changeApply||'now';
-    if(mode==='now')return {time:now+.05,beat:0,chainIndex:playbackChainIndex,chainBar:playbackChainBarCount};
-    const candidates=visualQueue.filter(x=>!x.countIn&&x.time>now+.03&&
-      (mode==='nextBeat'||x.beat===0)).sort((a,b)=>a.time-b.time);
-    const chosen=candidates[0];
-    return chosen?{time:chosen.time,beat:chosen.beat,chainIndex:chosen.chainIndex,chainBar:chosen.chainBar}:
-      {time:now+.05,beat:0,chainIndex:playbackChainIndex,chainBar:playbackChainBarCount};
+    // Reuse the NEXT actually scheduled main beat, never insert a fresh beat 1
+    // at now+50ms. This avoids a stray strong click whenever subdivision or
+    // meter changes in the middle of a measure.
+    const next=visualQueue.filter(x=>!x.countIn&&x.time>=now+minLead&&
+      (mode!=='nextBar'||x.beat===0)).sort((a,b)=>a.time-b.time)[0];
+    if(next)return {time:next.time,beat:next.beat,chainIndex:next.chainIndex,chainBar:next.chainBar};
+    if(!Number.isFinite(nextNoteTime))return null;
+    const meter=getPlaybackMeter(),sub=SUBDIVISIONS[state.subdivision]||SUBDIVISIONS[1];
+    const perBar=Math.max(1,meter.beats*sub.count);
+    const idx=((stepIndex%perBar)+perBar)%perBar;
+    let offset=mode==='nextBar'?(perBar-idx)%perBar:(sub.count-idx%sub.count)%sub.count;
+    const duration=(60/state.bpm)*(4/meter.denominator)/sub.count;
+    let when=nextNoteTime+offset*duration;
+    const increment=mode==='nextBar'?perBar:sub.count;
+    while(when<now+minLead){offset+=increment;when=nextNoteTime+offset*duration;}
+    const beat=mode==='nextBar'?0:Math.floor((idx+offset)%perBar/sub.count);
+    return {time:when,beat,chainIndex:playbackChainIndex,chainBar:playbackChainBarCount};
   }
-  // v0.17.5: a BPM edit must never create an extra, closely spaced click.
-  // v0.17.5's "now + 50ms" boundary could land just after an already queued
+  // v0.17.6: a BPM edit must never create an extra, closely spaced click.
+  // v0.17.6's "now + 50ms" boundary could land just after an already queued
   // click (especially during a long press repeating every 70ms).  Keep the
   // existing audio timeline and replace a *future scheduled* beat in place.
   function stableBpmChangeBoundary(){
@@ -507,7 +517,7 @@
     return {time:nextNoteTime+remaining*duration,step:nextStep,
       beat:Math.floor(nextStep/sub.count),chainIndex:playbackChainIndex,chainBar:playbackChainBarCount};
   }
-  function rescheduleLiveRhythm(boundary=liveChangeBoundary()){
+  function rescheduleLiveRhythm(boundary=liveChangeBoundary(),{normalizeFirstClick=false}={}){
     if(!boundary||!playing||!audioCtx||scheduleBusy)return;
     const time=Math.max(audioCtx.currentTime+.04,boundary.time);
     cancelFutureMetroSources(time);cancelFutureDrumSources(time);
@@ -519,6 +529,8 @@
     stepIndex=Number.isInteger(boundary.step)?clamp(boundary.step,0,meter.beats*info.count-1):
       clamp(boundary.beat||0,0,meter.beats-1)*info.count;
     nextNoteTime=time;clockLast=null;
+    // Explicit first-beat sync must override a pending live-edit normalization.
+    normalizeNextMainClick=!!normalizeFirstClick;
     if(stepIndex>0&&['drum','both'].includes(state.playbackMode)){
       const beatDuration=(60/state.bpm)*(4/meter.denominator);
       const firstDrumStep=Math.ceil(16*(boundary.beat||0)/meter.beats);
@@ -533,7 +545,7 @@
     // a click every key-repeat interval or stack a second click over the first.
     const boundary=userEdit?stableBpmChangeBoundary():null;
     state.bpm=next;persistBpmSoon();updateBpmUiOnly();
-    if(boundary)rescheduleLiveRhythm(boundary);
+    if(boundary)rescheduleLiveRhythm(boundary,{normalizeFirstClick:true});
   }
   function userSetBpm(v,{capture=false}={}){
     if(state.ui.bpmLocked){notify('BPM Lock이 켜져 있습니다.');return false;}
@@ -584,7 +596,6 @@
     if($('mobileDockBpm'))$('mobileDockBpm').textContent=state.bpm;if($('mobileDockPlay')){$('mobileDockPlay').textContent=playing?'Ⅱ':'▶';$('mobileDockPlay').classList.toggle('playing',playing);}
     if($('miniBpm')){$('miniBpm').textContent=state.bpm;$('miniMeter').textContent=`${meter.beats}/${meter.denominator}`;$('miniPlay').classList.toggle('playing',playing);$('miniPlayIcon').textContent=playing?'Ⅱ':'▶';$('miniPlayLabel').textContent=playing?'STOP':'START';$('miniModeText').textContent=!state.groove.genreEnabled?'METRONOME ONLY':state.playbackMode==='metro'?'METRO':state.playbackMode==='drum'?'DRUM':`METRO + ${state.groove.selectedName||'DRUM'}`;$('miniMute').classList.toggle('on',miniMuted);}
     document.body.classList.toggle('is-playing',playing);updateSessionStatus();renderUiExtras();renderCoreSettingSummary();renderQuickActions();
-    const angle=-135+(state.bpm-BPM_MIN)/(BPM_MAX-BPM_MIN)*270;$('tempoDial').style.setProperty('--angle',`${angle}deg`);
     renderBeats();renderMeterChain();
   }
   let beatPopoverIndex=-1;
@@ -653,7 +664,7 @@
     const count=['randomMuteEnabled','internalEnabled','autoTempoEnabled','timerEnabled','gradualEnabled'].filter(k=>t[k]).length;$('trainingCount').textContent=count;$('trainingCount').classList.toggle('hidden',count===0);$('trainingList').classList.toggle('hidden',!trainingExpanded);$('trainingToggle').setAttribute('aria-expanded',String(trainingExpanded));$('trainingChevron').textContent=trainingExpanded?'⌃':'⌄';
   }
   function renderSound(){
-    const g=$('soundGrid');g.innerHTML='';Object.entries(SOUND_LABELS).forEach(([key,label])=>{const b=document.createElement('button');b.dataset.sound=key;b.className=`sound-card card ${state.sound===key?'selected':''}`;b.innerHTML=`<span class="sound-symbol">${key==='basic'?'◉':'♪'}</span><strong>${label}</strong><span>${state.sound===key?'✓ 사용 중':key==='basic'?'녹음 샘플 · 강/약/일반':'미리듣기'}</span>`;b.onclick=async()=>{captureUndo('음색 변경');const boundary=liveChangeBoundary();state.sound=key;persist();if(boundary)rescheduleLiveRhythm(boundary);renderSound();renderCore();await ensureAudio();if(key==='basic')await loadBasicSamples();synthClick(audioCtx.currentTime+.03,key,true,state.volume,'strong',SUBDIVISIONS[state.subdivision]?.bank||1);};g.appendChild(b);});$('volume').value=Math.round(state.volume*100);$('volumeOut').textContent=`${Math.round(state.volume*100)}%`;setRangeStyle($('volume'),10,100,Math.round(state.volume*100));if($('outputBoost')){$('outputBoost').value=Math.round(state.outputBoost*100);$('outputBoostOut').textContent=`${Math.round(state.outputBoost*100)}%${state.outputBoost>=2.5?' ⚠':''}`;setRangeStyle($('outputBoost'),50,400,Math.round(state.outputBoost*100));$$('#boostPresets [data-boost]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.boost)===state.outputBoost));}
+    const g=$('soundGrid');g.innerHTML='';Object.entries(SOUND_LABELS).forEach(([key,label])=>{const b=document.createElement('button');b.dataset.sound=key;b.className=`sound-card card ${state.sound===key?'selected':''}`;b.innerHTML=`<span class="sound-symbol">${key==='basic'?'◉':'♪'}</span><strong>${label}</strong><span>${state.sound===key?'✓ 사용 중':key==='basic'?'녹음 샘플 · 강/약/일반':'미리듣기'}</span>`;b.onclick=async()=>{captureUndo('음색 변경');const boundary=liveChangeBoundary();state.sound=key;persist();if(boundary)rescheduleLiveRhythm(boundary,{normalizeFirstClick:true});renderSound();renderCore();await ensureAudio();if(key==='basic')await loadBasicSamples();synthClick(audioCtx.currentTime+.03,key,true,state.volume,'strong',SUBDIVISIONS[state.subdivision]?.bank||1);};g.appendChild(b);});$('volume').value=Math.round(state.volume*100);$('volumeOut').textContent=`${Math.round(state.volume*100)}%`;setRangeStyle($('volume'),10,100,Math.round(state.volume*100));if($('outputBoost')){$('outputBoost').value=Math.round(state.outputBoost*100);$('outputBoostOut').textContent=`${Math.round(state.outputBoost*100)}%${state.outputBoost>=2.5?' ⚠':''}`;setRangeStyle($('outputBoost'),50,400,Math.round(state.outputBoost*100));$$('#boostPresets [data-boost]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.boost)===state.outputBoost));}
   }
 
   function applyGroovePreset(preset){
@@ -936,7 +947,7 @@
     const next=Number(value);if(!SUBDIVISIONS[next]||next===state.subdivision)return;
     captureUndo('분할 변경');const boundary=liveChangeBoundary();
     state.subdivision=next;persist();
-    if(boundary)rescheduleLiveRhythm(boundary);
+    if(boundary)rescheduleLiveRhythm(boundary,{normalizeFirstClick:true});
     renderCore();
   }
 
@@ -986,10 +997,12 @@
     let audible=pat!=='mute'&&subAudible,trainingMuted=false;if(t.internalEnabled){const cycle=Math.max(1,t.soundBars+t.muteBars),phase=barIndex%cycle;if(phase>=t.soundBars)trainingMuted=true;}
     let mutePct=t.randomMuteEnabled?t.randomMute:0;if(t.gradualEnabled){const sec=Math.max(0,audioCtx.currentTime-startTime),ratio=clamp(sec/Math.max(1,t.gradualSeconds),0,1);mutePct=Math.max(mutePct,t.gradualTarget*ratio);}if(audible&&!trainingMuted&&mutePct>0&&Math.random()*100<mutePct)trainingMuted=true;audible=audible&&!trainingMuted;
     if(audible&&['metro','both'].includes(state.playbackMode)){
-      const role=isMain?(pat==='accent'?'strong':'normal'):'weak';
-      // Enforce a clear rhythmic hierarchy in every subdivision:
-      // beat-1 accent > other downbeats > offbeat/subdivision clicks.
-      // This also compensates for level differences between the recorded Basic banks.
+      // A live BPM/subdivision edit should not synthesize a one-off strong
+      // sample for the FIRST resumed click. Use the same normal click as the
+      // following main beats, then restore explicit user Accent(A) patterns.
+      const neutralizeFirst=isMain&&normalizeNextMainClick;
+      const role=isMain?(neutralizeFirst?'normal':pat==='accent'?'strong':'normal'):'weak';
+      if(neutralizeFirst)normalizeNextMainClick=false;
       const roleGain=role==='strong'?1.18:role==='normal'?.86:.38;
       rememberMetroSources(time,synthClick(time,state.sound,role==='strong',state.volume*roleGain,role,subInfo.bank));
     }
@@ -1008,7 +1021,7 @@
     // thread to prepare future audio nodes; actual clicks remain Web Audio.
     if(!clockWorkletNode&&!clockWorkletLoading&&audioCtx.audioWorklet&&window.AudioWorkletNode){
       const workletContext=audioCtx;
-      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.17.5')
+      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.17.6')
         .then(()=>{
           if(audioCtx!==workletContext||clockWorkletNode)return;
           clockWorkletNode=new AudioWorkletNode(audioCtx,'beatronome-audio-clock');
@@ -1022,7 +1035,7 @@
         .finally(()=>{if(audioCtx===workletContext)clockWorkletLoading=null;});
     }
     if(!clockWorker&&typeof Worker!=='undefined'){
-      try{clockWorker=new Worker('./clock-worker.js?v=0.17.5');
+      try{clockWorker=new Worker('./clock-worker.js?v=0.17.6');
         clockWorker.onmessage=()=>{if(playing){if(clockDriver!=='audio-worklet')clockDriver='worker';scheduleTick();}};
         clockWorker.onerror=e=>{console.warn('Scheduler worker unavailable',e.message);clockWorker?.terminate();clockWorker=null;};
       }catch(e){console.warn('Scheduler worker unavailable',e);}
@@ -1093,7 +1106,7 @@
     await ensureAudio();
     if(attempt!==startAttemptId)return false; // STOP or reset during async resume
     ensureNormalPattern();if(state.meterChainEnabled)ensureChain();
-    stepIndex=0;barIndex=0;playbackChainIndex=0;playbackChainBarCount=0;
+    stepIndex=0;barIndex=0;normalizeNextMainClick=false;playbackChainIndex=0;playbackChainBarCount=0;
     visualChainIndex=state.meterChainEnabled?0:-1;visualChainBarCount=0;
     selectedChainIndex=state.meterChainEnabled?0:selectedChainIndex;
     sessionBaseBpm=state.bpm;tempoDir=state.training.tempoMode==='down'?-1:1;
@@ -1151,14 +1164,14 @@
   function stop(){
     ++startAttemptId; // cancel a pending iOS unlock/first-start operation
     startPending=null; // a new user tap must not reuse a cancelled unlock
-    stopPracticeLog();playing=false;practiceTimerEndsAt=0;routineDeadlineWallAt=0;
+    stopPracticeLog();playing=false;normalizeNextMainClick=false;practiceTimerEndsAt=0;routineDeadlineWallAt=0;
     if(deadlineWatchdog)clearInterval(deadlineWatchdog);deadlineWatchdog=null;
     if(scheduler)clearTimeout(scheduler);scheduler=null;
     clockWorker?.postMessage({type:'stop'});
     clockWorkletNode?.port.postMessage({type:'stop'});
     try{clockWorkletNode?.disconnect();}catch{}
     cancelFutureMetroSources();cancelFutureDrumSources();scheduledMetroSources=[];scheduledDrumSources=[];cancelAnimationFrame(rafId);
-    stepIndex=0;barIndex=0;playbackChainIndex=0;playbackChainBarCount=0;
+    stepIndex=0;barIndex=0;normalizeNextMainClick=false;playbackChainIndex=0;playbackChainBarCount=0;
     visualChainIndex=-1;visualChainBarCount=0;visualQueue=[];drumVisualQueue=[];
     currentBeat=-1;currentDrumStep=-1;elapsed=0;countInEndTime=0;
     renderCore();updateDrumStepVisual();
@@ -1331,7 +1344,7 @@
   function closeGlobalSearch(){$('globalSearchOverlay')?.classList.add('hidden');}
 
   const ONBOARDING=[
-    ['120','BPM을 빠르게 조절하세요','숫자를 드래그하거나 +/−, 다이얼, TAP으로 원하는 템포를 맞출 수 있습니다.'],
+    ['120','BPM을 빠르게 조절하세요','숫자를 드래그하거나 START 좌우 +/−를 짧게 눌러 ±1, 길게 눌러 ±10씩 조절하거나 TAP으로 템포를 맞춥니다.'],
     ['◎','내부 박자를 훈련하세요','Random Mute와 Internal Clock으로 클릭이 사라져도 템포를 유지하는 연습을 할 수 있습니다.'],
     ['♬','Groove와 Tuner를 함께 쓰세요','장르별 드럼 그루브와 기타·베이스 튜너를 한 앱에서 바로 전환합니다.'],
     ['♯','지식을 연습으로 연결하세요','코드·스케일을 확인한 뒤 “이 설정으로 연습”을 눌러 바로 메트로놈 연습으로 이어갈 수 있습니다.']
@@ -1351,7 +1364,7 @@
   function knowledgePractice(item){captureUndo('Knowledge 연습 시작');state.groove.genreEnabled=false;state.playbackMode='metro';state.bpm=item?.bpm||100;state.subdivision=item?.type==='scale'?2:1;state.practice.countInBars=1;persist();renderAll();switchTab('metronome');notify(`${item?.label||'이론'} · ${state.bpm} BPM 연습`);}
   window.BeatronomeBridge={recordKnowledge:knowledgeRecord,toggleKnowledgeFavorite:knowledgeToggleFavorite,startKnowledgePractice:knowledgePractice,isKnowledgeFavorite:id=>(state.library.knowledgeFavorites||[]).some(x=>x.id===id),refreshKnowledgeMemory:renderKnowledgeMemory};
 
-  const APP_VERSION='0.17.5';
+  const APP_VERSION='0.17.6';
   let swRegistration=null;
   let offlinePreparing=false;
   let updateWorker=null;
@@ -1448,15 +1461,59 @@
   // iOS Safari long-press should activate app controls, not text selection/copy.
   // Exempt editable inputs and contenteditable to preserve normal text editing.
   const isEditableTarget=el=>!!el?.closest?.('input,textarea,[contenteditable=""],[contenteditable="true"]');
-  const isUiTouchControl=el=>!!el?.closest?.('button,.bpm-drag,.tempo-dial,.bottom-nav,.beat-grid,.meter-chain-panel .meter-chain-list');
+  const isUiTouchControl=el=>!!el?.closest?.('button,.bpm-drag,.bottom-nav,.beat-grid,.meter-chain-panel .meter-chain-list');
   document.addEventListener('contextmenu',e=>{if(!isEditableTarget(e.target)&&isUiTouchControl(e.target))e.preventDefault();});
   document.addEventListener('selectstart',e=>{if(!isEditableTarget(e.target)&&isUiTouchControl(e.target))e.preventDefault();});
   $('tapTempo').onclick=handleTapTempo;
-  function startRepeat(dir){if(state.ui.bpmLocked){notify('BPM Lock이 켜져 있습니다.');return;}userSetBpm(state.bpm+dir,{capture:true});repeatDelay=setTimeout(()=>{repeatTimer=setInterval(()=>userSetBpm(state.bpm+dir),70);},420);}function stopRepeat(){clearTimeout(repeatDelay);clearInterval(repeatTimer);if(bpmPersistTimer){clearTimeout(bpmPersistTimer);bpmPersistTimer=null;persist();}}
-  $('minusBpm').onpointerdown=()=>startRepeat(-1);$('plusBpm').onpointerdown=()=>startRepeat(1);['pointerup','pointercancel','pointerleave'].forEach(ev=>{$('minusBpm').addEventListener(ev,stopRepeat);$('plusBpm').addEventListener(ev,stopRepeat);});
+  // Short tap = 1 BPM, long press = 10 BPM on each repeat tick.
+  // Do not add an immediate 1 BPM step when a finger initially touches down:
+  // on iOS a 450ms hold must start with exactly +/-10, not +/-1 then +/-10.
+  function bindMainBpmStep(button,dir){
+    const HOLD_MS=450, REPEAT_MS=180;
+    let pressed=false,held=false,delay=null,interval=null,activePointer=null,undoCaptured=false;
+    const change=step=>{
+      const next=clamp(state.bpm+dir*step,BPM_MIN,BPM_MAX);
+      if(next===state.bpm)return false;
+      const changed=userSetBpm(next,{capture:!undoCaptured});
+      if(changed)undoCaptured=true;
+      return changed;
+    };
+    const clear=()=>{clearTimeout(delay);clearInterval(interval);delay=null;interval=null;button.classList.remove('holding');};
+    const flush=()=>{if(bpmPersistTimer){clearTimeout(bpmPersistTimer);bpmPersistTimer=null;persist();}};
+    button.addEventListener('pointerdown',e=>{
+      if(e.button!==0||pressed)return;
+      if(state.ui.bpmLocked){notify('BPM Lock이 켜져 있습니다.');return;}
+      e.preventDefault();clear();pressed=true;held=false;undoCaptured=false;activePointer=e.pointerId;
+      try{button.setPointerCapture(e.pointerId);}catch{}
+      delay=setTimeout(()=>{
+        if(!pressed)return;
+        held=true;button.classList.add('holding');
+        if(!change(10))return; // already at the BPM limit
+        interval=setInterval(()=>{if(!change(10))clearInterval(interval);},REPEAT_MS);
+      },HOLD_MS);
+    });
+    const finish=(e,cancel=false)=>{
+      if(!pressed||(activePointer!==null&&e.pointerId!==activePointer))return;
+      const tapped=!held&&!cancel;
+      pressed=false;activePointer=null;clear();
+      if(tapped)change(1);
+      flush();
+    };
+    button.addEventListener('pointerup',e=>finish(e));
+    button.addEventListener('pointercancel',e=>finish(e,true));
+    button.addEventListener('lostpointercapture',e=>finish(e,true));
+    // Keyboard/assistive tech generate click with detail=0; native pointer
+    // clicks are already consumed on pointerup and must not double-adjust.
+    button.addEventListener('click',e=>{
+      e.preventDefault();
+      if(e.detail===0){if(change(1))flush();}
+    });
+    window.addEventListener('blur',()=>{if(pressed){pressed=false;activePointer=null;clear();flush();}});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden&&pressed){pressed=false;activePointer=null;clear();flush();}});
+  }
+  bindMainBpmStep($('minusBpm'),-1);
+  bindMainBpmStep($('plusBpm'),1);
   $('bpmDrag').onpointerdown=e=>{if(state.ui.bpmLocked){notify('BPM Lock이 켜져 있습니다.');return;}const mobile=window.matchMedia('(max-width: 700px)').matches;drag={x:e.clientX,y:e.clientY,bpm:state.bpm,mobile,mode:null,undo:false};if(!mobile)$('bpmDrag').setPointerCapture?.(e.pointerId);};$('bpmDrag').onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(drag.mobile){if(!drag.mode){if(Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>5)return;if(Math.abs(dx)<8)return;drag.mode='horizontal';if(!drag.undo){captureUndo('BPM 드래그');drag.undo=true;}}if(drag.mode!=='horizontal')return;userSetBpm(drag.bpm+Math.round(dx/6));}else{if(!drag.undo){captureUndo('BPM 드래그');drag.undo=true;}userSetBpm(drag.bpm+Math.round((dx-dy*.65)/6));}};$('bpmDrag').onpointerup=$('bpmDrag').onpointercancel=()=>{if(drag?.undo&&bpmPersistTimer){clearTimeout(bpmPersistTimer);bpmPersistTimer=null;persist();}drag=null;};$('bpmDrag').onwheel=e=>{if(!e.altKey)return;e.preventDefault();userSetBpm(state.bpm+(e.deltaY<0?1:-1),{capture:true});};
-  function dialToBpm(e){const r=$('tempoDial').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let deg=Math.atan2(e.clientY-cy,e.clientX-cx)*180/Math.PI+90;if(deg>180)deg-=360;deg=clamp(deg,-135,135);userSetBpm(BPM_MIN+(deg+135)/270*(BPM_MAX-BPM_MIN));}
-  $('tempoDial').onpointerdown=e=>{if(state.ui.bpmLocked){notify('BPM Lock이 켜져 있습니다.');return;}const mobile=window.matchMedia('(max-width: 700px)').matches;if(mobile){dialDragging={mobile:true,x:e.clientX,y:e.clientY,bpm:state.bpm,active:false};}else{dialDragging={mobile:false,active:true};captureUndo('BPM 다이얼');$('tempoDial').setPointerCapture?.(e.pointerId);dialToBpm(e);}};$('tempoDial').onpointermove=e=>{if(!dialDragging)return;if(dialDragging.mobile){const dx=e.clientX-dialDragging.x,dy=e.clientY-dialDragging.y;if(!dialDragging.active){if(Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>5)return;if(Math.abs(dx)<8)return;dialDragging.active=true;captureUndo('BPM 다이얼');}userSetBpm(dialDragging.bpm+Math.round(dx/3));}else dialToBpm(e);};$('tempoDial').onpointerup=$('tempoDial').onpointercancel=()=>{dialDragging=false;if(bpmPersistTimer){clearTimeout(bpmPersistTimer);bpmPersistTimer=null;persist();}};
   $('trainingToggle').onclick=()=>setTrainingPaneOpen(!trainingExpanded);$$('[data-toggle]').forEach(btn=>btn.onclick=()=>setTraining(btn.dataset.toggle,!state.training[btn.dataset.toggle]));$('randomMute').oninput=e=>setTraining('randomMute',Number(e.target.value));$('gradualTarget').oninput=e=>setTraining('gradualTarget',Number(e.target.value));$('volume').oninput=e=>{state.volume=Number(e.target.value)/100;persist();renderSound();};$('outputBoost').oninput=e=>{state.outputBoost=Number(e.target.value)/100;persist();applyOutputBoost();renderSound();};$$('#boostPresets [data-boost]').forEach(btn=>btn.onclick=()=>{state.outputBoost=clamp(Number(btn.dataset.boost),.5,4);persist();applyOutputBoost();renderSound();notify(`전체 출력 ${Math.round(state.outputBoost*100)}%`);});
   $$('.stepper').forEach(s=>s.querySelectorAll('[data-step]').forEach(btn=>btn.onclick=()=>{const k=s.dataset.stepper,delta=Number(btn.dataset.step),bounds={soundBars:[1,16],muteBars:[1,16],tempoStep:[1,20],everyBars:[1,16],targetBpm:[30,300]}[k];setTraining(k,clamp(state.training[k]+delta,bounds[0],bounds[1]));}));
   $$('#tempoMode button').forEach(b=>b.onclick=()=>setTraining('tempoMode',b.dataset.mode));$$('#gradualSeconds button').forEach(b=>b.onclick=()=>setTraining('gradualSeconds',Number(b.dataset.sec)));$$('#timerMinutes button').forEach(b=>b.onclick=()=>setTraining('timerMinutes',Number(b.dataset.min)));
@@ -1475,7 +1532,7 @@
   $('toggleTunerMic').onclick=()=>tunerStream?stopTunerMic():startTunerMic();
   $('tunerDisplayMode').onchange=e=>{state.tuner.displayMode=e.target.value;persist();renderTuner();};$('tunerSensitivity').onchange=e=>{state.tuner.sensitivity=e.target.value;persist();renderTuner();};$('tunerNoiseGate').oninput=e=>{state.tuner.noiseGate=Number(e.target.value);persist();renderTuner();};
 
-  if($('openMiniMode'))$('openMiniMode').onclick=()=>setMiniMode(true);$('settingsMiniMode').onclick=()=>setMiniMode(true);$('closeMiniMode').onclick=()=>setMiniMode(false);$('miniPlay').onclick=()=>playing?stop():start();$('miniTap').onclick=()=>$('tapTempo').click();$('miniMinus').onpointerdown=()=>startRepeat(-1);$('miniPlus').onpointerdown=()=>startRepeat(1);['pointerup','pointercancel','pointerleave'].forEach(ev=>{$('miniMinus').addEventListener(ev,stopRepeat);$('miniPlus').addEventListener(ev,stopRepeat);});$('miniMute').onclick=toggleMiniMute;
+  if($('openMiniMode'))$('openMiniMode').onclick=()=>setMiniMode(true);$('settingsMiniMode').onclick=()=>setMiniMode(true);$('closeMiniMode').onclick=()=>setMiniMode(false);$('miniPlay').onclick=()=>playing?stop():start();$('miniTap').onclick=()=>$('tapTempo').click();bindMainBpmStep($('miniMinus'),-1);bindMainBpmStep($('miniPlus'),1);$('miniMute').onclick=toggleMiniMute;
   // Legacy mobile scroll dock was removed in v0.12.0; no bindings should target it.
   $('beatStatePopover').querySelectorAll('[data-beat-state]').forEach(b=>b.onclick=()=>setBeatState(beatPopoverIndex,b.dataset.beatState));
   document.addEventListener('pointerdown',e=>{const pop=$('beatStatePopover');if(pop&&!pop.classList.contains('hidden')&&!pop.contains(e.target)&&!e.target.closest('.beat-dot'))closeBeatStatePopover();});

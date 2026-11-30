@@ -1,3 +1,10 @@
+## 2026-11-30 / v0.17.6 — Main BPM Transport & First-click Continuity
+
+- **요청 1:** ROTATE 다이얼 제거, START 왼쪽 `−`·오른쪽 `+` 원형 큰 버튼으로 이동. 하단 중복 버튼 제거. 첫 터치 짧게 ±1, 450ms 롱프레스부터 ±10씩(180ms 반복) 적용. `pointercancel`·포인터 업·앱 비활성화 시 반복 정지; BPM Lock/Undo/저장 동작 검증. Mini Mode의 BPM 버튼도 같은 버튼 처리기를 사용하므로 미작동 방지.
+- **요청 2:** BPM·분할·박자/분모 변경 시 `now+50ms`에 강제로 beat0를 만들던 `liveChangeBoundary()`를 실제 안전한 예약 박 경계(+105ms 이상)로 교체. 변경 첫 클릭은 일반 박과 같은 샘플/게인으로 일회성 정규화하며, 나머지 마디의 사용자 `Accent(A)` 지정은 유지. 수동 첫 박 맞추기 기능의 명시적 강박은 그대로 보존.
+- **구현:** `app.js`, `index.html`, 새 `fix-v0176.css` 및 런타임 `beatronome.bundle.css` 덮어쓰기, 버전 동기화 `sw.js`.
+- **검사:** Node 신규 8건, BPM 오디오 가드 7건, 핵심 회귀 19건, 기존 기능 6건, Chromium 4개 폭(320/390/768/1366px)·클릭/롱프레스/Lock, 실제 Chromium WebAudio BPM 연속 변경 검증. **iPhone 실물/분할 변경 시 실제 스피커의 음색·음압은 미검증.**
+
 ## 2026-11-26 / v0.17.5 — Live BPM Click Peak Guard
 
 - **사용자 실사용 보고:** 메트로놈 실행 중 BPM을 바꿀 때 소리가 갑자기 매우 커지는 현상.
