@@ -1,0 +1,80 @@
+/* Beatronome v0.17.10 — More subview exits + settings responsive grid.
+   Avoid implicit grid columns when a settings row contains a select / action.
+   On tablet/desktop, auto-placement previously collapsed the content column to 0px. */
+
+.more-subview-close{
+  display:inline-flex!important;align-items:center;justify-content:center;gap:6px;
+  flex:0 0 auto;min-height:42px;min-width:72px;padding:9px 13px!important;
+  border:1px solid rgba(217,184,112,.38)!important;border-radius:13px!important;
+  background:rgba(16,29,42,.9)!important;color:#eddbb3!important;
+  font:700 13px/1.2 "Pretendard Variable",Pretendard,system-ui,sans-serif!important;
+  white-space:nowrap!important;cursor:pointer;touch-action:manipulation;
+  -webkit-user-select:none;user-select:none;
+}
+.more-subview-close:hover,.more-subview-close:focus-visible{
+  background:#203244!important;border-color:rgba(226,193,116,.75)!important;
+}
+.tab-page>.page-title>.more-subview-close{margin-left:auto!important}
+#tabMore>.page-title>.more-subview-close{margin-left:auto!important}
+#tabPracticeTools>.practice-tools-title{display:flex!important;align-items:center!important;gap:10px!important;flex-wrap:wrap!important}
+#tabPracticeTools>.practice-tools-title>.more-subview-close{margin-left:auto!important}
+.settings-sheet .settings-close-button{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;
+  width:auto!important;min-width:72px!important;height:42px!important;padding:0 12px!important;
+  white-space:nowrap!important;font-size:13px!important;line-height:1.1!important
+}
+
+/* Explicit placement prevents 0-width text at >= tablet widths (Theme/Interface Size,
+   manuals and other settings actions). Selects occupy a dedicated second row. */
+.settings-sheet .settings-category-panel .settings-item{
+  display:grid!important;
+  grid-template-columns:32px minmax(0,1fr) auto!important;
+  align-items:start!important;column-gap:10px!important;row-gap:10px!important;
+  min-width:0!important;width:100%!important;
+}
+.settings-sheet .settings-category-panel .settings-item>.settings-icon{
+  grid-column:1!important;grid-row:1!important;
+  min-width:0!important;max-width:32px!important;align-self:start!important;
+}
+.settings-sheet .settings-category-panel .settings-item>div{
+  grid-column:2!important;grid-row:1!important;min-width:0!important;
+  width:100%!important;max-width:100%!important;
+  overflow-wrap:break-word!important;word-break:keep-all!important;
+}
+.settings-sheet .settings-category-panel .settings-item>div>strong,
+.settings-sheet .settings-category-panel .settings-item>div>span{
+  white-space:normal!important;word-break:keep-all!important;overflow-wrap:break-word!important;
+  writing-mode:horizontal-tb!important;
+}
+.settings-sheet .settings-category-panel .settings-item>select{
+  grid-column:2 / 4!important;grid-row:2!important;min-width:0!important;
+  width:100%!important;max-width:100%!important;margin:0!important;align-self:stretch!important;
+}
+.settings-sheet .settings-category-panel .settings-item>button,
+.settings-sheet .settings-category-panel .settings-item>.switch{
+  grid-column:3!important;grid-row:1!important;align-self:start!important;
+  justify-self:end!important;white-space:nowrap!important;
+}
+/* Original offline action spans a full line; avoid squashing its status paragraph. */
+.settings-sheet .settings-category-panel .offline-settings>button{
+  grid-column:2 / 4!important;grid-row:2!important;width:100%!important;
+  justify-self:stretch!important;
+}
+@media(max-width:430px){
+  .more-subview-close{padding:8px 10px!important;min-height:40px;min-width:64px;font-size:12px!important}
+  #tabPracticeTools>.practice-tools-title{gap:6px!important}
+  #tabPracticeTools>.practice-tools-title>div{min-width:90px;flex:1}
+  .settings-sheet .settings-close-button{min-width:64px!important;height:40px!important;padding:0 10px!important}
+  /* Keep non-switch actions on their own row when display width is narrow. */
+  .settings-sheet .settings-category-panel .settings-item>button:not(.switch){
+    grid-column:2 / 4!important;grid-row:2!important;
+    justify-self:stretch!important;width:100%!important;max-width:100%!important;
+  }
+  .settings-sheet .settings-category-panel .settings-item>.switch{
+    grid-column:3!important;grid-row:1!important;
+  }
+}
+@media(max-width:350px){
+  #tabPracticeTools>.practice-tools-title .practice-back-button{font-size:11px!important;padding:8px!important}
+  #tabPracticeTools>.practice-tools-title h2{font-size:20px!important}
+}

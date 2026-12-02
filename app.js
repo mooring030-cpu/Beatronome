@@ -1021,7 +1021,7 @@
     // thread to prepare future audio nodes; actual clicks remain Web Audio.
     if(!clockWorkletNode&&!clockWorkletLoading&&audioCtx.audioWorklet&&window.AudioWorkletNode){
       const workletContext=audioCtx;
-      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.17.9')
+      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.17.10')
         .then(()=>{
           if(audioCtx!==workletContext||clockWorkletNode)return;
           clockWorkletNode=new AudioWorkletNode(audioCtx,'beatronome-audio-clock');
@@ -1035,7 +1035,7 @@
         .finally(()=>{if(audioCtx===workletContext)clockWorkletLoading=null;});
     }
     if(!clockWorker&&typeof Worker!=='undefined'){
-      try{clockWorker=new Worker('./clock-worker.js?v=0.17.9');
+      try{clockWorker=new Worker('./clock-worker.js?v=0.17.10');
         clockWorker.onmessage=()=>{if(playing){if(clockDriver!=='audio-worklet')clockDriver='worker';scheduleTick();}};
         clockWorker.onerror=e=>{console.warn('Scheduler worker unavailable',e.message);clockWorker?.terminate();clockWorker=null;};
       }catch(e){console.warn('Scheduler worker unavailable',e);}
@@ -1364,7 +1364,7 @@
   function knowledgePractice(item){captureUndo('Knowledge 연습 시작');state.groove.genreEnabled=false;state.playbackMode='metro';state.bpm=item?.bpm||100;state.subdivision=item?.type==='scale'?2:1;state.practice.countInBars=1;persist();renderAll();switchTab('metronome');notify(`${item?.label||'이론'} · ${state.bpm} BPM 연습`);}
   window.BeatronomeBridge={recordKnowledge:knowledgeRecord,toggleKnowledgeFavorite:knowledgeToggleFavorite,startKnowledgePractice:knowledgePractice,isKnowledgeFavorite:id=>(state.library.knowledgeFavorites||[]).some(x=>x.id===id),refreshKnowledgeMemory:renderKnowledgeMemory};
 
-  const APP_VERSION='0.17.9';
+  const APP_VERSION='0.17.10';
   let swRegistration=null;
   let offlinePreparing=false;
   let updateWorker=null;
@@ -1568,7 +1568,7 @@
   ['focusModeButton','transportFocus'].forEach(id=>{const el=$(id);if(el)el.onclick=()=>setFocusMode(true);});$('closeFocus').onclick=()=>setFocusMode(false);$('focusPlay').onclick=()=>playing?stop():start();$('focusTap').onclick=handleTapTempo;$('focusMinus').onclick=()=>userSetBpm(state.bpm-1,{capture:true});$('focusPlus').onclick=()=>userSetBpm(state.bpm+1,{capture:true});
   ['quickSavePreset','quickSaveTop','transportSave'].forEach(id=>{const el=$(id);if(el)el.onclick=quickSaveCurrent;});
   $$('[data-core-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.coreTab));
-  $$('.more-launch[data-open-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.openTab));if($('openPracticeTools'))$('openPracticeTools').onclick=()=>switchTab('practiceTools');if($('morePracticeTools'))$('morePracticeTools').onclick=()=>switchTab('practiceTools');if($('backPracticePlayer'))$('backPracticePlayer').onclick=()=>switchTab('practice');$$('[data-practice-tool]').forEach(btn=>btn.onclick=()=>{const name=btn.dataset.practiceTool;$$('[data-practice-tool]').forEach(b=>b.classList.toggle('active',b===btn));$$('.practice-tool-panel').forEach(p=>p.classList.remove('active'));const panel=$(`practiceTool${name[0].toUpperCase()+name.slice(1)}`);if(panel)panel.classList.add('active');window.scrollTo(0,0);});$('moreSettings').onclick=()=>{$('settingsModal').classList.remove('hidden');refreshOfflineStatus();renderCloudUi();};
+  $$('.more-launch[data-open-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.openTab));$$('[data-return-more]').forEach(b=>b.onclick=()=>switchTab('more'));const practiceToolsClose=$('tabPracticeTools')?.querySelector('[data-return-more]');if(practiceToolsClose)practiceToolsClose.onclick=()=>switchTab($('backPracticePlayer')?.dataset.returnTo||'practice');$$('[data-return-metronome]').forEach(b=>b.onclick=()=>switchTab('metronome'));if($('openPracticeTools'))$('openPracticeTools').onclick=()=>{const back=$('backPracticePlayer');if(back){back.dataset.returnTo='practice';back.textContent='← PLAYER';}switchTab('practiceTools');};if($('morePracticeTools'))$('morePracticeTools').onclick=()=>{const back=$('backPracticePlayer');if(back){back.dataset.returnTo='more';back.textContent='✕ 닫기';}switchTab('practiceTools');};if($('backPracticePlayer'))$('backPracticePlayer').onclick=()=>switchTab($('backPracticePlayer').dataset.returnTo||'practice');$$('[data-practice-tool]').forEach(btn=>btn.onclick=()=>{const name=btn.dataset.practiceTool;$$('[data-practice-tool]').forEach(b=>b.classList.toggle('active',b===btn));$$('.practice-tool-panel').forEach(p=>p.classList.remove('active'));const panel=$(`practiceTool${name[0].toUpperCase()+name.slice(1)}`);if(panel)panel.classList.add('active');window.scrollTo(0,0);});$('moreSettings').onclick=()=>{$('settingsModal').classList.remove('hidden');refreshOfflineStatus();renderCloudUi();};
   $('settingsManual').onclick=()=>{$('settingsModal').classList.add('hidden');switchTab('manual');};
   $('manualSearch').oninput=e=>{const q=e.target.value.trim().toLowerCase();$$('.manual-card').forEach(c=>c.classList.toggle('hidden',!!q&&!((c.dataset.manual||'')+' '+c.textContent).toLowerCase().includes(q)));};
   $('addRoutineStep').onclick=()=>{routineDraft.push({id:uid(),durationMin:Number($('routineStepMinutes').value),snapshot:snapshotState()});renderPractice();};

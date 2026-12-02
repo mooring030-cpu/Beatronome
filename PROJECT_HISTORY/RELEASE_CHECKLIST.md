@@ -1,3 +1,18 @@
+# v0.17.10 배포·검증 체크리스트 (2026-12-02)
+
+- [x] 더보기 및 하위 메뉴 모두 닫기/복귀 경로 확인 (클릭 사운드·프리셋·뮤직 지식·매뉴얼·연습 관리).
+- [x] App Settings `✕ 닫기` 표시, 검색 및 Stage Mode 기존 X 동작 유지.
+- [x] 태블릿·PC 화면·디자인 및 연습·조작 설정의 0px 텍스트 컬럼 버그 수정.
+- [x] 앱 설정 전체 5개 카테고리, 280·320·360·390·430·600·768·834·1024·1366·1920px 점검.
+- [x] Community 아티스트·공방 표기 순서, Instagram 링크 불변.
+- [x] Chromium 1,027/1,027, Node 53/53, JS/CSS/HTML, PWA 버전, WAV 18개, ZIP 무결성 검사.
+- [ ] **실기기** Safari/iOS와 Android 화면·앱 설정·닫기 터치 확인.
+- [ ] 실제 GitHub Pages 배포 및 신규 Service Worker 적용 확인.
+- [ ] YouTube/Supabase/오디오 실기기/외부 서비스의 별도 검증 항목 보존.
+
+
+---
+
 # v0.17.9 배포·검증 체크리스트 (2026-12-02)
 
 - [x] Community `Anthonic` 표시 및 Instagram `@anthonic0123` 계정 유지.

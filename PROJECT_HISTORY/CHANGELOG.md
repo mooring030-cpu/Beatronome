@@ -1,3 +1,16 @@
+## v0.17.10 (2026-12-02) — More menu close navigation / settings responsive layout
+
+- 더보기 메인에 **✕ 닫기 → 메트로놈**. 더보기에서 진입하는 클릭 사운드/프리셋/뮤직 지식/매뉴얼에 **✕ 닫기 → 더보기** 버튼 추가.
+- Practice Tools의 기존 `← PLAYER`는 연습 탭에서 진입한 경우에 유지, 더보기에서 열면 `✕ 닫기 → 더보기`. 연습 관리 타이틀 우측에도 현재 진입 화면으로 돌아가는 독립된 메뉴 닫기 버튼 제공.
+- 앱 설정 기존 X는 `✕ 닫기`로 표시, 검색/Stage Mode 닫기는 접근성 명칭 보완.
+- **실제 결함 재현·수정:** 768px 이상에서 설정의 Theme/Interface Size Grid 텍스트 열 너비 0px → 글자가 한 자씩 아래로 쌓임. `사용 매뉴얼`도 동일. 반응형 Grid 행·열 명시로 해결. 280~1920px 총 11개 폭 점검.
+- Community `Han Jazz Bass` → `hanjazzbass`, `Neuf Bass 네프베이스` → `네프베이스 Neuf Bass` (URL 변경 없음).
+- Node 53/53, Chromium 1,027/1,027, 정적/해시 검증. iOS/Android 실기기·실외부서비스 검증 미수행으로 남김.
+- 저장키·BPM·오디오 및 기존 기능 관련 로직 변경 없음.
+
+
+---
+
 ## v0.17.9 (2026-12-02) — Pretendard typography and Community display name
 - 요청에 따라 `DEVELOPER` 카드 이름 `anthonic` → `Anthonic` 변경. @anthonic0123 계정·Instagram 링크 유지.
 - CSS의 무료 상업 사용 가능한 Pretendard Variable 1.3.9 (OFL-1.1) 우선 적용 및 시스템 폰트 폴백 지정. 폰트 파일 배포하지 않고 공식 CDN CSS 연결, 고지 문서 추가.

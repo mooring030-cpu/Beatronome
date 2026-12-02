@@ -1,3 +1,15 @@
+# Beatronome 프로젝트 현황 — v0.17.10 (2026-12-02)
+
+- 최신 개발 기준: **v0.17.10**. 이전 v0.17.9의 Pretendard/가독성 패치 위에 메뉴 네비게이션과 CSS Grid 배치 결함만 보완.
+- 사용자 표시: DEVELOPER Anthonic, FEATURED ARTIST **이한범 hanjazzbass**, BASS WORKSHOP **네프베이스 Neuf Bass**.
+- 더보기 하위 페이지에 `✕ 닫기`를 배치하고, 앱 설정 닫기 명시. Practice Tools는 진입 화면별 복귀 경로 분리.
+- 태블릿/PC 설정의 글자 세로 스택(선택창/버튼과 같은 행에서 내용 폭 0px) 고침. 모바일·PC 화면 검사 통과.
+- Chromium 7종 화면 1,027개 자동 검사 + 추가 4개 폭의 설정 5카테고리 점검. Node 53개 통과. 실기기 iOS/Android 및 온라인 서비스 미검증.
+- 오디오 엔진, YouTube/MY FILE, Cloud Sync 저장 스키마 변경 없음. AI 음원 분리 제거 유지.
+
+
+---
+
 # Beatronome 프로젝트 현황 — v0.17.9 (2026-12-02)
 
 - 최신: **v0.17.9** (v0.17.8 기반 이름/폰트/글씨 크기 한정 패치).

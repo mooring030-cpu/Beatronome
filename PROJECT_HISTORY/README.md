@@ -1,5 +1,15 @@
 # Beatronome 개발 이력
 
+- **최신 기준: v0.17.10 (2026-12-02).**
+- 최신 검증 `QA_V01710.md`, 현재 상태 `PROJECT_STATUS.md`, 수정 이력 `CHANGELOG.md`, 버그 추적 `BUG_TRACKER.md`.
+- 이전 버전 테스트들은 `HISTORICAL_TESTS/`에 따로 보관합니다.
+- 실 iPhone/iPad Safari, 실 YouTube/Supabase 및 오프라인 PWA 업데이트는 아직 검증되지 않았습니다.
+- 소스 무결성 `SOURCE_FINGERPRINTS.md`, 전체 파일 SHA256 `BUILD_FINGERPRINTS.json`.
+
+---
+
+# Beatronome 개발 이력
+
 - **최신 기준: v0.17.9 (2026-12-02).**
 - 현재 현황 `PROJECT_STATUS.md`, 변경사항 `CHANGELOG.md`, 이슈 `BUG_TRACKER.md`, 최신 QA `QA_V0179.md`.
 - v0.17.9에는 Pretendard/OFL-1.1 및 소형 글씨 개선, Community `Anthonic` 표기 변경이 포함됩니다. 자세한 라이선스 검토는 루트 `FONT_LICENSE_REVIEW_2026-12-02.md`를 참조하세요.

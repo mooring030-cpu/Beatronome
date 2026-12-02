@@ -1,3 +1,14 @@
+# Beatronome v0.17.10 — 메뉴 닫기 및 화면·디자인 레이아웃 복구 (2026-12-02)
+
+- **메뉴 종료 UX:** 더보기 홈, 클릭 사운드/프리셋/뮤직 지식/매뉴얼/연습 관리에 `✕ 닫기`. `Practice Tools`의 되돌아가기 경로는 진입 화면에 따라 자동 변경. 앱 설정은 기존 X에 `닫기` 텍스트 추가.
+- **레이아웃 버그:** 태블릿/PC에서 설정 > 화면·디자인의 `Theme`과 `Interface Size` 텍스트가 세로로 내려가던 Grid 자동배치 오류 및 연습·조작의 `사용 매뉴얼` 0px 너비 오류 수정. 아이콘·설명·버튼·선택 박스를 명시적인 행과 열로 배치.
+- **Community:** `이한범 hanjazzbass`, `네프베이스 Neuf Bass` 표기 순서. 기존 Instagram URL 유지.
+- **검증:** Chromium 7화면 폭·실제 앱 JS 조작 1,027/1,027 통과, 280/360/600/834px 보조 점검, Node 기능/회귀/메뉴/오디오 53/53 통과. `QA_V01710.md` 참조. 실제 iOS/Android 실기기 및 외부 서비스 미검증.
+- **기능 보존:** 메트로놈, Meter Chain, YouTube, MY FILE, Groove, Tuner, 프리셋, 로컬 저장/Cloud Sync는 구조 변경 없음. AI STEM MIXER는 제거된 상태 유지.
+
+
+---
+
 # Beatronome v0.17.9 — Pretendard / 가독성 / Anthonic (2026-12-02)
 
 - 더보기 Community의 앱 개발자 표시 이름을 **Anthonic**으로 수정합니다. Instagram 사용자명 `@anthonic0123`은 변경하지 않습니다.
