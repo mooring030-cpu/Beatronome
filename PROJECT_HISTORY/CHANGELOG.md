@@ -1,3 +1,10 @@
+## v0.17.9 (2026-12-02) — Pretendard typography and Community display name
+- 요청에 따라 `DEVELOPER` 카드 이름 `anthonic` → `Anthonic` 변경. @anthonic0123 계정·Instagram 링크 유지.
+- CSS의 무료 상업 사용 가능한 Pretendard Variable 1.3.9 (OFL-1.1) 우선 적용 및 시스템 폰트 폴백 지정. 폰트 파일 배포하지 않고 공식 CDN CSS 연결, 고지 문서 추가.
+- 메트로놈·MY FILE·YouTube·Groove·Tuner·음악 지식·Community 등 소형 글씨 9~11px 영역을 선택적으로 11~13px대에 소폭 확대. BPM 큰 숫자, 기존 버튼 배치, 앱 로직 및 영구 저장키는 그대로.
+- Chromium 7뷰포트 425/425 UI·기능 검사, Node 최신 25/25 회귀 및 오디오/조작 15/15 검사 통과. 실제 iOS Safari/Font CDN 다운로드/외부 서비스 검증 불가, 기록에 명시.
+- PWA 자산/서비스워커 버전 v0.17.9로 분리, 소스 체크섬 갱신.
+
 ## v0.17.8 (2026-12-02) — Community roles / mobile double-BPM fix
 
 - **Community 명칭 개선:** 더보기 홍보 섹션의 제목은 `Community`, 상단 분류는 `BEATRONOME COMMUNITY`로 통일. `DEVELOPER · anthonic`, `FEATURED ARTIST · 이한범 (Han Jazz Bass)`, `BASS WORKSHOP · Neuf Bass (네프베이스)` 3카드 구성. Instagram 주소/보안 속성/독자 디자인 SVG는 유지. `최고의` 수식어 제거.

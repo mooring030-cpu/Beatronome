@@ -1,0 +1,21 @@
+{
+  "version": "0.17.9",
+  "pass": 60,
+  "fail": 0,
+  "warnings": [],
+  "fail_details": [],
+  "pages": [
+    {
+      "viewport": "desktop-wide-1920",
+      "width": 1920,
+      "height": 1080,
+      "pageerrors": [],
+      "console_errors": []
+    }
+  ],
+  "limits": [
+    "Chromium viewport/touch/UA emulation is not real iOS Safari or iPadOS hardware.",
+    "HTTP/file URL navigation is blocked in environment; loaded production JS in an in-memory DOM with simulated localStorage.",
+    "Actual Instagram external navigation, YouTube playback, Supabase/cloud, Service Worker, microphones and physical speakers were not tested."
+  ]
+}

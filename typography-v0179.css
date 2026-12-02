@@ -1,0 +1,84 @@
+/* Beatronome 0.17.9: readable type without altering playback/state logic.
+ * The Pretendard Variable webfont is loaded from its original OFL distributor
+ * by beatronome.bundle.css; local system fonts are the offline fallback.
+ * Use targeted increases rather than global zoom (keeps tap geometry stable).
+ */
+:root {
+  --bt-body: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont,
+    "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", Arial, sans-serif;
+  --bt-serif: var(--bt-body);
+  font-family:var(--bt-body)!important;
+}
+body, button, input, select, textarea { font-family:var(--bt-body)!important; }
+/* Remove the old unbundled Inter and display-serif dependencies. */
+#tabMetronome .bpm-drag strong, #bpmValue, #stageBpm, #miniBpm, #focusBpm,
+.topbar h1, .page-title h2, .section-heading h2,
+.tempo-name, .tuner-note, .tuner-string strong, .beat-hero-copy strong,
+.meter-chain-chip strong, .groove-hero h3, .stage-title, .manual-card h3,
+.mini-head strong, .mini-bpm strong, .visual-beat-head strong,
+.focus-bpm strong, .knowledge-hero h3, .theory-name strong, .ref-head h3,
+.musician-card h4, .stage-bpm strong {
+  font-family:var(--bt-body)!important;
+}
+.tempo-name {font-weight:740!important;letter-spacing:.065em!important;}
+/* Core controls: previously 9–11px on small screens. */
+.eyebrow, .hero-version {font-size:12px!important;}
+.top-beat-hint {font-size:12px!important;line-height:1.5!important;}
+.top-beat-hint b, .top-beat-hint i, .top-beat-hint em {font-size:11px!important;}
+.bpm-hint {font-size:12px!important;line-height:1.5!important;}
+#tabMetronome .tempo-control-hint {font-size:12px!important;line-height:1.5!important;}
+#tabMetronome .tempo-action-summary {font-size:11.5px!important;line-height:1.45!important;}
+#tabMetronome .core-setting-summary #coreSettingSub {font-size:13px!important;}
+#tabMetronome .meter-chain-note, #tabMetronome .common-meter-label,
+#tabMetronome .meter-chain-head span, #tabMetronome .chain-repeat-editor span {font-size:12.5px!important;line-height:1.5!important;}
+#tabMetronome .quick-preset-empty, #tabMetronome .quick-preset-list button {font-size:12.5px!important;}
+.bottom-nav button small {font-size:11px!important;line-height:1.25!important;}
+/* Small descriptions and labels across the main tabs. */
+.more-launch small {font-size:12.5px!important;line-height:1.5!important;}
+.more-launch strong {font-size:15.5px!important;}
+.manual-card span, .settings-item span, .settings-item small {font-size:13px!important;line-height:1.55!important;}
+.settings-sheet .version-note {font-size:12px!important;line-height:1.6!important;}
+#tabGroove .sequencer-help, #tabGroove .groove-tip,
+#tabTuner .tuner-tip, #tabTuner .tuner-string span,
+#tabPractice .draft-item span, #tabPractice .practice-item span,
+#tabPractice .active-session-card span {font-size:12px!important;line-height:1.5!important;}
+/* Music theory fine print and compact reference tables. */
+.theory-result p, .theory-footnote, .knowledge-source p {font-size:13px!important;line-height:1.65!important;}
+.signature-row small, .mode-table small, .formula-list small,
+.diatonic-chord small, .interval-grid span, .musician-card small {font-size:11.5px!important;line-height:1.45!important;}
+/* YouTube practice sidebar: extra contrast and +1–2px labels. */
+#tabPractice .youtube-loop-drawer>summary span,
+#tabPractice .youtube-loop-number em {font-size:11px!important;}
+#tabPractice .youtube-metro-actions button {font-size:11.5px!important;line-height:1.3!important;}
+#tabPractice .youtube-practice-rail>.youtube-metro-panel,
+#tabPractice .youtube-practice-rail>.youtube-sync-card,
+#tabPractice .youtube-practice-rail>.youtube-speed-mini {padding:10px 11px;}
+#tabPractice .youtube-speed-mini small, #tabPractice .youtube-sync-card small,
+#tabPractice .youtube-loop-drawer small {font-size:11px!important;line-height:1.5!important;}
+/* MY FILE: labels were as small as 9px; preserve compact controls. */
+#tabPractice #backingLocalPane .backing-loop-tip,
+#tabPractice #backingLocalPane .backing-control small,
+#tabPractice .backing-master-volume small {font-size:11px!important;line-height:1.45!important;}
+#tabPractice .local-combined-toolbar button {font-size:12px!important;}
+#tabPractice .local-combined-status {font-size:11px!important;line-height:1.45!important;}
+#tabPractice #backingLocalPane .backing-sync-control strong {font-size:12.5px!important;}
+#tabPractice #backingLocalPane .backing-sync-control label,
+#tabPractice #backingLocalPane .backing-sync-control small {font-size:11px!important;line-height:1.45!important;}
+#tabPractice #backingLocalPane .backing-sync-control button {font-size:11.5px!important;}
+#tabPractice .backing-master-volume label {font-size:12px!important;}
+/* Community card readability — no layout redesign. */
+#tabMore .community-heading-hint {font-size:12px!important;line-height:1.5!important;}
+#tabMore .community-link-copy small {font-size:11px!important;letter-spacing:.095em!important;}
+#tabMore .community-link-copy strong {font-size:15px!important;line-height:1.4!important;}
+#tabMore .community-link-copy>span,
+#tabMore .community-name-en {font-size:12px!important;line-height:1.35!important;}
+#tabMore .community-rights summary,
+#tabMore .community-rights-body p {font-size:12px!important;line-height:1.6!important;}
+/* Avoid Safari iOS font autosizing differences on touch devices. */
+html {text-size-adjust:100%;-webkit-text-size-adjust:100%;}
+@media(max-width:380px){
+  #tabMetronome .tempo-control-hint {font-size:11.5px!important;}
+  #tabPractice .local-combined-toolbar button {font-size:11px!important;}
+  #tabPractice .youtube-metro-actions button {font-size:11px!important;}
+  #tabMore .community-link {gap:9px;}
+}

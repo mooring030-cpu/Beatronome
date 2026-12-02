@@ -1,3 +1,16 @@
+# v0.17.9 배포·검증 체크리스트 (2026-12-02)
+
+- [x] Community `Anthonic` 표시 및 Instagram `@anthonic0123` 계정 유지.
+- [x] Pretendard Variable 1.3.9/OFL-1.1 공식 배포 경로와 고지 문서 확인. 폰트 바이너리 ZIP 미포함.
+- [x] 가독성 관련 작은 라벨·안내문 1~2px 선택 확대. 320/390/430/768/1024/1366/1920px에서 스크롤·중복·텍스트 클리핑 검사.
+- [x] Chromium 425/425, Node 25/25, 핵심 오디오/버튼 15/15 검사.
+- [x] HTML/JS/CSS/버전/캐시/핵심 파일 해시와 ZIP 무결성 검사.
+- [ ] GitHub Pages 배포 후 실제 Pretendard 온라인 로딩 및 폴백 확인.
+- [ ] iPhone/iPad/Android 실기기에서 글자 크기, 메뉴/버튼, 메트로놈 재생, Instagram 링크 열기 확인.
+- [ ] 기존 기본 WAV 18개 및 앱 아트워크 저작권 증빙 확보.
+
+---
+
 # v0.17.8 배포 및 검증 체크리스트 (2026-12-02)
 
 - [x] 더보기 상단 `BEATRONOME COMMUNITY` / 제목 `Community` 표시.

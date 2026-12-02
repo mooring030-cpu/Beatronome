@@ -1,5 +1,13 @@
 # Beatronome 개발 이력
 
+- **최신 기준: v0.17.9 (2026-12-02).**
+- 현재 현황 `PROJECT_STATUS.md`, 변경사항 `CHANGELOG.md`, 이슈 `BUG_TRACKER.md`, 최신 QA `QA_V0179.md`.
+- v0.17.9에는 Pretendard/OFL-1.1 및 소형 글씨 개선, Community `Anthonic` 표기 변경이 포함됩니다. 자세한 라이선스 검토는 루트 `FONT_LICENSE_REVIEW_2026-12-02.md`를 참조하세요.
+- iPhone/iPad 실기기·YouTube·Supabase 실연동·폰트 CDN 실제 다운로드는 여전히 별도 검증 필요.
+- 이력의 과거 AI STEM MIXER 설명은 현재 앱에 해당하지 않습니다. AI 분리 기능 제거 결정 유지.
+- 소스 해시 `SOURCE_FINGERPRINTS.md`, 전체 파일 체크섬 `BUILD_FINGERPRINTS.json`.
+# Beatronome 개발 이력
+
 - **최신 기준: v0.17.8 (2026-12-02).**
 - 현재 개발 상태는 `PROJECT_STATUS.md`, 변경 기록은 `CHANGELOG.md`, 확인된 오류는 `BUG_TRACKER.md`를 기준으로 관리합니다.
 - 최신 브라우저 QA는 `QA_V0178.md`입니다. iPhone/iPad 실기기, YouTube·Supabase 실연동은 별도 검증 대상입니다.

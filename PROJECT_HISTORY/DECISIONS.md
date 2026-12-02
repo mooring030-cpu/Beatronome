@@ -1,3 +1,9 @@
+## v0.17.9 — 폰트/가독성 UI 결정 (2026-12-02)
+- 개발자 표시명은 **Anthonic**이며, Instagram URL/핸들 `anthonic0123`은 그대로 유지한다.
+- 앱의 텍스트 디자인은 **Pretendard Variable (OFL-1.1)**를 기본으로 하되 웹폰트 다운로드가 실패해도 정상 작동하도록 시스템 폰트로 대체한다. 폰트 바이너리 파일은 ZIP에 포함하지 않는다.
+- 글씨 작은 부분은 전역 확대가 아니라 UI 밀도를 유지할 수 있는 작은 라벨 위주로 1~2px씩 개선한다.
+- 디자인 패치에 기존 오디오·Cloud Sync·데이터 마이그레이션 로직을 불필요하게 변경하지 않는다.
+
 ## 2026-12-02 v0.17.8 — Community 브랜드 표기 및 모바일 터치 입력
 
 - 더보기 하단 홍보 영역은 `Community`, 상단 분류는 `BEATRONOME COMMUNITY`. 역할 표시는 영어 `DEVELOPER / FEATURED ARTIST / BASS WORKSHOP`; 실제 이름과 프로필 URL은 그대로 유지하며 공식 제휴 관계를 암시하는 `OFFICIAL PARTNER` 등은 사용하지 않는다.

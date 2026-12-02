@@ -1,3 +1,8 @@
+## UX-179-01 | 작게 보이는 설명·라벨 및 제작자 대소문자 — 디자인 수정/Chromium 검증 완료
+- 사용자 제보: 여러 화면의 9~11px 크기의 설명이 읽기 어렵고 개발자 표시명을 `Anthonic`으로 바꾸고 싶음.
+- v0.17.9 조치: 텍스트 크기 선택 확대, Pretendard 웹폰트 우선 지정, Community 이름 수정. 기존 JS 기능·오디오·계정 링크·저장키 미변경.
+- 검증: 7개 뷰포트의 렌더·조작 QA 425/425 통과. **실기기 온라인 웹폰트 다운로드 및 iOS WebKit은 미검증**.
+
 ## BUG-178-01 | 모바일 BPM +/− 짧은 터치가 2 BPM 변경됨 — 수정·모의 브라우저 검증 완료
 
 - **재현:** Chromium 모바일 터치 에뮬레이션(390px, touch=true)에서 `touchscreen.tap` 시 `pointerdown` → `pointerup` → `click(detail=0, pointerType=touch)`가 발생. 이전 버튼 로직이 `pointerup`에서 +1을 적용하고 `click.detail===0`을 키보드 클릭으로 오인해 +1을 다시 적용, 실제 화면은 120→122가 됨. 320/390/430px에서도 같은 증상 재현.

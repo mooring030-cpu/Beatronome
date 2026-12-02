@@ -1,3 +1,14 @@
+# Beatronome 프로젝트 현황 — v0.17.9 (2026-12-02)
+
+- 최신: **v0.17.9** (v0.17.8 기반 이름/폰트/글씨 크기 한정 패치).
+- Community 개발자 표시명 **Anthonic** (SNS 아이디 @anthonic0123 유지).
+- 화면 폰트: **Pretendard Variable** CDN 연결(상업 이용 허용 OFL-1.1), 오프라인 시 시스템 폰트 폴백. 글자 9~11px 영역을 필요한 부분만 소폭 확대.
+- 핵심 기능과 로컬 저장키, 기존 BPM/오디오/YouTube/MY FILE/Groove/Tuner/Meter Chain 및 AI 분리 제거 유지.
+- 자동 검사: Chromium 7개 뷰포트 425/425, Node 최신 25/25, 오디오/버튼 15/15. 실기기 iOS 및 CDN 다운로드·외부 서비스 미검증.
+- 권리 점검: `FONT_LICENSE_REVIEW_2026-12-02.md`와 기존 `COPYRIGHT_AUDIT_2026-12-02.md` 참조.
+
+---
+
 # Beatronome 프로젝트 현황 — v0.17.8 (2026-12-02)
 
 - **현재 소스 기준:** v0.17.8 더보기 Community 역할 표기 및 모바일 BPM 터치 2회 변경 오류 대응. GitHub 실제 배포 여부와 실기기 검증은 별도. 기본 저장키·프리셋·루틴 유지.

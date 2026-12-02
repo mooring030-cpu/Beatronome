@@ -1,10 +1,10 @@
-"""Beatronome v0.17.8 release verification. Run from any working directory."""
+"""Beatronome v0.17.9 release verification. Run from any working directory."""
 from pathlib import Path
 import re,json,hashlib,subprocess,sys
 from bs4 import BeautifulSoup
 import tinycss2
 ROOT=Path(__file__).resolve().parent
-VERSION='0.17.8'
+VERSION='0.17.9'
 FAIL=[];PASS=[]
 def ok(condition,name):
  (PASS if condition else FAIL).append(name)
@@ -29,7 +29,11 @@ ok(styles==[f'./beatronome.bundle.css?v={VERSION}'],'One runtime stylesheet bund
 css=read('beatronome.bundle.css')
 parse_errors=[x for x in tinycss2.parse_stylesheet(css,skip_whitespace=True,skip_comments=True) if x.type=='error']
 ok(not parse_errors,f'CSS parser errors: {len(parse_errors)}')
-for f in ['app.js','backing.js','knowledge.js','quality.js','ux-v016.js','pitch-shifter.js','clock-worker.js','audio-clock-worklet.js','sw.js','QA_V0178_TESTS.js','QA_V0178_REGRESSION.js','QA_V0176_AUDIO_GUARD.js','QA_V0176_INTERACTION.js']:
+ok('pretendardvariable-dynamic-subset.min.css' in css and 'OFL-1.1' in css,'Official Pretendard import and license')
+ok('/* SOURCE: typography-v0179.css */' in css and read('typography-v0179.css').strip() in css,'Typography source bundled')
+ok('>Anthonic</strong>' in html and 'instagram.com/anthonic0123' in html,'Anthonic display name and original Instagram handle')
+ok(not any((ROOT/f).exists() for f in ['Pretendard.woff2','Pretendard.ttf']),'No bundled font binary')
+for f in ['app.js','backing.js','knowledge.js','quality.js','ux-v016.js','pitch-shifter.js','clock-worker.js','audio-clock-worklet.js','sw.js','QA_V0179_TESTS.js','QA_V0179_REGRESSION.js','QA_V0176_AUDIO_GUARD.js','QA_V0176_INTERACTION.js']:
  p=subprocess.run(['node','--check',str(ROOT/f)],capture_output=True,text=True)
  ok(p.returncode==0,f'Node syntax {f}')
 for bank in range(1,7):

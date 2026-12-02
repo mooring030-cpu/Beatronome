@@ -1,3 +1,14 @@
+# Beatronome v0.17.9 — Pretendard / 가독성 / Anthonic (2026-12-02)
+
+- 더보기 Community의 앱 개발자 표시 이름을 **Anthonic**으로 수정합니다. Instagram 사용자명 `@anthonic0123`은 변경하지 않습니다.
+- Pretendard Variable 1.3.9 (상업 이용 허용 OFL-1.1) 서체를 우선 적용하고, CDN을 사용할 수 없을 때는 시스템 글꼴로 자연스럽게 폴백합니다. 폰트 바이너리는 동봉되지 않습니다.
+- 아주 작았던 설명/라벨 위주로 글자 크기를 약 1–2px만 올려 가독성을 높였습니다. 앱의 오디오/재생/설정 저장 로직은 변경하지 않았습니다.
+- 검증: 모바일·태블릿·PC 7개 뷰포트의 Chromium 브라우저 조작·레이아웃 425/425 통과, 핵심 Node 25/25 및 이전 오디오/입력 회귀 15/15 통과. 실제 iOS Safari와 외부 CDN/서비스는 미검증입니다.
+- 소스 및 점검 문서: `typography-v0179.css`, `QA_V0179.md`, `FONT_LICENSE_REVIEW_2026-12-02.md`, `PROJECT_HISTORY/` 참조.
+- 이전 사용자 설정키·프리셋·AI 음원분리 제거 결정은 유지합니다.
+
+---
+
 # Beatronome v0.17.8 — Community 표기 개선 + 모바일 BPM 터치 버그 수정 (2026-12-02)
 
 v0.17.7 소스 기반. **더보기 → Community**에서 별도 광고성 수식어 대신 `DEVELOPER · anthonic`, `FEATURED ARTIST · 이한범 (Han Jazz Bass)`, `BASS WORKSHOP · Neuf Bass (네프베이스)`를 표기합니다. 카드 및 아이콘은 기존과 동일한 Instagram URL로 이동합니다. 공식 제휴를 의미하는 `PARTNER` 표현을 사용하지 않습니다.
