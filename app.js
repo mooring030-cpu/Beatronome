@@ -1021,7 +1021,7 @@
     // thread to prepare future audio nodes; actual clicks remain Web Audio.
     if(!clockWorkletNode&&!clockWorkletLoading&&audioCtx.audioWorklet&&window.AudioWorkletNode){
       const workletContext=audioCtx;
-      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.17.6')
+      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.17.8')
         .then(()=>{
           if(audioCtx!==workletContext||clockWorkletNode)return;
           clockWorkletNode=new AudioWorkletNode(audioCtx,'beatronome-audio-clock');
@@ -1035,7 +1035,7 @@
         .finally(()=>{if(audioCtx===workletContext)clockWorkletLoading=null;});
     }
     if(!clockWorker&&typeof Worker!=='undefined'){
-      try{clockWorker=new Worker('./clock-worker.js?v=0.17.6');
+      try{clockWorker=new Worker('./clock-worker.js?v=0.17.8');
         clockWorker.onmessage=()=>{if(playing){if(clockDriver!=='audio-worklet')clockDriver='worker';scheduleTick();}};
         clockWorker.onerror=e=>{console.warn('Scheduler worker unavailable',e.message);clockWorker?.terminate();clockWorker=null;};
       }catch(e){console.warn('Scheduler worker unavailable',e);}
@@ -1364,7 +1364,7 @@
   function knowledgePractice(item){captureUndo('Knowledge 연습 시작');state.groove.genreEnabled=false;state.playbackMode='metro';state.bpm=item?.bpm||100;state.subdivision=item?.type==='scale'?2:1;state.practice.countInBars=1;persist();renderAll();switchTab('metronome');notify(`${item?.label||'이론'} · ${state.bpm} BPM 연습`);}
   window.BeatronomeBridge={recordKnowledge:knowledgeRecord,toggleKnowledgeFavorite:knowledgeToggleFavorite,startKnowledgePractice:knowledgePractice,isKnowledgeFavorite:id=>(state.library.knowledgeFavorites||[]).some(x=>x.id===id),refreshKnowledgeMemory:renderKnowledgeMemory};
 
-  const APP_VERSION='0.17.6';
+  const APP_VERSION='0.17.8';
   let swRegistration=null;
   let offlinePreparing=false;
   let updateWorker=null;
@@ -1471,6 +1471,19 @@
   function bindMainBpmStep(button,dir){
     const HOLD_MS=450, REPEAT_MS=180;
     let pressed=false,held=false,delay=null,interval=null,activePointer=null,undoCaptured=false;
+    // Touch-generated click events may have detail=0 (same as keyboard clicks).
+    // Consume only the corresponding native click after the pointerup step.
+    let pointerClickPending=false,pointerClickResetTimer=null;
+    const armPointerClick=()=>{
+      pointerClickPending=true;
+      clearTimeout(pointerClickResetTimer);
+      pointerClickResetTimer=setTimeout(()=>{pointerClickPending=false;},800);
+    };
+    const clearPointerClick=()=>{
+      pointerClickPending=false;
+      clearTimeout(pointerClickResetTimer);
+      pointerClickResetTimer=null;
+    };
     const change=step=>{
       const next=clamp(state.bpm+dir*step,BPM_MIN,BPM_MAX);
       if(next===state.bpm)return false;
@@ -1483,6 +1496,7 @@
     button.addEventListener('pointerdown',e=>{
       if(e.button!==0||pressed)return;
       if(state.ui.bpmLocked){notify('BPM Lock이 켜져 있습니다.');return;}
+      armPointerClick();
       e.preventDefault();clear();pressed=true;held=false;undoCaptured=false;activePointer=e.pointerId;
       try{button.setPointerCapture(e.pointerId);}catch{}
       delay=setTimeout(()=>{
@@ -1495,6 +1509,7 @@
     const finish=(e,cancel=false)=>{
       if(!pressed||(activePointer!==null&&e.pointerId!==activePointer))return;
       const tapped=!held&&!cancel;
+      if(cancel)clearPointerClick();
       pressed=false;activePointer=null;clear();
       if(tapped)change(1);
       flush();
@@ -1502,13 +1517,15 @@
     button.addEventListener('pointerup',e=>finish(e));
     button.addEventListener('pointercancel',e=>finish(e,true));
     button.addEventListener('lostpointercapture',e=>finish(e,true));
-    // Keyboard/assistive tech generate click with detail=0; native pointer
-    // clicks are already consumed on pointerup and must not double-adjust.
+    // Keyboard/assistive tech generate click with detail=0. Chromium touch
+    // also generates a trusted click with detail=0 after pointerup; native
+    // pointer clicks are already handled and must not double-adjust BPM.
     button.addEventListener('click',e=>{
       e.preventDefault();
+      if(pointerClickPending){clearPointerClick();return;}
       if(e.detail===0){if(change(1))flush();}
     });
-    window.addEventListener('blur',()=>{if(pressed){pressed=false;activePointer=null;clear();flush();}});
+    window.addEventListener('blur',()=>{if(pressed){pressed=false;activePointer=null;clear();flush();}clearPointerClick();});
     document.addEventListener('visibilitychange',()=>{if(document.hidden&&pressed){pressed=false;activePointer=null;clear();flush();}});
   }
   bindMainBpmStep($('minusBpm'),-1);

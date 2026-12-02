@@ -1,7 +1,7 @@
 # Beatronome 개발 이력
 
-- 최신 기준: v0.17.4 (2026-11-22).
-- `CHANGELOG.md`에는 과거 기능 추가/제거 이력(당시 구현되었던 AI 분리 포함)이 남아 있습니다.
-- `PROJECT_STATUS.md`, `TODO.md`, `RELEASE_CHECKLIST.md`, `QA_V0174.md`는 현재 버전을 기준으로 작성했습니다.
-- 과거 AI 분리 관련 문서 및 당시 QA 결과는 역사적 기록일 뿐, 현재 앱 기능이나 배포 지침이 아닙니다.
-- 현재 기능에서는 **AI STEM MIXER가 완전히 제거**되었습니다.
+- **최신 기준: v0.17.8 (2026-12-02).**
+- 현재 개발 상태는 `PROJECT_STATUS.md`, 변경 기록은 `CHANGELOG.md`, 확인된 오류는 `BUG_TRACKER.md`를 기준으로 관리합니다.
+- 최신 브라우저 QA는 `QA_V0178.md`입니다. iPhone/iPad 실기기, YouTube·Supabase 실연동은 별도 검증 대상입니다.
+- 구버전 AI STEM MIXER 관련 QA와 문서는 역사적 기록입니다. 현재 앱에는 음원 분리 기능이 존재하지 않습니다.
+- `SOURCE_FINGERPRINTS.md`와 루트 `BUILD_FINGERPRINTS.json`에 릴리스 파일 체크섬을 기록합니다.

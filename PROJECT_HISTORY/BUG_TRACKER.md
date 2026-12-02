@@ -1,3 +1,10 @@
+## BUG-178-01 | 모바일 BPM +/− 짧은 터치가 2 BPM 변경됨 — 수정·모의 브라우저 검증 완료
+
+- **재현:** Chromium 모바일 터치 에뮬레이션(390px, touch=true)에서 `touchscreen.tap` 시 `pointerdown` → `pointerup` → `click(detail=0, pointerType=touch)`가 발생. 이전 버튼 로직이 `pointerup`에서 +1을 적용하고 `click.detail===0`을 키보드 클릭으로 오인해 +1을 다시 적용, 실제 화면은 120→122가 됨. 320/390/430px에서도 같은 증상 재현.
+- **수정:** `bindMainBpmStep`에서 포인터 입력으로 처리한 후속 click을 `pointerClickPending`으로 1회 소비하고, cancel/blur 및 지연 이벤트에 대비한 해제 로직 추가. 키보드/보조기기에서 발생하는 별도 클릭은 정상 +1 처리하도록 분리.
+- **검증:** 수정 후 Chromium 모바일/태블릿 터치 한 번 +1, 즉시 키보드 Enter 추가 +1, −1, BPM Lock, 450ms 롱프레스 기존 Node 회귀 통과. **실제 iOS Safari 및 Android 실기기에서 추가 확인 필요.**
+
+
 ## BUG-176-01 | 설정 변경 첫 클릭이 뒤의 일반 박과 다름 — 코드 수정 / 기기 검증 대기
 
 - 기존 분할/박자 즉시 변경 경계가 `now+0.05`와 beat 0으로 강제 초기화되어, 사용자 지정한 리듬상 첫 박이 아니어도 강박 sample(`strong`)이 돌출될 수 있었음. 또한 기존 예약 클릭과 매우 가까운 재시작으로 불필요한 강조를 만들 수 있었음.

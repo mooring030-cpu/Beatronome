@@ -1,3 +1,20 @@
+## v0.17.8 (2026-12-02) — Community roles / mobile double-BPM fix
+
+- **Community 명칭 개선:** 더보기 홍보 섹션의 제목은 `Community`, 상단 분류는 `BEATRONOME COMMUNITY`로 통일. `DEVELOPER · anthonic`, `FEATURED ARTIST · 이한범 (Han Jazz Bass)`, `BASS WORKSHOP · Neuf Bass (네프베이스)` 3카드 구성. Instagram 주소/보안 속성/독자 디자인 SVG는 유지. `최고의` 수식어 제거.
+- **점검 중 발견·수정:** 모바일 브라우저에서 손가락 TAP 이벤트의 `click.detail`이 0인 경우가 있어, BPM +/− 1회 터치가 +2/−2로 처리될 수 있었음. 기존 포인터 입력의 후속 click을 한 번만 소비하며 키보드/VoiceOver 대체 클릭은 허용하도록 이벤트 처리 수정. 실제 Chromium 모바일 터치로 120→122 재현 후 120→121 수정 확인; 직후 키보드 Enter도 정상 작동.
+- **범위:** app.js의 BPM 버튼 클릭 디듀플리케이션 및 버전 문자열, index.html Community 텍스트, sw.js 버전. 오디오 스케줄러, 백업, YouTube, 로컬 파일, 클라우드 처리 방식은 수정하지 않음. PWA 캐시 v0.17.8로 격리.
+- **검증:** 7개 뷰포트 397개 브라우저 체크 0 실패, Node 40건, Chromium 오디오 상태 5/5, 임시 저장소 저장→재실행 복원 통과. 실제 iOS Safari·외부 서비스 미검증. 자세한 내용 `QA_V0178.md`.
+
+
+## v0.17.7 (2026-12-02) — MORE: Creator & Community / Legal Notice
+
+- 더보기 탭에 개발자(@anthonic0123), 베이시스트 이한범(@hanjazzbass), 베이스 공방 네프베이스(Neuf Bass, @neuf_bass) 홍보 링크 3개 추가.
+- 외부 이미지·공식 Instagram 상표·로고를 내려받지 않고, 자체 제작한 중립 SVG 아이콘으로 카드 전체를 클릭할 수 있게 구성. 새 탭 열기 및 `rel=noopener noreferrer` 적용.
+- 더보기 하단에 접이식 저작권/오픈소스 안내 추가, 기존 `THIRD_PARTY_NOTICES.txt`에 접근할 수 있도록 링크 제공.
+- 소스·기본 WAV·앱 아이콘·외부 의존성·YouTube 플레이어·로컬 파일 이용·홍보 문구를 대상으로 저작권/라이선스 정적 점검 진행. 법률 확정 판정 아님; `COPYRIGHT_AUDIT_2026-12-02.md` 참조.
+- 메트로놈 오디오, YouTube/Backing, 저장·동기화 JS 로직에는 기능적 변경을 하지 않음.
+- PWA 버전 0.17.7 및 오프라인 캐시 격리 업데이트.
+
 ## 2026-11-30 / v0.17.6 — Main BPM Transport & First-click Continuity
 
 - **요청 1:** ROTATE 다이얼 제거, START 왼쪽 `−`·오른쪽 `+` 원형 큰 버튼으로 이동. 하단 중복 버튼 제거. 첫 터치 짧게 ±1, 450ms 롱프레스부터 ±10씩(180ms 반복) 적용. `pointercancel`·포인터 업·앱 비활성화 시 반복 정지; BPM Lock/Undo/저장 동작 검증. Mini Mode의 BPM 버튼도 같은 버튼 처리기를 사용하므로 미작동 방지.

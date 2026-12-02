@@ -1,3 +1,16 @@
+# v0.17.8 배포 및 검증 체크리스트 (2026-12-02)
+
+- [x] 더보기 상단 `BEATRONOME COMMUNITY` / 제목 `Community` 표시.
+- [x] `DEVELOPER · anthonic`, `FEATURED ARTIST · 이한범 (Han Jazz Bass)`, `BASS WORKSHOP · Neuf Bass (네프베이스)` 표기.
+- [x] 세 Instagram URL과 카드/아이콘/키보드 클릭·보안 속성 유지.
+- [x] 모바일 짧은 TAP이 ±1만 처리되고, 직후 키보드 Enter도 ±1 처리.
+- [x] 320·390·430·768·1024·1366·1920px Chromium 실제 앱 스크립트 로딩·기본 터치/레이아웃 테스트.
+- [x] Node 회귀 / Chromium 오디오 스모크 / 로컬 저장 복원 / 자산·캐시·압축파일 무결성 검사.
+- [ ] 실제 iOS Safari/Android 단말의 소리·롱프레스·외부 Instagram 전환 실기기 확인.
+- [ ] 실사용 GitHub Pages에 v0.17.8 업로드 및 PWA 업데이트 검증.
+- [ ] 과거 제거 기능 `stem-separation.js`, `stem-worker.js`, `fix-v0173.css`, `AI_BACKEND/` GitHub 잔존 여부 확인.
+
+
 # v0.17.6 배포 체크리스트
 
 - [x] ROTATE 제거 후 큰 − / START / + 가로 배치, 중복 BPM 조절 줄 제거
@@ -18,3 +31,11 @@
 - [ ] 실 Supabase 2기기 동기화 테스트
 
 ※ 실기기/외부 서비스 확인 전에는 완전한 무결함 출시로 보고하지 않습니다.
+
+## v0.17.7 필수 확인 (2026-12-02)
+- [x] More 카드 3개 링크/대상/보안 속성/접근성 마크업 확인
+- [x] More 320/390/768/1366px 인라인 DOM 렌더 확인 (실제 앱 브라우저 탐색은 환경에서 차단)
+- [x] 오픈소스 고지 연결 / PWA 자산 / 버전 0.17.7 / 체크섬 확인
+- [ ] 실제 iPhone/Android 인스타그램 프로필 링크 열기 점검
+- [ ] 이미지·클릭 WAV 18개 저작권·상업적 사용 권한 증빙 확보
+- [ ] 홍보 대상 프로필 및 문구 사전 승인 확인

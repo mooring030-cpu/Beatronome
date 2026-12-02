@@ -1,3 +1,27 @@
+# Beatronome v0.17.8 — Community 표기 개선 + 모바일 BPM 터치 버그 수정 (2026-12-02)
+
+v0.17.7 소스 기반. **더보기 → Community**에서 별도 광고성 수식어 대신 `DEVELOPER · anthonic`, `FEATURED ARTIST · 이한범 (Han Jazz Bass)`, `BASS WORKSHOP · Neuf Bass (네프베이스)`를 표기합니다. 카드 및 아이콘은 기존과 동일한 Instagram URL로 이동합니다. 공식 제휴를 의미하는 `PARTNER` 표현을 사용하지 않습니다.
+
+**실제 점검 중 발견한 추가 버그:** 모바일 터치가 `pointerup` 이후 `detail=0`인 `click`까지 발생시켜 BPM +/−를 짧게 한 번 눌러도 2 BPM 변경되는 현상을 Chromium 터치 모드에서 재현했습니다. 포인터 조작으로 처리한 클릭은 다시 실행하지 않도록 수정했고, 키보드·보조기기 입력은 유지했습니다. 손가락 터치 → 키보드 Enter 연속 조작 테스트까지 완료했습니다.
+
+검사: Chromium 실제 앱 JS를 메모리 DOM에서 실행하여 휴대전화 320·390·430, 태블릿 768·1024, PC 1366·1920 총 **7개 뷰포트 / 397개 브라우저 체크 통과**. 기존 Node 회귀 **40건**, Chromium WebAudio 상태·BPM 변경·정지 **5건**, 메모리 로컬 저장 재실행 복원 **1건**을 확인했습니다. 실제 Safari/iOS 기기, Instagram 외부 연결, YouTube 실영상, Supabase 실계정 및 물리 스피커 오디오는 테스트 환경 제약으로 검증하지 않았습니다. `QA_V0178.md` 참조.
+
+앱 기능, 저장 키, 프리셋, 재생 엔진, YouTube/MY FILE, Meter Chain, Groove, Tuner 등은 그대로 유지합니다. 배포는 전체 ZIP 파일을 GitHub 저장소에 반영한 후 버전 v0.17.8 표시를 확인하세요. AI STEM MIXER는 이전 사용자 결정대로 제거된 상태입니다.
+
+---
+
+# Beatronome v0.17.7 — Creator & Community + License Review (2026-12-02)
+
+이번 릴리스는 v0.17.6의 오디오·재생 기능을 변경하지 않고, 더보기 탭에 요청하신 Instagram 홍보 링크 3개를 추가한 UI 패치입니다. 라이선스 고지 접근성 및 저작권·이용약관 정적 점검 내용을 별도 문서에 기록했습니다.
+
+- 홍보 계정: 개발자 `@anthonic0123`, 이한범 `@hanjazzbass`, 네프베이스(Neuf Bass) `@neuf_bass`.
+- `더보기 → 함께하는 사람들`에서 카드/아이콘을 탭하면 해당 프로필이 새 탭으로 열립니다. 실제 Instagram 앱 전환은 기기/브라우저 설정에 따릅니다.
+- `더보기 → 저작권 및 오픈소스 안내`는 접이식이며, `THIRD_PARTY_NOTICES.txt` 원문으로 연결됩니다.
+- 앱 내부 파일/이미지/음원 권리 상태는 `COPYRIGHT_AUDIT_2026-12-02.md`를 참조하세요. 이 검토는 적법성을 보증하는 법률 자문이 아닙니다.
+- `QA_V0177.md`의 테스트 결과를 참조하세요.
+
+---
+
 # Beatronome v0.17.6 — START 양옆 BPM 버튼 / 클릭음 일관성 패치 (2026-11-30)
 
 ## v0.17.6 핵심 수정

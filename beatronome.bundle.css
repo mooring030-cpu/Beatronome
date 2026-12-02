@@ -2666,7 +2666,7 @@ button[disabled]{opacity:.55;cursor:not-allowed}
 
 /* SOURCE: fix-v0176.css */
 
-/* Beatronome v0.17.6 — prominent BPM +/- flanking START, no ROTATE control. */
+/* Beatronome v0.17.7 — prominent BPM +/- flanking START, no ROTATE control. */
 #tabMetronome .tempo-action-row.tempo-transport{
   position:relative;z-index:3;display:grid!important;
   grid-template-columns:clamp(75px,12vw,94px) clamp(86px,13vw,100px) clamp(75px,12vw,94px);
@@ -2710,3 +2710,38 @@ button[disabled]{opacity:.55;cursor:not-allowed}
   #tabMetronome .tempo-transport .inline-play-button{min-height:80px!important;}
   #tabMetronome .tempo-control-hint{font-size:10px;}
 }
+
+/* v0.17.7: people & credits, More tab only. Icons are original neutral SVGs,
+   not third-party trademarks or profile images. */
+#tabMore .community-panel{margin-top:18px;padding:17px 16px 16px;border-radius:20px;background:linear-gradient(145deg,rgba(26,38,54,.97),rgba(14,24,36,.98));border:1px solid rgba(216,182,107,.22)}
+#tabMore .community-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:14px}
+#tabMore .community-heading h3{margin:4px 0 0;color:#f8f0df;font-size:19px;letter-spacing:-.025em}
+#tabMore .community-heading-hint{color:#acb8c5;font-size:11px;text-align:right;line-height:1.4}
+#tabMore .community-links{display:grid;grid-template-columns:1fr;gap:9px}
+#tabMore .community-link{display:flex;position:relative;align-items:center;gap:12px;min-width:0;min-height:83px;padding:13px 12px;border:1px solid rgba(217,190,131,.18);border-radius:15px;text-decoration:none!important;color:#f5ecdc;background:rgba(8,16,28,.55);transition:border-color .16s ease,background .16s ease,transform .16s ease;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#tabMore .community-link:hover{border-color:rgba(222,186,110,.7);background:rgba(34,49,67,.84);transform:translateY(-1px)}
+#tabMore .community-link:focus-visible{outline:3px solid #e1b96f;outline-offset:3px}
+#tabMore .community-link:active{transform:scale(.992)}
+#tabMore .community-link-icon{display:grid;place-items:center;flex:0 0 45px;width:45px;height:45px;border:1px solid rgba(216,182,107,.3);border-radius:13px;color:#edc981;background:rgba(216,182,107,.10)}
+#tabMore .community-link-icon svg{width:23px;height:23px}
+#tabMore .community-link-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px;overflow-wrap:anywhere}
+#tabMore .community-link-copy small{font-size:9px;letter-spacing:.13em;font-weight:800;color:#dab975}
+#tabMore .community-link-copy strong{font-size:14px;line-height:1.3;font-weight:750;color:#fff4e0}
+#tabMore .community-link-copy>span{font-size:11px;color:#a9b9c9;line-height:1.25}
+#tabMore .community-name-en{font-size:11px;font-weight:500;color:#b8c4d0;white-space:normal}
+#tabMore .community-external{align-self:flex-start;font-size:17px;color:#b7c3cd}
+#tabMore .community-rights{margin-top:11px;padding:0 17px;border-radius:14px;border:1px solid rgba(216,182,107,.10);background:rgba(13,22,33,.85)}
+#tabMore .community-rights summary{padding:14px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;color:#bac6d0;font-size:12px;font-weight:650;list-style:none}
+#tabMore .community-rights summary::-webkit-details-marker{display:none}
+#tabMore .community-rights summary span{transition:transform .16s ease}
+#tabMore .community-rights[open] summary span{transform:rotate(180deg)}
+#tabMore .community-rights-body{border-top:1px solid rgba(216,182,107,.12);padding:10px 0 16px}
+#tabMore .community-rights-body p{margin:0 0 10px;color:#b2c0cb;line-height:1.6;font-size:11px}
+#tabMore .community-rights-body a{color:#e5be72;font-size:12px;text-underline-offset:3px;display:inline-block;padding:4px 0}
+#tabMore .community-rights-body a:focus-visible{outline:2px solid #e5be72;outline-offset:3px}
+@media(min-width:610px){#tabMore .community-links{grid-template-columns:repeat(3,minmax(0,1fr))}#tabMore .community-link{flex-wrap:wrap;min-height:133px;align-content:flex-start;align-items:flex-start;gap:9px;padding:13px}#tabMore .community-link-icon{flex-basis:42px;width:42px;height:42px}#tabMore .community-link-copy{flex-basis:calc(100% - 52px)}#tabMore .community-external{position:absolute;top:10px;right:10px}}
+@media(max-width:359px){#tabMore .community-heading{align-items:flex-start;flex-direction:column}#tabMore .community-heading-hint{text-align:left}#tabMore .community-panel{padding:14px 12px}#tabMore .community-link{gap:9px}}
+@media(prefers-reduced-motion:reduce){#tabMore .community-link,#tabMore .community-rights summary span{transition:none!important}}
+
+@media(min-width:610px){#tabMore .community-link{min-height:106px}}
+@media(max-width:609px){#tabMore .community-heading{align-items:flex-start;flex-direction:column;gap:5px}#tabMore .community-heading-hint{text-align:left}}
