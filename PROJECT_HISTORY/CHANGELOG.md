@@ -1,3 +1,14 @@
+## v0.20 (2026-12-08) — Auto-apply updates + practice tab UI/UX
+
+- **Fix (사용자 보고):** 수동 새로고침 전까지 구버전 유지 → `controllerchange` 시 새 버전 확인, 유휴(재생·튜너·MY FILE 열림·YouTube 재생·입력 없음)이면 자동 reload, 아니면 배너+4초 재시도+복귀 시 재시도, [지금 업데이트]. 루프 방지 키는 실제 reload 직전에만 기록.
+- **Fix:** YouTube 플레이어 부재 시 `undefined===undefined`로 재생 중 오판(자동 업데이트 테스트에서 발견).
+- **MY FILE:** VOLUME 카드(음악 음소거·±·슬라이더, 클릭 볼륨) PLAY 아래 배치, `s.localMuted`, 파일명 아래 180px 빈칸 CSS 수정, 최근 파일 한 줄 칩.
+- **YouTube:** LOOP 위쪽 유지, 폰에서 구간 없으면 접힘 시작(선택 기억), 시간 입력 이중 테두리 정리. 클릭 볼륨 행 공용 바인딩.
+- `fix-v020.css` 번들 추가. QA: `QA_V020_AUTO_UPDATE.py`(실제 SW) 3/3, `QA_V020_PRACTICE_UI.py` 6/6, 전체 회귀 통과. `QA_V018_FIRST_CLICK_AUDIO.py` 캡처 노이즈 보정.
+
+
+---
+
 ## v0.19 (2026-12-08) — YouTube VOLUME card in practice tab
 
 - 사용자 요청: 연습 탭 YouTube 볼륨 조절이 어려움 → 앱에 YouTube 볼륨 컨트롤 자체가 없었음(임베드 기본 바는 PC hover 전용·모바일 없음).

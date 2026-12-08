@@ -33,16 +33,17 @@
   document.querySelectorAll('#backingSourceTabs button').forEach(b=>b.onclick=()=>setSource(b.dataset.source));
 
   async function ensureAudioGraph(){
-    if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();gain=ctx.createGain();gain.gain.value=s.volume/100;pitch=window.createBeatPitchShift?.(ctx);if(!pitch)throw new Error('Pitch engine unavailable');mediaSource=ctx.createMediaElementSource($('backingMedia'));mediaSource.connect(pitch.input);pitch.output.connect(gain);gain.connect(ctx.destination);}
+    if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();gain=ctx.createGain();gain.gain.value=localGainValue();pitch=window.createBeatPitchShift?.(ctx);if(!pitch)throw new Error('Pitch engine unavailable');mediaSource=ctx.createMediaElementSource($('backingMedia'));mediaSource.connect(pitch.input);pitch.output.connect(gain);gain.connect(ctx.destination);}
     if(ctx.state==='suspended'||ctx.state==='interrupted')await ctx.resume();
-    pitch.setSemitones(s.key); gain.gain.setTargetAtTime(s.volume/100,ctx.currentTime,.01);
+    pitch.setSemitones(s.key); gain.gain.setTargetAtTime(localGainValue(),ctx.currentTime,.01);
   }
 
+  function localGainValue(){return s.localMuted?0:clamp(Number(s.volume)||0,0,100)/100;}
   function applyLocalSettings(){
     const media=$('backingMedia'); media.playbackRate=s.speed/100; try{media.preservesPitch=true;media.webkitPreservesPitch=true;}catch{}
-    if($('backingVolumeValue'))$('backingVolumeValue').textContent=`${s.volume}%`;
+    renderLocalVolume();
     $('backingSpeed').value=s.speed;$('backingSpeedValue').textContent=`${s.speed}%`;$('backingKey').value=s.key;$('backingKeyValue').textContent=`${s.key>0?'+':''}${s.key} st`;$('backingVolume').value=s.volume;$('backingTrackBpm').value=s.trackBpm;$('backingMetroTogether').checked=!!s.metroTogether;
-    if(pitch)pitch.setSemitones(s.key);if(gain&&ctx)gain.gain.setTargetAtTime(s.volume/100,ctx.currentTime,.01);renderLocalLoop();renderMarkers('local');renderTrainer();
+    if(pitch)pitch.setSemitones(s.key);if(gain&&ctx)gain.gain.setTargetAtTime(localGainValue(),ctx.currentTime,.01);renderLocalLoop();renderMarkers('local');renderTrainer();
   }
   function setSpeed(v){s.speed=clamp(Math.round(v),50,150);save();applyLocalSettings();}
   function setKey(v){s.key=clamp(Math.round(v),-12,12);save();applyLocalSettings();}
@@ -183,7 +184,7 @@
   });
   wave.addEventListener('pointermove',e=>{if(waveGesture&&waveGesture.id===e.pointerId)wave.classList.toggle('loop-dragging',Math.abs(e.clientX-waveGesture.x)>12);});
   ['pointercancel','lostpointercapture'].forEach(name=>wave.addEventListener(name,()=>{waveGesture=null;wave.classList.remove('loop-dragging');}));
-  $('backingSpeed').oninput=e=>setSpeed(e.target.value);$('backingSpeedMinus').onclick=()=>setSpeed(s.speed-5);$('backingSpeedPlus').onclick=()=>setSpeed(s.speed+5);$('backingKey').oninput=e=>setKey(e.target.value);$('backingKeyMinus').onclick=()=>setKey(s.key-1);$('backingKeyPlus').onclick=()=>setKey(s.key+1);$('backingVolume').oninput=e=>{s.volume=clamp(Number(e.target.value),0,100);save();applyLocalSettings();};
+  $('backingSpeed').oninput=e=>setSpeed(e.target.value);$('backingSpeedMinus').onclick=()=>setSpeed(s.speed-5);$('backingSpeedPlus').onclick=()=>setSpeed(s.speed+5);$('backingKey').oninput=e=>setKey(e.target.value);$('backingKeyMinus').onclick=()=>setKey(s.key-1);$('backingKeyPlus').onclick=()=>setKey(s.key+1);$('backingVolume').oninput=e=>{setLocalVolume(e.target.value);};
   $('backingSetA').onclick=()=>{s.loopA=$('backingMedia').currentTime;if(Number.isFinite(s.loopB)&&s.loopB<=s.loopA)s.loopB=null;save();renderLocalLoop();};$('backingSetB').onclick=()=>{s.loopB=$('backingMedia').currentTime;if(!Number.isFinite(s.loopA))s.loopA=0;if(s.loopB<=s.loopA+.05){notify('END는 START보다 뒤여야 합니다.');s.loopB=null;}save();renderLocalLoop();};$('backingLoopToggle').onclick=()=>{s.loopOn=!s.loopOn;save();renderLocalLoop();};$('backingLoopClear').onclick=()=>{s.loopA=s.loopB=null;s.loopOn=false;save();renderLocalLoop();};
   $('backingMetroTogether').onchange=e=>{s.metroTogether=e.target.checked;save();};$('backingTrackBpm').onchange=e=>{s.trackBpm=clamp(Number(e.target.value)||120,30,300);save();};$('backingApplyBpm').onclick=()=>{s.trackBpm=clamp(Number($('backingTrackBpm').value)||120,30,300);save();window.BeatronomeAPI?.setBpm?.(s.trackBpm);notify(`Beatronome ${s.trackBpm} BPM`);};$('backingAddMarker').onclick=()=>addMarker('local');
 
@@ -443,7 +444,7 @@
   // iOS/iPadOS: WebKit does not let pages change media volume (hardware buttons
   // only), so only mute is offered for the video there; click volume still works.
   const ytVolumeIOS=/iPad|iPhone|iPod/.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  let ytVolumeLocalAt=0, ytVolumeDragging=false, ytClickDragging=false;
+  let ytVolumeLocalAt=0, ytVolumeDragging=false;
   function ytVolumeValue(){const v=Number(s.youtube.volume);return s.youtube.volume!==null&&s.youtube.volume!==undefined&&Number.isFinite(v)?clamp(Math.round(v),0,100):null;}
   function renderYoutubeVolume(){
     const v=ytVolumeValue(),shown=v===null?100:v,muted=!!s.youtube.muted;
@@ -454,9 +455,7 @@
     $('youtubeVolumeCard').classList.toggle('yt-muted',muted);
     for(const id of ['youtubeVolume','youtubeVolumeMinus','youtubeVolumePlus'])$(id).disabled=ytVolumeIOS;
     $('youtubeVolumeNote').classList.toggle('hidden',!ytVolumeIOS);
-    const c=Number(window.BeatronomeAPI?.getClickVolume?.());
-    if(Number.isFinite(c)){if(!ytClickDragging)$('youtubeClickVolume').value=String(c);$('youtubeClickVolumeOut').textContent=`${c}%`;}
-    paintVolumeRange($('youtubeClickVolume'));
+    renderClickRows();
   }
   function paintVolumeRange(el){const min=Number(el.min)||0,max=Number(el.max)||100;el.style.setProperty('--pct',`${clamp((Number(el.value)-min)/(max-min||1),0,1)*100}%`);}
   function applyYoutubeVolumeToPlayer(){
@@ -489,7 +488,38 @@
       if(changed){save();renderYoutubeVolume();}
     }catch{}
   }
-  function stepClickVolume(delta){const c=Number(window.BeatronomeAPI?.getClickVolume?.());if(Number.isFinite(c))window.BeatronomeAPI?.setClickVolume?.(c+delta);renderYoutubeVolume();}
+  // Metronome click level rows (YouTube card + MY FILE card) share one source
+  // of truth: BeatronomeAPI click volume, which is the Sound tab's volume.
+  const clickRows=[{range:'youtubeClickVolume',out:'youtubeClickVolumeOut',minus:'youtubeClickVolumeMinus',plus:'youtubeClickVolumePlus',dragging:false},
+                   {range:'localClickVolume',out:'localClickVolumeOut',minus:'localClickVolumeMinus',plus:'localClickVolumePlus',dragging:false}];
+  function renderClickRows(){
+    const c=Number(window.BeatronomeAPI?.getClickVolume?.());if(!Number.isFinite(c))return;
+    for(const r of clickRows){const el=$(r.range);if(!el)continue;if(!r.dragging)el.value=String(c);$(r.out).textContent=`${c}%`;paintVolumeRange(el);}
+  }
+  function stepClickVolume(delta){const c=Number(window.BeatronomeAPI?.getClickVolume?.());if(Number.isFinite(c))window.BeatronomeAPI?.setClickVolume?.(c+delta);renderClickRows();}
+  for(const r of clickRows){
+    const el=$(r.range);if(!el)continue;
+    el.addEventListener('input',e=>{r.dragging=true;paintVolumeRange(e.target);window.BeatronomeAPI?.setClickVolume?.(e.target.value);$(r.out).textContent=`${window.BeatronomeAPI?.getClickVolume?.()??e.target.value}%`;});
+    el.addEventListener('change',()=>{r.dragging=false;renderClickRows();});
+    for(const t of ['pointerup','pointercancel','blur'])el.addEventListener(t,()=>{r.dragging=false;});
+    $(r.minus).addEventListener('click',()=>stepClickVolume(-5));$(r.plus).addEventListener('click',()=>stepClickVolume(5));
+  }
+  // MY FILE music level: -/+ 5%, wide slider, mute (keeps the saved level).
+  function renderLocalVolume(){
+    const v=clamp(Math.round(Number(s.volume)||0),0,100),muted=!!s.localMuted,el=$('backingVolume');
+    if(!el)return;if(document.activeElement!==el)el.value=String(v);paintVolumeRange(el);
+    $('backingVolumeValue').textContent=muted?'음소거':`${v}%`;
+    const m=$('backingMuteToggle');m.textContent=(muted||v===0)?'🔇':'🔊';m.setAttribute('aria-pressed',String(muted));m.setAttribute('aria-label',muted?'음악 음소거 해제':'음악 음소거');
+    $('localVolumeCard').classList.toggle('yt-muted',muted);
+  }
+  function setLocalVolume(v){
+    s.volume=clamp(Math.round(Number(v)||0),0,100);
+    if(s.volume>0&&s.localMuted)s.localMuted=false;
+    save();applyLocalSettings();renderLocalVolume();
+  }
+  $('backingVolumeMinus').addEventListener('click',()=>setLocalVolume((Number(s.volume)||0)-5));
+  $('backingVolumePlus').addEventListener('click',()=>setLocalVolume((Number(s.volume)||0)+5));
+  $('backingMuteToggle').addEventListener('click',()=>{s.localMuted=!s.localMuted;if(!s.localMuted&&!(Number(s.volume)>0))s.volume=50;save();applyLocalSettings();renderLocalVolume();});
   $('youtubeVolume').addEventListener('pointerdown',()=>{ytVolumeDragging=true;});
   $('youtubeVolume').addEventListener('input',e=>{ytVolumeDragging=true;paintVolumeRange(e.target);setYoutubeVolume(e.target.value,false);});
   $('youtubeVolume').addEventListener('change',e=>{ytVolumeDragging=false;setYoutubeVolume(e.target.value,true);});
@@ -497,13 +527,8 @@
   $('youtubeVolumeMinus').addEventListener('click',()=>setYoutubeVolume((ytVolumeValue()??100)-5));
   $('youtubeVolumePlus').addEventListener('click',()=>setYoutubeVolume((ytVolumeValue()??100)+5));
   $('youtubeVolumeMute').addEventListener('click',toggleYoutubeMute);
-  $('youtubeClickVolume').addEventListener('input',e=>{ytClickDragging=true;paintVolumeRange(e.target);window.BeatronomeAPI?.setClickVolume?.(e.target.value);$('youtubeClickVolumeOut').textContent=`${window.BeatronomeAPI?.getClickVolume?.()??e.target.value}%`;});
-  $('youtubeClickVolume').addEventListener('change',()=>{ytClickDragging=false;renderYoutubeVolume();});
-  for(const t of ['pointerup','pointercancel','blur'])$('youtubeClickVolume').addEventListener(t,()=>{ytClickDragging=false;});
-  $('youtubeClickVolumeMinus').addEventListener('click',()=>stepClickVolume(-5));
-  $('youtubeClickVolumePlus').addEventListener('click',()=>stepClickVolume(5));
-  document.addEventListener('beatronome:click-volume',()=>renderYoutubeVolume());
-  renderYoutubeVolume();
+  document.addEventListener('beatronome:click-volume',()=>renderClickRows());
+  renderYoutubeVolume();renderLocalVolume();
   // User-facing loop timing is mm:ss or hh:mm:ss, not fractional seconds.
   const formatLoopTime=value=>{
     const n=Math.max(0,Math.floor(Number(value)||0)),h=Math.floor(n/3600),m=Math.floor(n%3600/60),sec=n%60;
@@ -528,6 +553,14 @@
     $('youtubeMetroTogether').checked=!!y.metroTogether;
     $('youtubeLoopFoldLabel').textContent=ok?`${formatLoopTime(y.loopA)}–${formatLoopTime(y.loopB)}`:'구간 반복 설정';
   }
+  // v0.20: on phones the open LOOP editor separated PLAY from the metronome
+  // controls. It now starts open only when a loop exists, or on wide (2-column)
+  // layouts, unless the user opened/closed it before (remembered).
+  (()=>{const d=$('youtubeLoopDrawer');if(!d)return;const y=s.youtube;
+    const hasLoop=Number.isFinite(y.loopA)&&Number.isFinite(y.loopB)&&y.loopB>y.loopA;
+    d.open=typeof y.loopDrawerOpen==='boolean'?y.loopDrawerOpen:(hasLoop||window.matchMedia?.('(min-width:660px)').matches===true);
+    d.addEventListener('toggle',()=>{if(s.youtube.loopDrawerOpen!==d.open){s.youtube.loopDrawerOpen=d.open;save();}});
+  })();
   function applyYoutubeLoopSeconds(){
     if(!ytPlayer){notify('영상을 먼저 불러온 후 구간을 설정하세요.');return false;}
     const rawA=$('youtubeLoopStartSeconds').value.trim(),rawB=$('youtubeLoopEndSeconds').value.trim();
@@ -599,6 +632,19 @@
     return true;
   }
   window.BeatronomeBackingAPI={
+    // v0.20: tells the auto-updater why a reload would interrupt the user.
+    // A selected local file cannot be restored after a reload (no file access),
+    // so it blocks the automatic reload even while paused.
+    getUpdateBlocker:()=>{
+      try{
+        if(!$('backingMedia').paused)return 'MY FILE 재생 중';
+        if(objectUrl)return 'MY FILE 음원이 열려 있음';
+        // (both sides are undefined before a player exists — compare only a real state)
+        const yState=ytPlayer&&typeof ytPlayer.getPlayerState==='function'?ytPlayer.getPlayerState():null;
+        if(yState!==null&&yState===window.YT?.PlayerState?.PLAYING)return 'YouTube 재생 중';
+      }catch{}
+      return '';
+    },
     getBackupData:()=>JSON.parse(JSON.stringify(s)),
     validateBackup,
     restoreBackup:(data)=>{

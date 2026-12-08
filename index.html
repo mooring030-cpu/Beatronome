@@ -8,10 +8,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Beatronome" />
   <title>Beatronome</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.19" />
+  <link rel="manifest" href="./manifest.webmanifest?v=0.20" />
   <link rel="icon" href="./favicon.png" type="image/png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./beatronome.bundle.css?v=0.19" />
+  <link rel="stylesheet" href="./beatronome.bundle.css?v=0.20" />
 </head>
 <body>
 <div id="app">
@@ -24,7 +24,7 @@
         <div class="beat-hero-head">
           <button class="hero-home-logo" id="homeLogoButton" aria-label="메트로놈 홈" title="Beatronome 홈"><img src="./icon-192.png" alt="Beatronome"></button>
           <div class="beat-hero-copy"><span class="eyebrow">BEAT</span><strong id="visualMeterLabel">4/4</strong><small id="heroSubdivisionLabel">Quarter</small></div>
-          <span class="hero-version">v0.19</span>
+          <span class="hero-version">v0.20</span>
         </div>
         <div class="top-beat-hint"><span>박자를 눌러</span><b>A 강박</b><i>• 일반</i><em>× 무음</em></div>
         <div class="beat-grid top-beat-grid" id="beatGrid" aria-label="박자 패턴"></div>
@@ -282,7 +282,7 @@
         <div class="backing-pane" id="backingLocalPane">
           <div class="backing-primary-column">
           <div class="backing-file-row"><label class="backing-file-button">파일 선택<input id="backingFile" type="file" accept="audio/*,video/*"></label><div class="backing-file-copy"><strong id="backingFileName">음원/영상 파일을 선택하세요</strong><span id="backingFileMeta">MP3 · WAV · M4A · AAC · OGG · MP4 등 기기에서 재생 가능한 형식</span></div></div>
-          <div id="backingRecent" class="backing-recent hidden"><strong>최근 사용한 파일 · 다시 선택하면 설정 복원</strong><div id="backingRecentList" class="backing-recent-list"></div></div>
+          <div id="backingRecent" class="backing-recent hidden"><strong title="같은 파일을 다시 선택하면 속도·키·Loop 설정이 복원됩니다">최근</strong><div id="backingRecentList" class="backing-recent-list"></div></div>
           <video id="backingMedia" class="backing-video hidden" playsinline preload="metadata"></video>
           <div class="backing-wave-wrap" id="backingWaveWrap"><canvas id="backingWaveform" height="110"></canvas><div class="backing-loop-shade hidden" id="backingLoopShade"></div><span class="backing-wave-placeholder" id="backingWavePlaceholder">파일을 불러오면 파형과 재생 위치가 표시됩니다.</span></div>
           <p class="backing-loop-tip">파형에서 탭하면 위치 이동, 좌우로 드래그하면 Loop 구간을 지정할 수 있습니다.</p>
@@ -290,8 +290,26 @@
           <div class="backing-transport"><button id="backingBack5">−5s</button><button class="backing-play" id="backingPlay">▶ PLAY</button><button id="backingForward5">+5s</button></div>
           <div class="local-combined-toolbar"><button class="backing-combined" id="backingPlayTogether" type="button">▶ 음원 + 메트로놈</button><button class="outline-small backing-metro-stop" id="backingMetroStop" type="button">■ 클릭 끄기</button></div>
           <small class="local-combined-status" id="backingMetroStatus" role="status" aria-live="polite">음원과 메트로놈을 함께 시작하거나 클릭만 끌 수 있습니다.</small>
+          <div class="practice-volume-card" id="localVolumeCard">
+            <div class="youtube-practice-title"><strong>VOLUME</strong><span>음악 · 클릭 밸런스</span></div>
+            <div class="yt-vol-row" id="localMusicVolumeRow">
+              <span class="yt-vol-label">음악</span>
+              <button type="button" class="yt-vol-mute" id="backingMuteToggle" aria-pressed="false" aria-label="음악 음소거">🔊</button>
+              <button type="button" class="yt-vol-step" id="backingVolumeMinus" aria-label="음악 볼륨 5% 낮추기">−</button>
+              <input id="backingVolume" type="range" min="0" max="100" value="90" step="1" aria-label="MY FILE 음악 전체 볼륨">
+              <button type="button" class="yt-vol-step" id="backingVolumePlus" aria-label="음악 볼륨 5% 높이기">＋</button>
+              <output id="backingVolumeValue" for="backingVolume">90%</output>
+            </div>
+            <div class="yt-vol-row" id="localClickVolumeRow">
+              <span class="yt-vol-label">클릭</span>
+              <span class="yt-vol-spacer" aria-hidden="true"></span>
+              <button type="button" class="yt-vol-step" id="localClickVolumeMinus" aria-label="메트로놈 클릭 볼륨 5% 낮추기">−</button>
+              <input id="localClickVolume" type="range" min="10" max="100" step="5" value="80" aria-label="메트로놈 클릭 볼륨">
+              <button type="button" class="yt-vol-step" id="localClickVolumePlus" aria-label="메트로놈 클릭 볼륨 5% 높이기">＋</button>
+              <output id="localClickVolumeOut" for="localClickVolume">80%</output>
+            </div>
+          </div>
           <div class="backing-sync-control"><strong>MANUAL SYNC</strong><label for="localSyncOffset">첫 박 보정 <output id="localSyncOffsetOut">0 ms</output></label><input type="range" min="-500" max="500" step="10" id="localSyncOffset"><div><button id="localResync" type="button">첫 박 다시 맞추기</button><button id="localTapSync" type="button">TAP BPM</button></div><small>귀로 맞추는 수동 보정이며 음원 박자를 자동 분석하지 않습니다.</small></div>
-          <div class="backing-master-volume"><label for="backingVolume">음악 볼륨 <output id="backingVolumeValue" for="backingVolume">90%</output></label><input id="backingVolume" type="range" min="0" max="100" value="90" step="1" aria-label="MY FILE 음악 전체 볼륨"><small>음악 전체 소리만 조절합니다. 메트로놈 볼륨은 별도 설정에서 조절하세요.</small></div>
 
 
           </div>
@@ -325,7 +343,7 @@
         <div class="backing-pane hidden" id="backingYoutubePane">
           <div class="youtube-layout-compact">
             <div class="youtube-load-row"><input id="youtubeUrl" inputmode="url" placeholder="YouTube URL 붙여넣기" aria-label="YouTube 영상 주소"><button class="primary-small" id="youtubeLoad">불러오기</button><button type="button" class="outline-small hidden" id="youtubeRetry">다시 시도</button><button type="button" class="youtube-clear-button" id="youtubeClear" aria-label="영상을 비우고 플레이어 초기화">초기화</button></div>
-            <details class="youtube-loop-drawer" open>
+            <details class="youtube-loop-drawer" id="youtubeLoopDrawer">
               <summary>LOOP <strong id="youtubeLoopFoldLabel">구간 반복 설정</strong><span>접기 / 펼치기</span></summary>
               <section class="youtube-loop-quick" aria-label="YouTube 구간 반복 빠른 설정">
                 <div class="youtube-loop-head"><div><span class="eyebrow">A–B LOOP</span><strong id="youtubeLoopText">구간 미설정</strong></div><button type="button" id="youtubeLoopToggle" class="youtube-loop-switch" disabled>LOOP OFF</button></div>
@@ -350,7 +368,7 @@
                   <div class="youtube-metro-actions"><button type="button" id="youtubePlayTogether" class="youtube-play-together">▶ 영상 + 메트로놈</button><button type="button" id="youtubeMetroStop" class="youtube-metro-stop">■ 클릭 끄기</button></div>
                   <small id="youtubeMetroStatus" role="status" aria-live="polite">함께 재생 또는 클릭 끄기를 선택하세요.</small>
                 </div>
-                <div class="youtube-volume-card" id="youtubeVolumeCard">
+                <div class="youtube-volume-card practice-volume-card" id="youtubeVolumeCard">
                   <div class="youtube-practice-title"><strong>VOLUME</strong><span>영상 · 클릭 밸런스</span></div>
                   <div class="yt-vol-row" id="youtubeVideoVolumeRow">
                     <span class="yt-vol-label">영상</span>
@@ -590,15 +608,16 @@
   </div>
   <div class="modal-backdrop hidden" id="settingsModal"><div class="settings-sheet"><div class="sheet-handle"></div><div class="page-title"><div><span class="eyebrow">SETTINGS</span><h2>앱 설정</h2></div><button type="button" class="icon-button settings-close-button" id="closeSettings" aria-label="앱 설정 닫기">✕ <span>닫기</span></button></div><div class="settings-item"><span class="settings-icon">⌂</span><div><strong>PWA 홈 화면 설치</strong><span>브라우저 메뉴에서 ‘홈 화면에 추가’를 선택하면 앱처럼 사용할 수 있습니다.</span></div></div><div class="settings-item"><span class="settings-icon">☀</span><div><strong>화면 자동 꺼짐 방지</strong><span>Beatronome이 화면에 열려 있는 동안 Screen Wake Lock을 유지합니다. 튜너·그루브·연습·지식 화면에서도 화면이 자동으로 꺼지지 않습니다.</span></div></div><div class="settings-item offline-settings"><span class="settings-icon">⇩</span><div><strong id="offlineReadyTitle">오프라인 사용 준비</strong><span id="offlineStatusText">상태를 확인하는 중입니다.</span><div class="offline-progress"><i id="offlineProgressBar"></i></div><small id="offlineConnectionText">네트워크 상태 확인 중</small></div><button class="outline-small" id="prepareOffline">준비하기</button></div><div class="settings-item"><span class="settings-icon">↻</span><div><strong id="appUpdateTitle">앱 업데이트</strong><span id="appUpdateText">새 버전을 자동 확인합니다.</span><small id="appUpdateHint">사용 중에는 화면을 바꾸지 않습니다.</small></div></div><div class="settings-item"><span class="settings-icon">▣</span><div><strong>악보 연습 Mini Mode</strong><span>Beatronome을 작은 컨트롤 화면으로 바꿉니다. 갤럭시에서는 최근 앱 → Beatronome 아이콘 → ‘팝업 화면으로 보기’를 함께 사용하면 PDF 악보 위에 작은 창으로 둘 수 있습니다.</span></div><button class="outline-small" id="settingsMiniMode">열기</button></div><div class="settings-item cloud-settings-item"><span class="settings-icon">☁</span><div class="cloud-settings-copy"><strong>Cloud Sync</strong><span id="cloudStatusText">로그인하면 폰·Mac·태블릿에서 설정과 프리셋을 동기화합니다.</span><small id="cloudLastSync">로컬 저장만 사용 중</small><div id="cloudSignedOut" class="cloud-auth-panel"><input id="cloudEmail" type="email" inputmode="email" autocomplete="email" placeholder="이메일"><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="비밀번호 (6자 이상)"><div class="cloud-auth-actions"><button class="outline-small" id="cloudLogin">로그인</button><button class="outline-small" id="cloudSignup">회원가입</button></div></div><div id="cloudSignedIn" class="cloud-account-panel hidden"><div class="cloud-account-line"><b id="cloudUserEmail">—</b><span id="cloudStateBadge">SYNCED</span></div><label class="cloud-auto-row"><span>자동 동기화</span><input id="cloudAutoSync" type="checkbox" checked></label><div class="cloud-auth-actions"><button class="outline-small" id="cloudSyncNow">지금 동기화</button><button class="outline-small" id="cloudLogout">로그아웃</button></div></div><div id="cloudSetupHint" class="cloud-setup-hint hidden">Supabase에 Beatronome 테이블이 아직 없습니다. ZIP의 <b>supabase_setup.sql</b>을 SQL Editor에서 한 번 실행하세요.</div></div></div><div class="settings-item"><span class="settings-icon">⟲</span><div><strong>동기화 충돌 백업</strong><span>다른 기기와 동시에 수정했을 때 보존한 이전 설정을 JSON으로 내려받습니다. 프리셋 화면의 가져오기에서 선택 복원할 수 있습니다.</span></div><button class="outline-small" type="button" id="exportCloudRecovery">백업 저장</button></div><div class="settings-item ui-redundant"><span class="settings-icon">?</span><div><strong>사용 매뉴얼</strong><span>각 기능의 사용법과 추천 연습 방법을 확인합니다.</span></div><button class="outline-small" id="settingsManual">열기</button></div><div class="settings-item pro-settings"><span class="settings-icon">◐</span><div><strong>Theme</strong><span>무대와 연습실에 맞는 다크 테마를 선택합니다.</span></div><select id="themeSelect"><option value="jazz">Jazz Club</option><option value="studio">Studio Dark</option></select></div>
 <div class="settings-item pro-settings"><span class="settings-icon">⚡</span><div><strong>저사양 성능 모드</strong><span>애니메이션·그림자·블러를 줄여 오래된 기기에서 반응성을 우선합니다.</span></div><button class="switch" id="performanceToggle"><i></i></button></div>
-<div class="settings-item pro-settings"><span class="settings-icon">Aa</span><div><strong>Interface Size</strong><span>화면과 글자 크기를 선택합니다.</span></div><select id="interfaceSize"><option value="compact">Compact</option><option value="normal">Normal</option><option value="large">Large</option></select></div><div class="settings-item pro-settings"><span class="settings-icon">☝</span><div><strong>One Hand Mode</strong><span>START·TAP·BPM 조작을 엄지 위치에 고정합니다.</span></div><button class="switch" id="oneHandToggle"><i></i></button></div><div class="settings-item pro-settings"><span class="settings-icon">▶</span><div><strong>Stage 화면 탭 재생</strong><span>Stage Mode의 빈 공간을 탭해 START/STOP 합니다. 공연 중 오조작이 걱정되면 OFF로 두세요.</span></div><button class="switch" id="stageTapToggle"><i></i></button></div><div class="settings-item pro-settings"><span class="settings-icon">◷</span><div><strong>Audio Latency Calibration</strong><span>Bluetooth 사용 시 Visual Beat 표시를 소리에 맞춥니다.</span><div class="latency-setting"><input id="latencyCalibration" type="range" min="-250" max="250" step="5"><output id="latencyCalibrationOut">0 ms</output></div></div></div><div class="settings-item pro-settings"><span class="settings-icon">◎</span><div><strong>처음 사용 안내</strong><span>20초 핵심 안내를 다시 볼 수 있습니다.</span></div><button class="outline-small" id="replayOnboarding">다시 보기</button></div><div class="settings-item audio-diagnostics"><span class="settings-icon">♩</span><div><strong>오디오 상태 진단</strong><span>실시간 Web Audio 상태 · 타이머 드라이버 · 복구 횟수 (기기에서 재생된 소리를 직접 측정하지는 않습니다)</span><div class="audio-diagnostics-values"><span>오디오 <b id="audioStatusValue">확인 중</b></span><span>Clock <b id="audioClockValue">—</b></span><span>복구 횟수 <b id="audioRecoveryCounter">0</b></span></div><div class="audio-diagnostics-actions"><button class="outline-small" id="audioDiagnoseRefresh" type="button">상태 갱신</button><button class="outline-small" id="audioDebugExport" type="button">진단 JSON 저장</button></div></div></div><div class="settings-item"><span class="settings-icon">↺</span><div><strong>현재 설정 초기화</strong><span>프리셋은 유지하고 메트로놈/훈련 설정만 기본값으로 되돌립니다.</span></div><button class="outline-small" id="resetSettings">초기화</button></div><div class="version-note">Beatronome v0.19 Design · Interaction · Performance<br>Pure Metronome Mode · Offline-first PWA · 400% Output Boost · Mac Quick Boost · iPhone Playback<br>Basic Sample Click · Guitar/Bass Tuner · Mini Mode<br>Groove Engine · Meter Chain · Training · Jazz UI</div></div></div>
-  <div class="toast hidden" id="toast"></div>
+<div class="settings-item pro-settings"><span class="settings-icon">Aa</span><div><strong>Interface Size</strong><span>화면과 글자 크기를 선택합니다.</span></div><select id="interfaceSize"><option value="compact">Compact</option><option value="normal">Normal</option><option value="large">Large</option></select></div><div class="settings-item pro-settings"><span class="settings-icon">☝</span><div><strong>One Hand Mode</strong><span>START·TAP·BPM 조작을 엄지 위치에 고정합니다.</span></div><button class="switch" id="oneHandToggle"><i></i></button></div><div class="settings-item pro-settings"><span class="settings-icon">▶</span><div><strong>Stage 화면 탭 재생</strong><span>Stage Mode의 빈 공간을 탭해 START/STOP 합니다. 공연 중 오조작이 걱정되면 OFF로 두세요.</span></div><button class="switch" id="stageTapToggle"><i></i></button></div><div class="settings-item pro-settings"><span class="settings-icon">◷</span><div><strong>Audio Latency Calibration</strong><span>Bluetooth 사용 시 Visual Beat 표시를 소리에 맞춥니다.</span><div class="latency-setting"><input id="latencyCalibration" type="range" min="-250" max="250" step="5"><output id="latencyCalibrationOut">0 ms</output></div></div></div><div class="settings-item pro-settings"><span class="settings-icon">◎</span><div><strong>처음 사용 안내</strong><span>20초 핵심 안내를 다시 볼 수 있습니다.</span></div><button class="outline-small" id="replayOnboarding">다시 보기</button></div><div class="settings-item audio-diagnostics"><span class="settings-icon">♩</span><div><strong>오디오 상태 진단</strong><span>실시간 Web Audio 상태 · 타이머 드라이버 · 복구 횟수 (기기에서 재생된 소리를 직접 측정하지는 않습니다)</span><div class="audio-diagnostics-values"><span>오디오 <b id="audioStatusValue">확인 중</b></span><span>Clock <b id="audioClockValue">—</b></span><span>복구 횟수 <b id="audioRecoveryCounter">0</b></span></div><div class="audio-diagnostics-actions"><button class="outline-small" id="audioDiagnoseRefresh" type="button">상태 갱신</button><button class="outline-small" id="audioDebugExport" type="button">진단 JSON 저장</button></div></div></div><div class="settings-item"><span class="settings-icon">↺</span><div><strong>현재 설정 초기화</strong><span>프리셋은 유지하고 메트로놈/훈련 설정만 기본값으로 되돌립니다.</span></div><button class="outline-small" id="resetSettings">초기화</button></div><div class="version-note">Beatronome v0.20 Design · Interaction · Performance<br>Pure Metronome Mode · Offline-first PWA · 400% Output Boost · Mac Quick Boost · iPhone Playback<br>Basic Sample Click · Guitar/Bass Tuner · Mini Mode<br>Groove Engine · Meter Chain · Training · Jazz UI</div></div></div>
+  <div class="app-update-banner hidden" id="appUpdateBanner" role="status" aria-live="polite"><span id="appUpdateBannerText">새 버전 준비됨</span><button type="button" id="appUpdateNow">지금 업데이트</button></div>
+<div class="toast hidden" id="toast"></div>
 </div>
-<script src="./cloud-config.js?v=0.19"></script>
-<script src="./app.js?v=0.19"></script>
-<script src="./pitch-shifter.js?v=0.19"></script>
-<script src="./backing.js?v=0.19"></script>
-<script src="./knowledge.js?v=0.19"></script>
-<script src="./quality.js?v=0.19"></script>
-<script src="./ux-v016.js?v=0.19"></script>
+<script src="./cloud-config.js?v=0.20"></script>
+<script src="./app.js?v=0.20"></script>
+<script src="./pitch-shifter.js?v=0.20"></script>
+<script src="./backing.js?v=0.20"></script>
+<script src="./knowledge.js?v=0.20"></script>
+<script src="./quality.js?v=0.20"></script>
+<script src="./ux-v016.js?v=0.20"></script>
 </body>
 </html>

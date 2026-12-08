@@ -2952,3 +2952,39 @@ html {text-size-adjust:100%;-webkit-text-size-adjust:100%;}
   #tabPractice .yt-vol-row{grid-template-columns:40px minmax(0,1fr) 40px;column-gap:6px;}
   #tabPractice .yt-vol-step,#tabPractice .yt-vol-mute{width:40px;}
 }
+
+/* SOURCE: fix-v020.css */
+/* Beatronome v0.20 — Practice tab UI/UX pass (MY FILE + YouTube).
+   Shared VOLUME card, MY FILE gap fix, compact recent files, LOOP below video. */
+
+/* Shared VOLUME card (MY FILE + YouTube rail): same look in both sources. */
+#tabPractice .practice-volume-card{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0;border:1px solid rgba(218,184,123,.29);padding:9px 10px;border-radius:12px;background:#142334;margin:0;}
+#tabPractice .practice-volume-card .youtube-practice-title{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0;}
+#tabPractice .practice-volume-card .youtube-practice-title strong{color:#e8c682;font-size:11px;letter-spacing:.08em;}
+#tabPractice .practice-volume-card .youtube-practice-title span{color:#c9b998;font-size:10px;font-weight:700;white-space:nowrap;}
+#tabPractice .practice-volume-card.yt-muted .yt-vol-row:first-of-type input[type=range]{opacity:.45;}
+#tabPractice #localVolumeCard{margin-top:2px;}
+
+/* MY FILE: in the stacked phone layout `flex:1 1 180px` became a 180px-tall
+   empty block under the file name. */
+#tabPractice .backing-file-row .backing-file-copy{flex:1 1 auto;}
+
+/* MY FILE: recent files as one compact, scrollable chip line (was a big card
+   pushing the waveform and PLAY down). */
+#tabPractice .backing-recent{display:flex;align-items:center;gap:8px;min-width:0;padding:0;border:0;background:none;margin:0;}
+#tabPractice .backing-recent.hidden{display:none;}
+#tabPractice .backing-recent>strong{flex:0 0 auto;margin:0;font-size:11px;color:#c9b998;font-weight:800;letter-spacing:.04em;}
+#tabPractice .backing-recent-list{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;min-width:0;padding:2px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+#tabPractice .backing-recent-list::-webkit-scrollbar{display:none;}
+#tabPractice .backing-recent-list>*{flex:0 0 auto;max-width:170px;min-height:32px;padding:5px 11px;border-radius:999px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+/* YouTube: LOOP stays above the player (user request: was too far down). */
+/* Loop time fields: one border (the wrapper), not wrapper + input. */
+#tabPractice .youtube-loop-number input{border:0!important;background:transparent!important;box-shadow:none!important;padding:0 2px!important;min-height:0!important;height:auto;outline:none;width:100%;min-width:0;color:#f3e4c4;}
+#tabPractice .youtube-loop-number:focus-within{border-color:#d9b46f!important;box-shadow:0 0 0 2px rgba(217,180,111,.25);}
+
+/* App update banner (auto-apply when idle; button for immediate update). */
+.app-update-banner{position:fixed;z-index:81;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(520px,calc(100% - 24px));display:flex;align-items:center;gap:10px;padding:9px 10px 9px 14px;border-radius:13px;background:#1b2b3d;border:1px solid rgba(218,184,123,.45);box-shadow:0 12px 30px rgba(0,0,0,.4);color:#f1e3c6;font-size:12px;font-weight:700;line-height:1.4;}
+.app-update-banner.hidden{display:none;}
+.app-update-banner>span{flex:1;min-width:0;word-break:keep-all;}
+.app-update-banner>button{flex:0 0 auto;min-height:36px;padding:0 12px;border-radius:10px;border:0;background:#d5ab65;color:#141b24;font-weight:900;font-size:12px;cursor:pointer;}

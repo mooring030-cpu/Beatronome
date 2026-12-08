@@ -1033,7 +1033,7 @@
     // thread to prepare future audio nodes; actual clicks remain Web Audio.
     if(!clockWorkletNode&&!clockWorkletLoading&&audioCtx.audioWorklet&&window.AudioWorkletNode){
       const workletContext=audioCtx;
-      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.19')
+      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.20')
         .then(()=>{
           if(audioCtx!==workletContext||clockWorkletNode)return;
           clockWorkletNode=new AudioWorkletNode(audioCtx,'beatronome-audio-clock');
@@ -1047,7 +1047,7 @@
         .finally(()=>{if(audioCtx===workletContext)clockWorkletLoading=null;});
     }
     if(!clockWorker&&typeof Worker!=='undefined'){
-      try{clockWorker=new Worker('./clock-worker.js?v=0.19');
+      try{clockWorker=new Worker('./clock-worker.js?v=0.20');
         clockWorker.onmessage=()=>{if(playing){if(clockDriver!=='audio-worklet')clockDriver='worker';scheduleTick();}};
         clockWorker.onerror=e=>{console.warn('Scheduler worker unavailable',e.message);clockWorker?.terminate();clockWorker=null;};
       }catch(e){console.warn('Scheduler worker unavailable',e);}
@@ -1386,17 +1386,64 @@
   function knowledgePractice(item){captureUndo('Knowledge 연습 시작');state.groove.genreEnabled=false;state.playbackMode='metro';state.bpm=item?.bpm||100;state.subdivision=item?.type==='scale'?2:1;state.practice.countInBars=1;persist();renderAll();switchTab('metronome');notify(`${item?.label||'이론'} · ${state.bpm} BPM 연습`);}
   window.BeatronomeBridge={recordKnowledge:knowledgeRecord,toggleKnowledgeFavorite:knowledgeToggleFavorite,startKnowledgePractice:knowledgePractice,isKnowledgeFavorite:id=>(state.library.knowledgeFavorites||[]).some(x=>x.id===id),refreshKnowledgeMemory:renderKnowledgeMemory};
 
-  const APP_VERSION='0.19';
+  const APP_VERSION='0.20';
   let swRegistration=null;
   let offlinePreparing=false;
   let updateWorker=null;
+  // v0.20 auto-apply: a new version used to be applied only on the "next launch",
+  // but iOS home-screen apps are usually resumed, not relaunched, so users kept
+  // seeing the old version until a manual refresh. Now, once the new service
+  // worker controls this page, the page reloads itself at the first moment it
+  // would not interrupt anything (no playback, tuner, open local file or typing).
+  const UPDATE_RELOAD_KEY='beatronome-update-reload-for';
+  let pendingUpdateVersion='',updateRetryTimer=null,updateReloading=false;
+  function updateBlocker(){
+    if(playing||startPending)return '메트로놈 재생 중';
+    if(tunerStream)return '튜너 사용 중';
+    const backing=window.BeatronomeBackingAPI?.getUpdateBlocker?.();if(backing)return backing;
+    const a=document.activeElement;
+    if(a&&(a.tagName==='TEXTAREA'||a.isContentEditable||(a.tagName==='INPUT'&&!['range','checkbox','radio','button','submit','file'].includes(a.type))))return '입력 중';
+    return '';
+  }
+  function showUpdateBanner(blocker){
+    const bar=$('appUpdateBanner');if(!bar)return;
+    $('appUpdateBannerText').textContent=blocker?`새 버전 v${pendingUpdateVersion} 준비됨 · ${blocker} — 끝나면 자동 적용`:`새 버전 v${pendingUpdateVersion} 준비됨`;
+    bar.classList.remove('hidden');
+  }
+  function hideUpdateBanner(){$('appUpdateBanner')?.classList.add('hidden');}
+  function applyUpdateNow(manual=false){
+    if(updateReloading)return;
+    let tried='';try{tried=sessionStorage.getItem(UPDATE_RELOAD_KEY)||'';}catch{}
+    if(!manual&&tried===pendingUpdateVersion){showUpdateBanner('');return;} // never loop automatically
+    updateReloading=true;flushPendingBpmSave();hideUpdateBanner();
+    notify(`새 버전 v${pendingUpdateVersion}로 업데이트합니다.`);
+    setTimeout(()=>{
+      if(!manual&&updateBlocker()){updateReloading=false;showUpdateBanner(updateBlocker());return;} // user started something
+      try{sessionStorage.setItem(UPDATE_RELOAD_KEY,pendingUpdateVersion);}catch{} // mark only when really reloading
+      location.reload();
+    },manual?150:700);
+  }
+  function tryApplyUpdate(){
+    if(!pendingUpdateVersion||updateReloading)return false;
+    const blocker=updateBlocker();
+    if(blocker){showUpdateBanner(blocker);return false;}
+    applyUpdateNow(false);return true;
+  }
+  $('appUpdateNow')?.addEventListener('click',()=>{if(playing)stop();applyUpdateNow(true);});
+  async function onServiceWorkerControllerChange(){
+    const st=await swRequest('GET_OFFLINE_STATUS');const v=st?.version;
+    if(!v||v===APP_VERSION)return;
+    pendingUpdateVersion=v;setUpdateUi('ready');
+    if(!updateRetryTimer)updateRetryTimer=setInterval(tryApplyUpdate,4000);
+    tryApplyUpdate();
+  }
   let updateReady=false;
   function networkLabel(){return navigator.onLine?'인터넷 연결됨 · 저장본 우선 실행':'현재 오프라인 · 저장된 앱으로 실행 중';}
   function setUpdateUi(mode='checking'){
     const title=$('appUpdateTitle'),text=$('appUpdateText'),hint=$('appUpdateHint'),badge=document.querySelector('.version-badge');
     if(!title||!text||!hint)return;
-    if(mode==='ready'){title.textContent='업데이트 준비 완료';text.textContent='새 버전을 백그라운드에 받아두었습니다.';hint.textContent='현재 화면은 유지됩니다. 다음 실행부터 새 버전이 자동 적용되며 새로고침은 필요 없습니다.';badge?.classList.add('update-ready');badge?.setAttribute('title','새 버전 준비됨 · 다음 실행 때 자동 적용');}
-    else if(mode==='latest'){title.textContent='앱 업데이트';text.textContent=`현재 v${APP_VERSION} · 최신 상태`;hint.textContent='새 버전은 백그라운드에서 준비되며 현재 세션은 유지되고 다음 실행부터 자동 적용됩니다.';badge?.classList.remove('update-ready');badge?.setAttribute('title',`Beatronome v${APP_VERSION}`);}
+    if(mode==='ready'){title.textContent='업데이트 준비 완료';text.textContent='새 버전을 백그라운드에 받아두었습니다.';hint.textContent='재생·튜너·열린 음원이 없으면 바로, 사용 중이면 끝난 뒤 자동으로 적용됩니다. 새로고침은 필요 없습니다.';badge?.classList.add('update-ready');badge?.setAttribute('title','새 버전 준비됨 · 사용이 끝나면 자동 적용');}
+    else if(mode==='latest'){title.textContent='앱 업데이트';text.textContent=`현재 v${APP_VERSION} · 최신 상태`;hint.textContent='새 버전은 백그라운드에서 받아 두었다가, 재생 중이 아닐 때 자동으로 적용됩니다.';badge?.classList.remove('update-ready');badge?.setAttribute('title',`Beatronome v${APP_VERSION}`);}
     else if(mode==='offline'){title.textContent='앱 업데이트';text.textContent=`현재 v${APP_VERSION} · 오프라인`;hint.textContent='인터넷이 연결되면 새 버전을 자동 확인합니다.';}
     else{title.textContent='앱 업데이트';text.textContent='새 버전을 확인하는 중입니다.';hint.textContent='업데이트가 있어도 현재 연주/튜너 화면은 바뀌지 않습니다.';}
   }
@@ -1443,6 +1490,7 @@
   async function registerOfflineWorker(){
     if(!('serviceWorker' in navigator)){setOfflineUi(null);setUpdateUi('offline');return;}
     try{
+      navigator.serviceWorker.addEventListener('controllerchange',()=>{onServiceWorkerControllerChange();});
       swRegistration=await navigator.serviceWorker.register(`./sw.js?v=${APP_VERSION}`,{updateViaCache:'none'});
       watchServiceWorkerRegistration(swRegistration);
       await navigator.serviceWorker.ready;
@@ -1453,6 +1501,7 @@
       // left another ~1.3 MB offline cache behind (shared origin quota). Only
       // when THIS page's version owns a complete cache are older Beatronome
       // caches removed; other apps on the same github.io origin are untouched.
+      try{if(sessionStorage.getItem(UPDATE_RELOAD_KEY)===APP_VERSION)sessionStorage.removeItem(UPDATE_RELOAD_KEY);}catch{}
       if(status?.ready&&status.version===APP_VERSION){const r=await swRequest('CLEANUP_OLD_OFFLINE_CACHES');if(r?.deleted)console.info(`Beatronome removed ${r.deleted} old offline cache(s)`);}
     }catch(e){console.warn('Beatronome service worker registration failed',e);setOfflineUi(null);setUpdateUi(navigator.onLine?'latest':'offline');}
   }
@@ -1670,7 +1719,7 @@
   document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openGlobalSearch();return;}if(e.key==='Escape'){closeGlobalSearch();if(stageMode)setStageMode(false);return;}if(e.target?.matches('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();if(e.code==='Space'){e.preventDefault();playing?stop():start();}else if(e.key==='ArrowUp'){e.preventDefault();userSetBpm(state.bpm+(e.shiftKey?5:1),{capture:true});}else if(e.key==='ArrowDown'){e.preventDefault();userSetBpm(state.bpm-(e.shiftKey?5:1),{capture:true});}else if(k==='t'){e.preventDefault();handleTapTempo();}else if(k==='m'){e.preventDefault();toggleMiniMute();}else if(k==='f'){e.preventDefault();setFocusMode(!focusMode);}else if(k==='l'){e.preventDefault();toggleBpmLock();}else if(k==='s'){e.preventDefault();setStageMode(!stageMode);}else if(/^[1-9]$/.test(e.key)){const p=presets[Number(e.key)-1];if(p)loadPreset(p);}});
   $$('.bottom-nav button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));$('savePreset').onclick=savePreset;if($('openSettings'))$('openSettings').onclick=()=>{$('settingsModal').classList.remove('hidden');refreshOfflineStatus();renderCloudUi();};$('closeSettings').onclick=()=>$('settingsModal').classList.add('hidden');$('settingsModal').onclick=e=>{if(e.target===$('settingsModal'))$('settingsModal').classList.add('hidden');};$('resetSettings').onclick=resetSettings;$('prepareOffline').onclick=()=>{if(offlinePreparing)return;if($('prepareOffline').textContent==='다시 확인')refreshOfflineStatus();else prepareOffline(true);};
   $('cloudLogin').onclick=cloudSignIn;$('cloudSignup').onclick=cloudSignUp;$('cloudSyncNow').onclick=()=>syncCloud(false);$('cloudLogout').onclick=cloudLogout;$('cloudAutoSync').onchange=e=>{cloudMeta.autoSync=!!e.target.checked;persistCloudMeta();renderCloudUi();if(cloudMeta.autoSync)scheduleCloudSync(200);};
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){settleDeadlines();configureIOSAudioSession('playback');if(playing){resumePlayingOnReturn();startVisualLoop();}requestWakeLock();refreshOfflineStatus();checkForAppUpdate();if(cloudSessionValid()&&navigator.onLine)scheduleCloudSync(300);}else{flushPendingBpmSave();if(playing){scheduleTick();cancelAnimationFrame(rafId);}wakeLock=null;}});window.addEventListener('pagehide',flushPendingBpmSave);window.addEventListener('pageshow',()=>{settleDeadlines();configureIOSAudioSession('playback');resumePlayingOnReturn();requestWakeLock();refreshOfflineStatus();checkForAppUpdate();renderCloudUi();if(cloudSessionValid()&&navigator.onLine)scheduleCloudSync(300);});window.addEventListener('online',()=>{refreshOfflineStatus().then(st=>{if(st&&!st.ready)prepareOffline(false);});checkForAppUpdate();if(cloudSessionValid())syncCloud(false);});window.addEventListener('offline',()=>{refreshOfflineStatus();setUpdateUi(updateReady?'ready':'offline');});window.addEventListener('beforeunload',()=>{releaseWakeLock();flushPendingBpmSave();stopPracticeLog();if(scheduler)clearTimeout(scheduler);clockWorker?.terminate();clockWorkletNode?.disconnect();if(tunerStream)stopTunerMic();if(audioCtx)audioCtx.close();});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){settleDeadlines();configureIOSAudioSession('playback');if(playing){resumePlayingOnReturn();startVisualLoop();}requestWakeLock();refreshOfflineStatus();checkForAppUpdate();setTimeout(tryApplyUpdate,300);if(cloudSessionValid()&&navigator.onLine)scheduleCloudSync(300);}else{flushPendingBpmSave();if(playing){scheduleTick();cancelAnimationFrame(rafId);}wakeLock=null;}});window.addEventListener('pagehide',flushPendingBpmSave);window.addEventListener('pageshow',()=>{settleDeadlines();configureIOSAudioSession('playback');resumePlayingOnReturn();requestWakeLock();refreshOfflineStatus();checkForAppUpdate();renderCloudUi();if(cloudSessionValid()&&navigator.onLine)scheduleCloudSync(300);});window.addEventListener('online',()=>{refreshOfflineStatus().then(st=>{if(st&&!st.ready)prepareOffline(false);});checkForAppUpdate();if(cloudSessionValid())syncCloud(false);});window.addEventListener('offline',()=>{refreshOfflineStatus();setUpdateUi(updateReady?'ready':'offline');});window.addEventListener('beforeunload',()=>{releaseWakeLock();flushPendingBpmSave();stopPracticeLog();if(scheduler)clearTimeout(scheduler);clockWorker?.terminate();clockWorkletNode?.disconnect();if(tunerStream)stopTunerMic();if(audioCtx)audioCtx.close();});
 
   ensureNormalPattern();if(state.meterChainEnabled)ensureChain();renderAll();renderAudioDiagnostics();renderCloudUi();setOfflineUi(null);requestWakeLock();document.addEventListener('pointerdown',requestWakeLock,{once:true,passive:true});restoreResumeSession();const initialTab=document.getElementById(`tab${(state.ui.lastTab||'metronome')[0].toUpperCase()+(state.ui.lastTab||'metronome').slice(1)}`)?state.ui.lastTab:'metronome';switchTab(initialTab);registerOfflineWorker();if(!onboardingDisabled()&&!sessionStorage.getItem('beatronome-onboarding-deferred'))setTimeout(openOnboarding,450);else if(localStorage.getItem(SETTINGS_KEY))setTimeout(()=>notify('지난 세션 설정을 복원했습니다.'),350);if(cloudSessionValid()&&navigator.onLine){ensureCloudSession().then(ok=>{renderCloudUi();if(ok)syncCloud(true);});}
 })();
