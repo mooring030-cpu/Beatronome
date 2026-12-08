@@ -340,6 +340,7 @@
             if(generation!==ytLoadGeneration)return;
             renderYoutubeLoop();renderMarkers('youtube');requestYoutubePlaybackRate();
             renderYoutubeRate();startYtTimer();
+            applyYoutubeVolumeToPlayer();renderYoutubeVolume();
             youtubeMetroStatus('영상 준비됨 · 함께 재생 버튼을 누르면 두 소리를 시작합니다.');$('youtubeRetry').classList.add('hidden');
           },
           onPlaybackRateChange:()=>{if(generation===ytLoadGeneration)renderYoutubeRate();},
@@ -365,7 +366,7 @@
       youtubeMetroStatus(`YouTube 불러오기 실패: ${err.message||'네트워크 오류'} · 다시 시도하세요.`,true);$('youtubeRetry').classList.remove('hidden');
     }
   }
-  function startYtTimer(){clearInterval(ytTimer);ytTimer=setInterval(()=>{if(!ytPlayer?.getCurrentTime)return;const cur=ytPlayer.getCurrentTime()||0,dur=ytPlayer.getDuration()||0;$('youtubeCurrentTime').textContent=fmt(cur);$('youtubeDuration').textContent=fmt(dur);$('youtubeSeek').value=dur?Math.round(cur/dur*1000):0;if(s.youtube.loopOn&&Number.isFinite(s.youtube.loopA)&&Number.isFinite(s.youtube.loopB)&&cur>=s.youtube.loopB-.08)ytPlayer.seekTo(s.youtube.loopA,true);},120);}
+  function startYtTimer(){clearInterval(ytTimer);ytTimer=setInterval(()=>{if(!ytPlayer?.getCurrentTime)return;const cur=ytPlayer.getCurrentTime()||0,dur=ytPlayer.getDuration()||0;$('youtubeCurrentTime').textContent=fmt(cur);$('youtubeDuration').textContent=fmt(dur);$('youtubeSeek').value=dur?Math.round(cur/dur*1000):0;if(s.youtube.loopOn&&Number.isFinite(s.youtube.loopA)&&Number.isFinite(s.youtube.loopB)&&cur>=s.youtube.loopB-.08)ytPlayer.seekTo(s.youtube.loopA,true);pollYoutubeVolume();},120);}
   // YouTube IFrame API only promises video-specific available playback rates.
   // The 5% input is a *request*, not a guarantee that the iframe can play it.
   let youtubeRateTimer=null, youtubeRateStatusTimer=null;
@@ -436,6 +437,73 @@
   $('youtubeSpeedNumber').addEventListener('change',e=>applyYoutubeRate(e.target.value));
   $('youtubeSpeedNumber').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur();}});
   renderYoutubeRate();
+  // v0.19 YouTube VOLUME card. The embedded player's own volume bar is tiny,
+  // hover-only on desktop and absent on phones. Large -/+ steps, a wide slider,
+  // mute, and the metronome click level sit together so the two can be balanced.
+  // iOS/iPadOS: WebKit does not let pages change media volume (hardware buttons
+  // only), so only mute is offered for the video there; click volume still works.
+  const ytVolumeIOS=/iPad|iPhone|iPod/.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  let ytVolumeLocalAt=0, ytVolumeDragging=false, ytClickDragging=false;
+  function ytVolumeValue(){const v=Number(s.youtube.volume);return s.youtube.volume!==null&&s.youtube.volume!==undefined&&Number.isFinite(v)?clamp(Math.round(v),0,100):null;}
+  function renderYoutubeVolume(){
+    const v=ytVolumeValue(),shown=v===null?100:v,muted=!!s.youtube.muted;
+    if(!ytVolumeDragging)$('youtubeVolume').value=String(shown);
+    paintVolumeRange($('youtubeVolume'));
+    $('youtubeVolumeOut').textContent=muted?'음소거':`${shown}%`;
+    const m=$('youtubeVolumeMute');m.textContent=(muted||shown===0)?'🔇':'🔊';m.setAttribute('aria-pressed',String(muted));m.setAttribute('aria-label',muted?'영상 음소거 해제':'영상 음소거');
+    $('youtubeVolumeCard').classList.toggle('yt-muted',muted);
+    for(const id of ['youtubeVolume','youtubeVolumeMinus','youtubeVolumePlus'])$(id).disabled=ytVolumeIOS;
+    $('youtubeVolumeNote').classList.toggle('hidden',!ytVolumeIOS);
+    const c=Number(window.BeatronomeAPI?.getClickVolume?.());
+    if(Number.isFinite(c)){if(!ytClickDragging)$('youtubeClickVolume').value=String(c);$('youtubeClickVolumeOut').textContent=`${c}%`;}
+    paintVolumeRange($('youtubeClickVolume'));
+  }
+  function paintVolumeRange(el){const min=Number(el.min)||0,max=Number(el.max)||100;el.style.setProperty('--pct',`${clamp((Number(el.value)-min)/(max-min||1),0,1)*100}%`);}
+  function applyYoutubeVolumeToPlayer(){
+    if(!ytPlayer?.setVolume)return;
+    try{
+      const v=ytVolumeValue();
+      if(v!==null&&!ytVolumeIOS)ytPlayer.setVolume(v);
+      if(s.youtube.muted===true)ytPlayer.mute();else if(s.youtube.muted===false)ytPlayer.unMute();
+      ytVolumeLocalAt=Date.now();
+    }catch(e){console.warn('YouTube volume',e);}
+  }
+  function setYoutubeVolume(v,persistNow=true){
+    s.youtube.volume=clamp(Math.round(Number(v)||0),0,100);
+    if(s.youtube.volume>0&&s.youtube.muted)s.youtube.muted=false; // raising the level un-mutes
+    applyYoutubeVolumeToPlayer();if(persistNow)save();renderYoutubeVolume();
+  }
+  function toggleYoutubeMute(){
+    s.youtube.muted=!s.youtube.muted;
+    if(!s.youtube.muted&&ytVolumeValue()===0&&!ytVolumeIOS)s.youtube.volume=50;
+    applyYoutubeVolumeToPlayer();save();renderYoutubeVolume();
+  }
+  // Reflect changes made with the player's own controls (polled from ytTimer).
+  function pollYoutubeVolume(){
+    if(!ytPlayer?.getVolume||ytVolumeDragging||Date.now()-ytVolumeLocalAt<1200)return;
+    try{
+      const pm=!!ytPlayer.isMuted?.(),pv=Math.round(Number(ytPlayer.getVolume()));
+      let changed=false;
+      if(pm!==!!s.youtube.muted){s.youtube.muted=pm;changed=true;}
+      if(!ytVolumeIOS&&Number.isFinite(pv)&&pv!==ytVolumeValue()&&(ytVolumeValue()!==null||pv!==100)){s.youtube.volume=clamp(pv,0,100);changed=true;}
+      if(changed){save();renderYoutubeVolume();}
+    }catch{}
+  }
+  function stepClickVolume(delta){const c=Number(window.BeatronomeAPI?.getClickVolume?.());if(Number.isFinite(c))window.BeatronomeAPI?.setClickVolume?.(c+delta);renderYoutubeVolume();}
+  $('youtubeVolume').addEventListener('pointerdown',()=>{ytVolumeDragging=true;});
+  $('youtubeVolume').addEventListener('input',e=>{ytVolumeDragging=true;paintVolumeRange(e.target);setYoutubeVolume(e.target.value,false);});
+  $('youtubeVolume').addEventListener('change',e=>{ytVolumeDragging=false;setYoutubeVolume(e.target.value,true);});
+  for(const t of ['pointerup','pointercancel','blur'])$('youtubeVolume').addEventListener(t,()=>{ytVolumeDragging=false;});
+  $('youtubeVolumeMinus').addEventListener('click',()=>setYoutubeVolume((ytVolumeValue()??100)-5));
+  $('youtubeVolumePlus').addEventListener('click',()=>setYoutubeVolume((ytVolumeValue()??100)+5));
+  $('youtubeVolumeMute').addEventListener('click',toggleYoutubeMute);
+  $('youtubeClickVolume').addEventListener('input',e=>{ytClickDragging=true;paintVolumeRange(e.target);window.BeatronomeAPI?.setClickVolume?.(e.target.value);$('youtubeClickVolumeOut').textContent=`${window.BeatronomeAPI?.getClickVolume?.()??e.target.value}%`;});
+  $('youtubeClickVolume').addEventListener('change',()=>{ytClickDragging=false;renderYoutubeVolume();});
+  for(const t of ['pointerup','pointercancel','blur'])$('youtubeClickVolume').addEventListener(t,()=>{ytClickDragging=false;});
+  $('youtubeClickVolumeMinus').addEventListener('click',()=>stepClickVolume(-5));
+  $('youtubeClickVolumePlus').addEventListener('click',()=>stepClickVolume(5));
+  document.addEventListener('beatronome:click-volume',()=>renderYoutubeVolume());
+  renderYoutubeVolume();
   // User-facing loop timing is mm:ss or hh:mm:ss, not fractional seconds.
   const formatLoopTime=value=>{
     const n=Math.max(0,Math.floor(Number(value)||0)),h=Math.floor(n/3600),m=Math.floor(n%3600/60),sec=n%60;

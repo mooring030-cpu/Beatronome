@@ -1,3 +1,14 @@
+## v0.19 (2026-12-08) — YouTube VOLUME card in practice tab
+
+- 사용자 요청: 연습 탭 YouTube 볼륨 조절이 어려움 → 앱에 YouTube 볼륨 컨트롤 자체가 없었음(임베드 기본 바는 PC hover 전용·모바일 없음).
+- VOLUME 카드 추가(METRONOME 아래): 영상 ±5%·1% 슬라이더·음소거(올리면 자동 해제), 클릭 볼륨 ±5%·슬라이더(10~100, 사운드 탭과 연동). 두 줄 배치로 320px에서도 슬라이더 120px 이상 확보.
+- `backing.js` 볼륨 저장(`youtube.volume/muted`)·다음 영상 적용·플레이어 측 변경 폴링, iOS/iPadOS는 영상 레벨 비활성+안내(음소거·클릭 동작).
+- `app.js` `getClickVolume/setClickVolume` API와 `beatronome:click-volume` 이벤트. `fix-v019.css` 번들 추가.
+- QA: `QA_V019_YT_VOLUME.py` 9/9 외 전체 회귀 통과.
+
+
+---
+
 ## v0.18 (2026-12-08) — Stability patch + first-click timbre on START
 
 - 버전 규칙 변경 첫 릴리스(0.17.11 → 0.18).

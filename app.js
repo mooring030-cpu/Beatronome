@@ -1033,7 +1033,7 @@
     // thread to prepare future audio nodes; actual clicks remain Web Audio.
     if(!clockWorkletNode&&!clockWorkletLoading&&audioCtx.audioWorklet&&window.AudioWorkletNode){
       const workletContext=audioCtx;
-      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.18')
+      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.19')
         .then(()=>{
           if(audioCtx!==workletContext||clockWorkletNode)return;
           clockWorkletNode=new AudioWorkletNode(audioCtx,'beatronome-audio-clock');
@@ -1047,7 +1047,7 @@
         .finally(()=>{if(audioCtx===workletContext)clockWorkletLoading=null;});
     }
     if(!clockWorker&&typeof Worker!=='undefined'){
-      try{clockWorker=new Worker('./clock-worker.js?v=0.18');
+      try{clockWorker=new Worker('./clock-worker.js?v=0.19');
         clockWorker.onmessage=()=>{if(playing){if(clockDriver!=='audio-worklet')clockDriver='worker';scheduleTick();}};
         clockWorker.onerror=e=>{console.warn('Scheduler worker unavailable',e.message);clockWorker?.terminate();clockWorker=null;};
       }catch(e){console.warn('Scheduler worker unavailable',e);}
@@ -1386,7 +1386,7 @@
   function knowledgePractice(item){captureUndo('Knowledge 연습 시작');state.groove.genreEnabled=false;state.playbackMode='metro';state.bpm=item?.bpm||100;state.subdivision=item?.type==='scale'?2:1;state.practice.countInBars=1;persist();renderAll();switchTab('metronome');notify(`${item?.label||'이론'} · ${state.bpm} BPM 연습`);}
   window.BeatronomeBridge={recordKnowledge:knowledgeRecord,toggleKnowledgeFavorite:knowledgeToggleFavorite,startKnowledgePractice:knowledgePractice,isKnowledgeFavorite:id=>(state.library.knowledgeFavorites||[]).some(x=>x.id===id),refreshKnowledgeMemory:renderKnowledgeMemory};
 
-  const APP_VERSION='0.18';
+  const APP_VERSION='0.19';
   let swRegistration=null;
   let offlinePreparing=false;
   let updateWorker=null;
@@ -1558,7 +1558,7 @@
   bindMainBpmStep($('minusBpm'),-1);
   bindMainBpmStep($('plusBpm'),1);
   $('bpmDrag').onpointerdown=e=>{if(state.ui.bpmLocked){notify('BPM Lock이 켜져 있습니다.');return;}const mobile=window.matchMedia('(max-width: 700px)').matches;drag={x:e.clientX,y:e.clientY,bpm:state.bpm,mobile,mode:null,undo:false};if(!mobile)$('bpmDrag').setPointerCapture?.(e.pointerId);};$('bpmDrag').onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(drag.mobile){if(!drag.mode){if(Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>5)return;if(Math.abs(dx)<8)return;drag.mode='horizontal';if(!drag.undo){captureUndo('BPM 드래그');drag.undo=true;}}if(drag.mode!=='horizontal')return;userSetBpm(drag.bpm+Math.round(dx/6));}else{if(!drag.undo){captureUndo('BPM 드래그');drag.undo=true;}userSetBpm(drag.bpm+Math.round((dx-dy*.65)/6));}};$('bpmDrag').onpointerup=$('bpmDrag').onpointercancel=()=>{if(drag?.undo&&bpmPersistTimer){clearTimeout(bpmPersistTimer);bpmPersistTimer=null;persist();}drag=null;};$('bpmDrag').onwheel=e=>{if(!e.altKey)return;e.preventDefault();userSetBpm(state.bpm+(e.deltaY<0?1:-1),{capture:true});};
-  $('trainingToggle').onclick=()=>setTrainingPaneOpen(!trainingExpanded);$$('[data-toggle]').forEach(btn=>btn.onclick=()=>setTraining(btn.dataset.toggle,!state.training[btn.dataset.toggle]));$('randomMute').oninput=e=>setTraining('randomMute',Number(e.target.value));$('gradualTarget').oninput=e=>setTraining('gradualTarget',Number(e.target.value));$('volume').oninput=e=>{state.volume=Number(e.target.value)/100;persist();renderSound();};$('outputBoost').oninput=e=>{state.outputBoost=Number(e.target.value)/100;persist();applyOutputBoost();renderSound();};$$('#boostPresets [data-boost]').forEach(btn=>btn.onclick=()=>{state.outputBoost=clamp(Number(btn.dataset.boost),.5,4);persist();applyOutputBoost();renderSound();notify(`전체 출력 ${Math.round(state.outputBoost*100)}%`);});
+  $('trainingToggle').onclick=()=>setTrainingPaneOpen(!trainingExpanded);$$('[data-toggle]').forEach(btn=>btn.onclick=()=>setTraining(btn.dataset.toggle,!state.training[btn.dataset.toggle]));$('randomMute').oninput=e=>setTraining('randomMute',Number(e.target.value));$('gradualTarget').oninput=e=>setTraining('gradualTarget',Number(e.target.value));$('volume').oninput=e=>{state.volume=Number(e.target.value)/100;persist();renderSound();announceClickVolume();};$('outputBoost').oninput=e=>{state.outputBoost=Number(e.target.value)/100;persist();applyOutputBoost();renderSound();};$$('#boostPresets [data-boost]').forEach(btn=>btn.onclick=()=>{state.outputBoost=clamp(Number(btn.dataset.boost),.5,4);persist();applyOutputBoost();renderSound();notify(`전체 출력 ${Math.round(state.outputBoost*100)}%`);});
   $$('.stepper').forEach(s=>s.querySelectorAll('[data-step]').forEach(btn=>btn.onclick=()=>{const k=s.dataset.stepper,delta=Number(btn.dataset.step),bounds={soundBars:[1,16],muteBars:[1,16],tempoStep:[1,20],everyBars:[1,16],targetBpm:[30,300]}[k];setTraining(k,clamp(state.training[k]+delta,bounds[0],bounds[1]));}));
   $$('#tempoMode button').forEach(b=>b.onclick=()=>setTraining('tempoMode',b.dataset.mode));$$('#gradualSeconds button').forEach(b=>b.onclick=()=>setTraining('gradualSeconds',Number(b.dataset.sec)));$$('#timerMinutes button').forEach(b=>b.onclick=()=>setTraining('timerMinutes',Number(b.dataset.min)));
 
@@ -1629,7 +1629,16 @@
   $('exportCloudRecovery').onclick=exportLatestCloudSafetyBackup;
   $('audioDebugExport').onclick=downloadDiagnostics;
   setInterval(()=>{if(document.visibilityState==='visible')renderAudioDiagnostics();},1400);
+  // v0.19: click volume shared with the YouTube VOLUME card (practice tab).
+  function clickVolumePercent(){return Math.round(clamp(Number(state.volume)||0,0.1,1)*100);}
+  function announceClickVolume(){document.dispatchEvent(new CustomEvent('beatronome:click-volume',{detail:{percent:clickVolumePercent()}}));}
+  function setClickVolumePercent(v){
+    const pct=clamp(Math.round((Number(v)||0)/5)*5,10,100);
+    if(pct===clickVolumePercent())return pct;
+    state.volume=pct/100;persist();renderSound();announceClickVolume();return pct;
+  }
   window.BeatronomeAPI={
+    getClickVolume:()=>clickVolumePercent(),setClickVolume:(v)=>setClickVolumePercent(v),
     isPlaying:()=>playing,
     start:()=>start(),
     syncFirstBeat:(offset=0)=>syncFirstBeat(offset),

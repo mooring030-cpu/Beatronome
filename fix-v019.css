@@ -1,0 +1,33 @@
+/* Beatronome v0.19 — YouTube VOLUME card (practice tab).
+   Large touch targets: 40px step buttons, 36px-tall slider hit area, 24px thumb. */
+#tabPractice .youtube-practice-rail>.youtube-volume-card{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0;border:1px solid rgba(218,184,123,.29);padding:9px 10px;border-radius:12px;background:#142334;margin:0;}
+#tabPractice .youtube-volume-card.yt-muted #youtubeVideoVolumeRow input[type=range]{opacity:.45;}
+/* Two lines per row so the slider keeps most of the card width on any phone:
+   [label value ........ mute] / [-][======= slider =======][+] */
+#tabPractice .yt-vol-row{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;grid-template-areas:"lab out mute" "minus range plus";column-gap:8px;row-gap:3px;align-items:center;min-width:0;}
+#tabPractice .yt-vol-label{grid-area:lab;color:#e6d8bb;font-size:12px;font-weight:800;white-space:nowrap;}
+#tabPractice .yt-vol-row output{grid-area:out;justify-self:start;}
+#tabPractice .yt-vol-mute{grid-area:mute;justify-self:end;}
+#tabPractice .yt-vol-row>.yt-vol-step:first-of-type{grid-area:minus;}
+#tabPractice .yt-vol-row input[type=range]{grid-area:range;}
+#tabPractice .yt-vol-row>.yt-vol-step:last-of-type{grid-area:plus;}
+#tabPractice .yt-vol-spacer{grid-area:mute;display:block;width:0;height:0;}
+#tabPractice .yt-vol-step,#tabPractice .yt-vol-mute{min-width:0;width:42px;height:40px;padding:0;border-radius:10px;background:#121d29;color:var(--accent2,#ddbb78);border:1px solid var(--line,#2c3d50);font-size:20px;font-weight:800;line-height:1;cursor:pointer;touch-action:manipulation;}
+#tabPractice .yt-vol-mute{font-size:17px;height:34px;}
+#tabPractice .yt-vol-mute[aria-pressed="true"]{background:#6a323d;border-color:#ba7382;color:#fff0e6;}
+#tabPractice .yt-vol-step:disabled{opacity:.35;cursor:not-allowed;}
+#tabPractice .yt-vol-row output{color:#f3e4c4;font-size:13px;font-weight:800;text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap;}
+#tabPractice .yt-vol-row input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;height:36px;margin:0;background:transparent;cursor:pointer;touch-action:pan-y;}
+#tabPractice .yt-vol-row input[type=range]:disabled{opacity:.35;cursor:not-allowed;}
+#tabPractice .yt-vol-row input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:linear-gradient(90deg,#d5ab65 0 var(--pct,100%),#2a3b4e var(--pct,100%) 100%);}
+#tabPractice .yt-vol-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:#f0d9b1;border:2px solid #b98d4b;box-shadow:0 1px 4px rgba(0,0,0,.45);}
+#tabPractice .yt-vol-row input[type=range]::-moz-range-track{height:6px;border-radius:999px;background:#2a3b4e;}
+#tabPractice .yt-vol-row input[type=range]::-moz-range-progress{height:6px;border-radius:999px;background:#d5ab65;}
+#tabPractice .yt-vol-row input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#f0d9b1;border:2px solid #b98d4b;}
+#tabPractice .yt-vol-row input[type=range]:focus-visible{outline:2px solid #e0bb7e;outline-offset:2px;border-radius:8px;}
+#tabPractice .yt-vol-note{font-size:11px;line-height:1.45;color:#abbecb;word-break:keep-all;}
+#tabPractice .yt-vol-note.hidden{display:none;}
+@media(max-width:360px){
+  #tabPractice .yt-vol-row{grid-template-columns:40px minmax(0,1fr) 40px;column-gap:6px;}
+  #tabPractice .yt-vol-step,#tabPractice .yt-vol-mute{width:40px;}
+}

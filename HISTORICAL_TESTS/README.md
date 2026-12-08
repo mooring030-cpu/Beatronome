@@ -1,3 +1,10 @@
+# Historical QA harnesses — v0.19 (2026-12-08)
+
+- v0.18 현행 `QA_V018_TESTS.js`, `QA_V018_REGRESSION.js`, `QA_V018_MENU_TESTS.js`, `QA_V018_BROWSER.py` 보관 → 루트 `QA_V019_*` 승계. v0.18 기능 검사(`QA_V018_FIRST_CLICK_AUDIO.py`, `QA_V018_SW_CACHE.py`, `QA_V018_WAVEFORM.py`)는 루트에서 계속 사용.
+
+
+---
+
 # Historical QA harnesses — v0.18 (2026-12-08)
 
 - v0.17.11 현행 스크립트 `QA_V01711_TESTS.js`, `QA_V01711_REGRESSION.js`, `QA_V01711_MENU_TESTS.js`, `QA_V01711_BROWSER.py`를 보관. 루트는 `QA_V018_*`로 승계.
