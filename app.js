@@ -241,7 +241,7 @@
 
   function persist(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(state));}catch(e){console.warn('Settings not saved',e);notify('기기 저장공간을 확인해주세요.');}if(!cloudApplyingRemote)cloudMarkLocalChange();}
   function persistPresets(){try{localStorage.setItem(PRESETS_KEY,JSON.stringify(presets));}catch(e){console.warn('Presets not saved',e);notify('프리셋 저장공간을 확인해주세요.');}if(!cloudApplyingRemote)cloudMarkLocalChange();}
-  function persistCloudMeta(){localStorage.setItem(CLOUD_META_KEY,JSON.stringify(cloudMeta));}
+  function persistCloudMeta(){try{localStorage.setItem(CLOUD_META_KEY,JSON.stringify(cloudMeta));}catch(e){console.warn('Cloud sync state not saved',e);}}
   function cloudConfig(){const c=window.BEATRONOME_SUPABASE||{};return{url:String(c.url||'').replace(/\/$/,''),key:String(c.anonKey||'')}}
   function cloudConfigured(){const c=cloudConfig();return /^https:\/\//.test(c.url)&&!!c.key;}
   function cloudSessionValid(){return !!cloudMeta.session?.access_token&&!!cloudMeta.session?.user?.id;}
@@ -274,14 +274,17 @@
     cloudSafetyBackup('클라우드 데이터 병합 전 자동 백업');
     const remoteSettings=remote?.settings||{};
     const merged=mergeCloudPresets(presets,remote?.presets,state.cloudDeletedPresetIds,remoteSettings.cloudDeletedPresetIds);
+    // v0.18: a storage exception here used to leave cloudApplyingRemote=true
+    // forever, so later edits were silently never marked for sync.
     cloudApplyingRemote=true;
-    state=deepMerge(defaults,chooseLocalSettings?state:remoteSettings);
-    trainingExpanded=state.practice.trainingExpanded;
-    state.cloudDeletedPresetIds=merged.tombstones;
-    presets=merged.presets;
-    localStorage.setItem(SETTINGS_KEY,JSON.stringify(state));
-    localStorage.setItem(PRESETS_KEY,JSON.stringify(presets));
-    cloudApplyingRemote=false;
+    try{
+      state=deepMerge(defaults,chooseLocalSettings?state:remoteSettings);
+      trainingExpanded=state.practice.trainingExpanded;
+      state.cloudDeletedPresetIds=merged.tombstones;
+      presets=merged.presets;
+      localStorage.setItem(SETTINGS_KEY,JSON.stringify(state));
+      localStorage.setItem(PRESETS_KEY,JSON.stringify(presets));
+    }finally{cloudApplyingRemote=false;}
     if(before!==JSON.stringify({state,presets})){selectedChainIndex=0;selectedGenre=state.groove.genre||'Rock';ensureNormalPattern();if(state.meterChainEnabled)ensureChain();renderAll();}
     return before!==JSON.stringify({state,presets});
   }
@@ -313,9 +316,12 @@
     const item=load(CLOUD_SAFETY_KEY,[])[0];if(!item)return false;
     if(!confirm('이 기기에 남은 최신 동기화 전 백업을 복원할까요? 현재 설정은 별도로 백업됩니다.'))return false;
     cloudSafetyBackup('백업 복원 직전');
-    cloudApplyingRemote=true;state=deepMerge(defaults,item.settings);trainingExpanded=state.practice.trainingExpanded;presets=Array.isArray(item.presets)?item.presets:[];
-    localStorage.setItem(SETTINGS_KEY,JSON.stringify(state));localStorage.setItem(PRESETS_KEY,JSON.stringify(presets));
-    cloudApplyingRemote=false;cloudMarkLocalChange();renderAll();return true;
+    cloudApplyingRemote=true;
+    try{state=deepMerge(defaults,item.settings);trainingExpanded=state.practice.trainingExpanded;presets=Array.isArray(item.presets)?item.presets:[];
+      localStorage.setItem(SETTINGS_KEY,JSON.stringify(state));localStorage.setItem(PRESETS_KEY,JSON.stringify(presets));
+    }catch(e){console.warn('Recovery restore not saved',e);notify('기기 저장공간을 확인해주세요.');}
+    finally{cloudApplyingRemote=false;}
+    cloudMarkLocalChange();renderAll();return true;
   }
   function cloudMarkLocalChange(){localRevision++;cloudMeta.localChangedAt=Date.now();cloudMeta.dirty=true;persistCloudMeta();renderCloudUi();if(cloudMeta.autoSync)scheduleCloudSync();}
   function scheduleCloudSync(delay=1600){clearTimeout(cloudSyncTimer);if(!cloudSessionValid()||!navigator.onLine||!cloudMeta.autoSync)return;cloudSyncTimer=setTimeout(()=>syncCloud(false).catch(()=>{}),delay);}
@@ -330,7 +336,7 @@
   async function cloudLogout(){clearTimeout(cloudSyncTimer);try{if(cloudSessionValid()&&navigator.onLine)await cloudApi('/auth/v1/logout',{method:'POST'});}catch{}cloudSetSession(null);cloudMeta.lastSyncedAt=0;cloudMeta.lastRemoteUpdatedAt=0;cloudMeta.dirty=false;persistCloudMeta();cloudLastError='';renderCloudUi();notify('로그아웃했습니다. 로컬 설정은 그대로 유지됩니다.');}
   async function cloudFetchRemote(){const uid=cloudMeta.session.user.id;const q=`/rest/v1/beatronome_sync?user_id=eq.${encodeURIComponent(uid)}&select=user_id,settings,presets,updated_at&limit=1`;const rows=await cloudApi(q);return Array.isArray(rows)&&rows.length?rows[0]:null;}
   async function cloudUploadLocal(){const uid=cloudMeta.session.user.id;const rows=await cloudApi('/rest/v1/beatronome_sync?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:{user_id:uid,settings:state,presets}});return Array.isArray(rows)?rows[0]:rows;}
-  function applyCloudRemote(remote){cloudApplyingRemote=true;state=deepMerge(defaults,remote?.settings||{});trainingExpanded=state.practice.trainingExpanded;presets=Array.isArray(remote?.presets)?remote.presets:[];localStorage.setItem(SETTINGS_KEY,JSON.stringify(state));localStorage.setItem(PRESETS_KEY,JSON.stringify(presets));cloudApplyingRemote=false;selectedChainIndex=0;selectedGenre=state.groove.genre||'Rock';ensureNormalPattern();if(state.meterChainEnabled)ensureChain();renderAll();}
+  function applyCloudRemote(remote){cloudApplyingRemote=true;try{state=deepMerge(defaults,remote?.settings||{});trainingExpanded=state.practice.trainingExpanded;presets=Array.isArray(remote?.presets)?remote.presets:[];localStorage.setItem(SETTINGS_KEY,JSON.stringify(state));localStorage.setItem(PRESETS_KEY,JSON.stringify(presets));}finally{cloudApplyingRemote=false;}selectedChainIndex=0;selectedGenre=state.groove.genre||'Rock';ensureNormalPattern();if(state.meterChainEnabled)ensureChain();renderAll();}
   async function syncCloud(initial=false){
     if(cloudBusy||!cloudSessionValid())return;
     if(!navigator.onLine){cloudLastError='오프라인 · 변경사항은 기기에 저장됨';renderCloudUi();return;}
@@ -664,7 +670,11 @@
     const count=['randomMuteEnabled','internalEnabled','autoTempoEnabled','timerEnabled','gradualEnabled'].filter(k=>t[k]).length;$('trainingCount').textContent=count;$('trainingCount').classList.toggle('hidden',count===0);$('trainingList').classList.toggle('hidden',!trainingExpanded);$('trainingToggle').setAttribute('aria-expanded',String(trainingExpanded));$('trainingChevron').textContent=trainingExpanded?'⌃':'⌄';
   }
   function renderSound(){
-    const g=$('soundGrid');g.innerHTML='';Object.entries(SOUND_LABELS).forEach(([key,label])=>{const b=document.createElement('button');b.dataset.sound=key;b.className=`sound-card card ${state.sound===key?'selected':''}`;b.innerHTML=`<span class="sound-symbol">${key==='basic'?'◉':'♪'}</span><strong>${label}</strong><span>${state.sound===key?'✓ 사용 중':key==='basic'?'녹음 샘플 · 강/약/일반':'미리듣기'}</span>`;b.onclick=async()=>{captureUndo('음색 변경');const boundary=liveChangeBoundary();state.sound=key;persist();if(boundary)rescheduleLiveRhythm(boundary,{normalizeFirstClick:true});renderSound();renderCore();await ensureAudio();if(key==='basic')await loadBasicSamples();synthClick(audioCtx.currentTime+.03,key,true,state.volume,'strong',SUBDIVISIONS[state.subdivision]?.bank||1);};g.appendChild(b);});$('volume').value=Math.round(state.volume*100);$('volumeOut').textContent=`${Math.round(state.volume*100)}%`;setRangeStyle($('volume'),10,100,Math.round(state.volume*100));if($('outputBoost')){$('outputBoost').value=Math.round(state.outputBoost*100);$('outputBoostOut').textContent=`${Math.round(state.outputBoost*100)}%${state.outputBoost>=2.5?' ⚠':''}`;setRangeStyle($('outputBoost'),50,400,Math.round(state.outputBoost*100));$$('#boostPresets [data-boost]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.boost)===state.outputBoost));}
+    const g=$('soundGrid');g.innerHTML='';Object.entries(SOUND_LABELS).forEach(([key,label])=>{const b=document.createElement('button');b.dataset.sound=key;b.className=`sound-card card ${state.sound===key?'selected':''}`;b.innerHTML=`<span class="sound-symbol">${key==='basic'?'◉':'♪'}</span><strong>${label}</strong><span>${state.sound===key?'✓ 사용 중':key==='basic'?'녹음 샘플 · 강/약/일반':'미리듣기'}</span>`;b.onclick=async()=>{captureUndo('음색 변경');
+      // v0.18: switching to the recorded kit mid-playback must not play a few
+      // synth fallback clicks first — decode the WAVs, then swap at a beat.
+      if(key==='basic'&&playing&&!basicSamplesReady()){try{await Promise.race([loadBasicSamples(),new Promise(r=>setTimeout(r,BASIC_SAMPLE_WAIT_MS))]);}catch{}}
+      const boundary=liveChangeBoundary();state.sound=key;persist();if(boundary)rescheduleLiveRhythm(boundary,{normalizeFirstClick:true});renderSound();renderCore();await ensureAudio();if(key==='basic')await loadBasicSamples();synthClick(audioCtx.currentTime+.03,key,true,state.volume,'strong',SUBDIVISIONS[state.subdivision]?.bank||1);};g.appendChild(b);});$('volume').value=Math.round(state.volume*100);$('volumeOut').textContent=`${Math.round(state.volume*100)}%`;setRangeStyle($('volume'),10,100,Math.round(state.volume*100));if($('outputBoost')){$('outputBoost').value=Math.round(state.outputBoost*100);$('outputBoostOut').textContent=`${Math.round(state.outputBoost*100)}%${state.outputBoost>=2.5?' ⚠':''}`;setRangeStyle($('outputBoost'),50,400,Math.round(state.outputBoost*100));$$('#boostPresets [data-boost]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.boost)===state.outputBoost));}
   }
 
   function applyGroovePreset(preset){
@@ -890,8 +900,10 @@
     if(state.sound==='basic')void loadBasicSamples();
     audioRecoveryNeeded=false;updateAudioRecoveryUi();
   }
+  const BASIC_SAMPLE_WAIT_MS=1500;
+  function basicSamplesReady(){return Object.keys(basicBuffers).length>=18;}
   async function loadBasicSamples(){
-    if(Object.keys(basicBuffers).length>=18)return basicBuffers;
+    if(basicSamplesReady())return basicBuffers;
     if(basicLoading)return basicLoading;
     const context=audioCtx;
     if(!context||context.state==='closed')return basicBuffers;
@@ -1021,7 +1033,7 @@
     // thread to prepare future audio nodes; actual clicks remain Web Audio.
     if(!clockWorkletNode&&!clockWorkletLoading&&audioCtx.audioWorklet&&window.AudioWorkletNode){
       const workletContext=audioCtx;
-      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.17.11')
+      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.18')
         .then(()=>{
           if(audioCtx!==workletContext||clockWorkletNode)return;
           clockWorkletNode=new AudioWorkletNode(audioCtx,'beatronome-audio-clock');
@@ -1035,7 +1047,7 @@
         .finally(()=>{if(audioCtx===workletContext)clockWorkletLoading=null;});
     }
     if(!clockWorker&&typeof Worker!=='undefined'){
-      try{clockWorker=new Worker('./clock-worker.js?v=0.17.11');
+      try{clockWorker=new Worker('./clock-worker.js?v=0.18');
         clockWorker.onmessage=()=>{if(playing){if(clockDriver!=='audio-worklet')clockDriver='worker';scheduleTick();}};
         clockWorker.onerror=e=>{console.warn('Scheduler worker unavailable',e.message);clockWorker?.terminate();clockWorker=null;};
       }catch(e){console.warn('Scheduler worker unavailable',e);}
@@ -1105,6 +1117,16 @@
     if(tunerStream)stopTunerMic();
     await ensureAudio();
     if(attempt!==startAttemptId)return false; // STOP or reset during async resume
+    // v0.18: the first START after opening the app used to schedule its first
+    // clicks before the recorded 'basic' WAVs were decoded, so they fell back
+    // to the synth click and sounded different. The AudioContext is already
+    // resumed here (user activation no longer needed), so wait — bounded — for
+    // the samples before scheduling anything.
+    if(state.sound==='basic'&&!basicSamplesReady()){
+      await Promise.race([loadBasicSamples(),new Promise(resolve=>setTimeout(resolve,BASIC_SAMPLE_WAIT_MS))]);
+      if(attempt!==startAttemptId)return false;
+      if(!audioCtx||audioCtx.state!=='running')throw new Error(`AudioContext not running after sample load (${audioCtx?.state})`);
+    }
     ensureNormalPattern();if(state.meterChainEnabled)ensureChain();
     stepIndex=0;barIndex=0;normalizeNextMainClick=false;playbackChainIndex=0;playbackChainBarCount=0;
     visualChainIndex=state.meterChainEnabled?0:-1;visualChainBarCount=0;
@@ -1249,7 +1271,7 @@
 
   function savePreset(){const name=$('presetName').value.trim()||`Preset ${presets.length+1}`;saveCurrentPreset(name);$('presetName').value='';}
   function loadPreset(p){if(playing)stop();applySnapshot(p,{capture:true,label:'프리셋 불러오기'});switchTab('metronome');notify(`${p.name} 불러오기 완료`);}
-  function switchTab(name){if(name!=='tuner'&&tunerStream)stopTunerMic();state.ui.lastTab=name;localStorage.setItem(SETTINGS_KEY,JSON.stringify(state));$$('.tab-page').forEach(x=>x.classList.remove('active'));const page=$(`tab${name[0].toUpperCase()+name.slice(1)}`);if(page)page.classList.add('active');const direct=name==='practiceTools'?'practice':(['metronome','groove','tuner','practice','more'].includes(name)?name:'more');$$('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===direct));if(name==='sound')renderSound();if(name==='groove')renderGroove();if(name==='tuner')renderTuner();if(name==='presets')renderPresets();if(name==='practice'||name==='practiceTools')renderPractice();else if(activePractice)renderActivePractice();renderUiExtras();window.scrollTo(0,0);}
+  function switchTab(name){if(name!=='tuner'&&tunerStream)stopTunerMic();state.ui.lastTab=name;try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(state));}catch(e){console.warn('Tab not saved',e);}$$('.tab-page').forEach(x=>x.classList.remove('active'));const page=$(`tab${name[0].toUpperCase()+name.slice(1)}`);if(page)page.classList.add('active');const direct=name==='practiceTools'?'practice':(['metronome','groove','tuner','practice','more'].includes(name)?name:'more');$$('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===direct));if(name==='sound')renderSound();if(name==='groove')renderGroove();if(name==='tuner')renderTuner();if(name==='presets')renderPresets();if(name==='practice'||name==='practiceTools')renderPractice();else if(activePractice)renderActivePractice();renderUiExtras();window.scrollTo(0,0);}
   function updateMobileScrollDock(){const dock=$('mobileScrollDock');if(dock)dock.classList.add('hidden');document.body.classList.remove('mobile-dock-visible');}
 
   function moveDraft(arr,index,dir){const n=index+dir;if(n<0||n>=arr.length)return;[arr[index],arr[n]]=[arr[n],arr[index]];renderPractice();}
@@ -1258,7 +1280,7 @@
   function renderPractice(){if(!$('routineDraftList'))return;const rd=$('routineDraftList');rd.innerHTML='';routineDraft.forEach((x,i)=>{const row=document.createElement('div');row.className='draft-item';row.innerHTML=draftItemHtml(`${x.snapshot.bpm} BPM · ${x.snapshot.beatsPerBar}/${x.snapshot.denominator}`,`${x.durationMin}분 · ${x.snapshot.groove?.genreEnabled===false?'Metronome':x.snapshot.groove?.selectedName||'Groove'}`,i,'routine');wireDraftRow(row,routineDraft,i);rd.appendChild(row);});if(!routineDraft.length)rd.innerHTML='<div class="quick-preset-empty">현재 설정을 단계로 추가하세요.</div>';
     const sd=$('setlistDraftList');sd.innerHTML='';setlistDraft.forEach((x,i)=>{const row=document.createElement('div');row.className='draft-item';row.innerHTML=draftItemHtml(x.name,`${x.snapshot.bpm} BPM · ${x.snapshot.beatsPerBar}/${x.snapshot.denominator}${x.note?` · ${x.note}`:''}`,i,'setlist');wireDraftRow(row,setlistDraft,i);sd.appendChild(row);});if(!setlistDraft.length)sd.innerHTML='<div class="quick-preset-empty">곡 이름을 입력하고 현재 설정을 추가하세요.</div>';
     const rl=$('routineList');rl.innerHTML='';(state.library.routines||[]).forEach(r=>{const row=document.createElement('div');row.className='practice-item';row.innerHTML=`<div><strong>${escapeHtml(r.name)}</strong><span>${r.steps.length}단계 · 총 ${r.steps.reduce((a,b)=>a+Number(b.durationMin||0),0)}분</span></div><button data-start>START</button><button data-del class="danger">삭제</button>`;row.querySelector('[data-start]').onclick=()=>startRoutine(r);row.querySelector('[data-del]').onclick=()=>{captureUndo('루틴 삭제');state.library.routines=state.library.routines.filter(x=>x.id!==r.id);persist();renderPractice();};rl.appendChild(row);});if(!state.library.routines.length)rl.innerHTML='<div class="quick-preset-empty">저장된 루틴이 없습니다.</div>';
-    const sl=$('setlistList');sl.innerHTML='';(state.library.setlists||[]).forEach(r=>{const row=document.createElement('div');row.className='practice-item';row.innerHTML=`<div><strong>${escapeHtml(r.name)}</strong><span>${r.songs.length}곡 · ${r.songs.map(x=>x.name).slice(0,3).join(' / ')}</span></div><button data-start>OPEN</button><button data-edit>편집</button><button data-del class="danger">삭제</button>`;row.querySelector('[data-start]').onclick=()=>startSetlist(r);row.querySelector('[data-edit]').onclick=()=>{setlistEditingId=r.id;setlistDraft=JSON.parse(JSON.stringify(r.songs));$('setlistName').value=r.name;renderPractice();$('setlistName').scrollIntoView({behavior:'auto',block:'center'});notify('세트리스트 편집 모드');};row.querySelector('[data-del]').onclick=()=>{captureUndo('세트리스트 삭제');state.library.setlists=state.library.setlists.filter(x=>x.id!==r.id);persist();renderPractice();};sl.appendChild(row);});if(!state.library.setlists.length)sl.innerHTML='<div class="quick-preset-empty">저장된 세트리스트가 없습니다.</div>';if($('saveSetlist'))$('saveSetlist').textContent=setlistEditingId?'세트리스트 수정 저장':'세트리스트 저장';renderActivePractice();renderPracticeStats();}
+    const sl=$('setlistList');sl.innerHTML='';(state.library.setlists||[]).forEach(r=>{const row=document.createElement('div');row.className='practice-item';row.innerHTML=`<div><strong>${escapeHtml(r.name)}</strong><span>${r.songs.length}곡 · ${escapeHtml(r.songs.map(x=>x.name).slice(0,3).join(' / '))}</span></div><button data-start>OPEN</button><button data-edit>편집</button><button data-del class="danger">삭제</button>`;row.querySelector('[data-start]').onclick=()=>startSetlist(r);row.querySelector('[data-edit]').onclick=()=>{setlistEditingId=r.id;setlistDraft=JSON.parse(JSON.stringify(r.songs));$('setlistName').value=r.name;renderPractice();$('setlistName').scrollIntoView({behavior:'auto',block:'center'});notify('세트리스트 편집 모드');};row.querySelector('[data-del]').onclick=()=>{captureUndo('세트리스트 삭제');state.library.setlists=state.library.setlists.filter(x=>x.id!==r.id);persist();renderPractice();};sl.appendChild(row);});if(!state.library.setlists.length)sl.innerHTML='<div class="quick-preset-empty">저장된 세트리스트가 없습니다.</div>';if($('saveSetlist'))$('saveSetlist').textContent=setlistEditingId?'세트리스트 수정 저장':'세트리스트 저장';renderActivePractice();renderPracticeStats();}
   function renderActivePractice(){const card=$('activePracticeSession'),global=$('globalPracticeBar');if(card)card.classList.toggle('hidden',!activePractice);if(global)global.classList.toggle('hidden',!activePractice||!!$('tabPractice')?.classList.contains('active'));if(!activePractice)return;const item=activePractice.item,index=activePractice.index;let title='',detail='';if(activePractice.type==='routine'){const st=item.steps[index];title=`${item.name} · ${index+1}/${item.steps.length}`;detail=`${st.snapshot.bpm} BPM · ${st.durationMin}분 · 자동 진행`;}else{const song=item.songs[index];title=`${item.name} · ${index+1}/${item.songs.length}`;detail=`${song.name} · ${song.snapshot.bpm} BPM · ${song.snapshot.beatsPerBar}/${song.snapshot.denominator}${song.note?` · ${song.note}`:''}`;}if($('activePracticeTitle'))$('activePracticeTitle').textContent=title;if($('activePracticeDetail'))$('activePracticeDetail').textContent=detail;if($('globalPracticeTitle'))$('globalPracticeTitle').textContent=title;if($('globalPracticeDetail'))$('globalPracticeDetail').textContent=detail;renderStage();}
   async function runRoutineStep(){const st=activePractice?.item?.steps?.[activePractice.index];if(!st)return;if(playing)stop();applySnapshot(st.snapshot,{capture:false});switchTab('metronome');await start();routineDeadline=startTime+Number(st.durationMin||1)*60;routineDeadlineWallAt=Date.now()+Number(st.durationMin||1)*60000;practiceTimerEndsAt=0;renderActivePractice();}
   async function startRoutine(r){if(!r.steps?.length)return;activePractice={type:'routine',item:r,index:0};saveResumeSession();await runRoutineStep();notify(`${r.name} 루틴 시작`);}
@@ -1355,7 +1377,7 @@
   function renderOnboarding(){const d=ONBOARDING[onboardingIndex];if(!d)return;$('onboardingProgress').textContent=`${onboardingIndex+1} / ${ONBOARDING.length}`;$('onboardingIcon').textContent=d[0];$('onboardingTitle').textContent=d[1];$('onboardingText').textContent=d[2];$('nextOnboarding').textContent=onboardingIndex===ONBOARDING.length-1?'시작하기':'다음';}
   function openOnboarding(){onboardingIndex=0;$('onboardingOverlay')?.classList.remove('hidden');renderOnboarding();}
   function hideOnboarding(){$('onboardingOverlay')?.classList.add('hidden');}
-  function completeOnboarding(){localStorage.setItem(ONBOARDING_DONE_KEY,'1');localStorage.setItem(LEGACY_ONBOARDING_KEY,'1');hideOnboarding();}
+  function completeOnboarding(){try{localStorage.setItem(ONBOARDING_DONE_KEY,'1');localStorage.setItem(LEGACY_ONBOARDING_KEY,'1');}catch(e){console.warn('Onboarding flag not saved',e);}hideOnboarding();}
   function deferOnboarding(){sessionStorage.setItem('beatronome-onboarding-deferred','1');hideOnboarding();}
 
   function renderKnowledgeMemory(){const fav=$('knowledgeFavorites'),rec=$('knowledgeRecent');if(!fav||!rec)return;const draw=(el,arr,empty)=>{el.innerHTML='';if(!arr.length){el.innerHTML=`<span class="knowledge-memory-empty">${empty}</span>`;return;}arr.slice(0,6).forEach(x=>{const b=document.createElement('button');b.textContent=x.label;b.onclick=()=>{switchTab('knowledge');window.BeatronomeKnowledgeFocus?.(x);};el.appendChild(b);});};draw(fav,state.library.knowledgeFavorites||[],'☆로 저장한 항목이 없습니다.');draw(rec,state.library.knowledgeRecent||[],'최근 본 항목이 없습니다.');}
@@ -1364,7 +1386,7 @@
   function knowledgePractice(item){captureUndo('Knowledge 연습 시작');state.groove.genreEnabled=false;state.playbackMode='metro';state.bpm=item?.bpm||100;state.subdivision=item?.type==='scale'?2:1;state.practice.countInBars=1;persist();renderAll();switchTab('metronome');notify(`${item?.label||'이론'} · ${state.bpm} BPM 연습`);}
   window.BeatronomeBridge={recordKnowledge:knowledgeRecord,toggleKnowledgeFavorite:knowledgeToggleFavorite,startKnowledgePractice:knowledgePractice,isKnowledgeFavorite:id=>(state.library.knowledgeFavorites||[]).some(x=>x.id===id),refreshKnowledgeMemory:renderKnowledgeMemory};
 
-  const APP_VERSION='0.17.11';
+  const APP_VERSION='0.18';
   let swRegistration=null;
   let offlinePreparing=false;
   let updateWorker=null;
@@ -1427,6 +1449,11 @@
       await checkForAppUpdate();
       let status=await refreshOfflineStatus();
       if(status&&!status.ready&&navigator.onLine){await prepareOffline(false);status=await refreshOfflineStatus();}
+      // v0.18: the cleanup message existed but was never sent, so every release
+      // left another ~1.3 MB offline cache behind (shared origin quota). Only
+      // when THIS page's version owns a complete cache are older Beatronome
+      // caches removed; other apps on the same github.io origin are untouched.
+      if(status?.ready&&status.version===APP_VERSION){const r=await swRequest('CLEANUP_OLD_OFFLINE_CACHES');if(r?.deleted)console.info(`Beatronome removed ${r.deleted} old offline cache(s)`);}
     }catch(e){console.warn('Beatronome service worker registration failed',e);setOfflineUi(null);setUpdateUi(navigator.onLine?'latest':'offline');}
   }
   function resetSettings(){if(playing)stop();if(tunerStream)stopTunerMic();captureUndo('설정 초기화');const library=state.library,cloudDeletedPresetIds=state.cloudDeletedPresetIds;state=deepMerge(defaults,{library,cloudDeletedPresetIds});trainingExpanded=state.practice.trainingExpanded;selectedChainIndex=0;selectedGenre='Rock';persist();renderAll();notify('기본값으로 초기화했습니다.');}

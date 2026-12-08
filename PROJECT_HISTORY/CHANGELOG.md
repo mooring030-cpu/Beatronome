@@ -1,3 +1,15 @@
+## v0.18 (2026-12-08) — Stability patch + first-click timbre on START
+
+- 버전 규칙 변경 첫 릴리스(0.17.11 → 0.18).
+- **Fix (사용자 보고):** BPM 변경 후 START 시 첫 클릭만 소리가 다름. 녹음 샘플 디코딩 전에 첫 클릭이 예약되어 합성음으로 대체되던 경쟁 상태 → `startCore()`에서 AudioContext 재개 후 샘플을 최대 1.5초 대기. 재생 중 Basic 전환도 샘플 준비 후 교체.
+- **Fix:** MY FILE 파형 — OfflineAudioContext 8kHz(대체 22.05kHz) 디코딩, PCM 48MB 예산 초과 시 생략, 파일 복사·PCM 보관·실시간 AudioContext 추가 생성 제거, 늦은 파형 무시.
+- **Fix:** 페이지·서비스워커 버전 일치 + 캐시 완전 시 `CLEANUP_OLD_OFFLINE_CACHES` 전송(이전엔 미호출로 버전마다 캐시 누적).
+- **Fix:** 세트리스트 곡 이름 `escapeHtml`. 클라우드 적용 플래그 `finally` 복구, 저장 예외 방어(cloud meta·탭·온보딩).
+- **QA 추가:** `QA_V018_FIRST_CLICK_AUDIO.py`(실제 출력 녹음 비교), `QA_V018_SW_CACHE.py`(실제 SW), `QA_V018_WAVEFORM.py`. 세 검사 모두 v0.17.11에서 FAIL, v0.18에서 PASS.
+
+
+---
+
 ## v0.17.11 (2026-12-08) — Deploy repo cleanup after account transfer
 
 - 프로젝트를 ChatGPT에서 Claude로 이전. GitHub `mooring030-cpu/Beatronome` main(`53c9518`)과 인수인계 ZIP v0.17.10을 전수 비교: ZIP 파일은 모두 동일, 저장소에만 잔재 존재.

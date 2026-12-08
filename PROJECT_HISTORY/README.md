@@ -1,5 +1,12 @@
 # Beatronome 개발 이력
 
+- **최신 기준: v0.18 (2026-12-08).** 최신 검증 `QA_V018.md`. 버전 규칙: v0.19, v0.20 … (DECISIONS.md).
+
+
+---
+
+# Beatronome 개발 이력
+
 - **최신 기준: v0.17.11 (2026-12-08).** 개발 환경 Claude, GitHub `mooring030-cpu/Beatronome` main 직접 관리.
 - 최신 검증 `QA_V01711.md`, 현재 상태 `PROJECT_STATUS.md`, 수정 이력 `CHANGELOG.md`, 버그 추적 `BUG_TRACKER.md`, 결정 `DECISIONS.md`.
 - 이전 버전 테스트들은 루트 `HISTORICAL_TESTS/`에 보관합니다.

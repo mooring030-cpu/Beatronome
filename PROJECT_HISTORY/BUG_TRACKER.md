@@ -1,3 +1,20 @@
+## BUG-018-01 | START 첫 클릭만 음색이 다름 (사용자 보고) — 수정, Chromium 오디오 검증 / 실기기 미검증
+- 재현: 녹음 샘플 로딩 0.25초 지연 시 첫 START의 첫 1~3클릭이 합성음(상관 0.35, 크기 0.50배). 원인 `void loadBasicSamples()` 후 70ms 뒤 첫 클릭 예약.
+- v0.18: 재개 후 샘플 대기(최대 1.5초). `QA_V018_FIRST_CLICK_AUDIO.py` PASS.
+- 남은 가능성: iOS 오디오 재개 직후 출력 페이드인 — 실기기 확인 필요.
+
+## BUG-018-02 | MY FILE 파형 디코딩 메모리 과다 — 수정, 자동 검증
+- 압축 파일 32MB 기준만 있어 긴 곡 PCM이 수백 MB, 실시간 AudioContext 추가 생성, PCM 영구 보관. v0.18 `QA_V018_WAVEFORM.py` PASS.
+
+## BUG-018-03 | 옛 오프라인 캐시 무한 누적 — 수정, 실제 SW 검증
+- 정리 메시지 미호출. v0.18 `QA_V018_SW_CACHE.py` PASS(옛 캐시 삭제, 타 앱 캐시 유지).
+
+## BUG-018-04 | 세트리스트 곡 이름 미escape — 수정
+## BUG-018-05 | 저장 실패 시 cloudApplyingRemote 고착 → 동기화 조용히 중단 — 수정
+
+
+---
+
 ## BUG-1711-01 | 배포 저장소에 제거된 AI 파일·옛 앱 사본 잔존 — 수정, 자동 검증 완료
 
 - **발견:** 2026-12-08 계정 이전 점검. 저장소 루트에 `stem-separation.js`, `stem-worker.js`, `beatronome-v0124-work/`, 옛 QA 스크립트 22개가 남아 GitHub Pages로 공개됨. 인수인계 ZIP에는 없었음 → 과거 배포 때 ZIP 압축 해제가 덮어쓰기만 하고 삭제된 파일을 지우지 않은 것으로 추정(원인 추정, 확정 아님).

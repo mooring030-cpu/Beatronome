@@ -1,10 +1,10 @@
-"""Beatronome v0.17.11 release verification. Run from any working directory."""
+"""Beatronome v0.18 release verification. Run from any working directory."""
 from pathlib import Path
 import re,json,hashlib,subprocess,sys
 from bs4 import BeautifulSoup
 import tinycss2
 ROOT=Path(__file__).resolve().parent
-VERSION='0.17.11'
+VERSION='0.18'
 FAIL=[];PASS=[]
 def ok(condition,name):
  (PASS if condition else FAIL).append(name)
@@ -36,7 +36,7 @@ ok('/* Beatronome v0.17.10' in css and read('fix-v01710.css').strip() in css,'Se
 ok('data-return-more' in html and 'data-return-metronome' in html,'Menu return buttons present')
 ok('hanjazzbass</span>' in html and '네프베이스 <span class="community-name-en">Neuf Bass</span>' in html,'Community ordering')
 ok(not any((ROOT/f).exists() for f in ['Pretendard.woff2','Pretendard.ttf']),'No bundled font binary')
-for f in ['app.js','backing.js','knowledge.js','quality.js','ux-v016.js','pitch-shifter.js','clock-worker.js','audio-clock-worklet.js','sw.js','QA_V01711_TESTS.js','QA_V01711_REGRESSION.js','QA_V0176_AUDIO_GUARD.js','QA_V0176_INTERACTION.js','QA_V01711_MENU_TESTS.js']:
+for f in ['app.js','backing.js','knowledge.js','quality.js','ux-v016.js','pitch-shifter.js','clock-worker.js','audio-clock-worklet.js','sw.js','QA_V018_TESTS.js','QA_V018_REGRESSION.js','QA_V0176_AUDIO_GUARD.js','QA_V0176_INTERACTION.js','QA_V018_MENU_TESTS.js']:
  p=subprocess.run(['node','--check',str(ROOT/f)],capture_output=True,text=True)
  ok(p.returncode==0,f'Node syntax {f}')
 for bank in range(1,7):

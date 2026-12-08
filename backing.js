@@ -47,8 +47,40 @@
   function setSpeed(v){s.speed=clamp(Math.round(v),50,150);save();applyLocalSettings();}
   function setKey(v){s.key=clamp(Math.round(v),-12,12);save();applyLocalSettings();}
 
-  function drawWave(buffer){decodedBuffer=buffer;const c=$('backingWaveform'),wrap=$('backingWaveWrap'),rect=wrap.getBoundingClientRect(),dpr=window.devicePixelRatio||1,w=Math.max(300,Math.floor(rect.width||600)),h=110;c.width=w*dpr;c.height=h*dpr;c.style.width='100%';c.style.height=h+'px';const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);g.strokeStyle='rgba(227,191,115,.75)';g.lineWidth=1;const data=buffer.getChannelData(0),step=Math.max(1,Math.floor(data.length/w)),mid=h/2;g.beginPath();for(let x=0;x<w;x++){let min=1,max=-1,start=x*step,end=Math.min(data.length,start+step);for(let i=start;i<end;i++){const v=data[i];if(v<min)min=v;if(v>max)max=v;}g.moveTo(x,mid+min*mid*.82);g.lineTo(x,mid+max*mid*.82);}g.stroke();$('backingWavePlaceholder').classList.add('hidden');}
-  async function decodeWave(file){try{if(file.size>32*1024*1024){$('backingWavePlaceholder').textContent='큰 파일은 메모리 보호를 위해 파형 생성만 생략합니다. 재생·Seek·A–B Loop는 사용 가능합니다.';$('backingWavePlaceholder').classList.remove('hidden');return;}const ac=new (window.AudioContext||window.webkitAudioContext)();const arr=await file.arrayBuffer();const buf=await ac.decodeAudioData(arr.slice(0));drawWave(buf);await ac.close();}catch(e){console.warn('waveform decode',e);$('backingWavePlaceholder').textContent='파형을 만들 수 없는 형식입니다. 재생과 Loop 기능은 그대로 사용할 수 있습니다.';$('backingWavePlaceholder').classList.remove('hidden');}}
+  function drawWave(buffer){const c=$('backingWaveform'),wrap=$('backingWaveWrap'),rect=wrap.getBoundingClientRect(),dpr=window.devicePixelRatio||1,w=Math.max(300,Math.floor(rect.width||600)),h=110;c.width=w*dpr;c.height=h*dpr;c.style.width='100%';c.style.height=h+'px';const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);g.strokeStyle='rgba(227,191,115,.75)';g.lineWidth=1;const data=buffer.getChannelData(0),step=Math.max(1,Math.floor(data.length/w)),mid=h/2;g.beginPath();for(let x=0;x<w;x++){let min=1,max=-1,start=x*step,end=Math.min(data.length,start+step);for(let i=start;i<end;i++){const v=data[i];if(v<min)min=v;if(v>max)max=v;}g.moveTo(x,mid+min*mid*.82);g.lineTo(x,mid+max*mid*.82);}g.stroke();$('backingWavePlaceholder').classList.add('hidden');}
+  // v0.18: waveform memory guard. The old version decoded the whole track at the
+  // device sample rate in an extra real-time AudioContext, copied the file once
+  // more (arr.slice) and kept the PCM forever. A 30-min MP3 under the 32 MB limit
+  // became ~690 MB of PCM on iPhone. Now: decode in an OfflineAudioContext at a
+  // low rate (peaks only), skip by estimated PCM size, and drop the PCM after
+  // drawing. Playback, Seek, Speed/Key, Loop and markers never use this buffer.
+  const WAVE_PCM_BUDGET=48*1024*1024, WAVE_FILE_LIMIT=32*1024*1024;
+  let waveToken=0;
+  function waveNotice(text){$('backingWavePlaceholder').textContent=text;$('backingWavePlaceholder').classList.remove('hidden');}
+  function mediaDuration(){
+    const m=$('backingMedia');
+    if(Number.isFinite(m.duration)&&m.duration>0)return Promise.resolve(m.duration);
+    return new Promise(resolve=>{let done=false;const finish=()=>{if(done)return;done=true;m.removeEventListener('loadedmetadata',finish);m.removeEventListener('error',finish);resolve(Number.isFinite(m.duration)?m.duration:0);};m.addEventListener('loadedmetadata',finish);m.addEventListener('error',finish);setTimeout(finish,5000);});
+  }
+  function waveDecoder(){
+    const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!Offline)return null;
+    for(const rate of [8000,22050]){try{return new Offline(1,1,rate);}catch{}}
+    return null;
+  }
+  function decodeWith(context,arr){return new Promise((resolve,reject)=>{try{const p=context.decodeAudioData(arr,resolve,reject);if(p&&p.then)p.then(resolve,reject);}catch(e){reject(e);}});}
+  async function decodeWave(file){
+    const token=++waveToken;
+    try{
+      if(file.size>WAVE_FILE_LIMIT){waveNotice('큰 파일은 메모리 보호를 위해 파형 생성만 생략합니다. 재생·Seek·A–B Loop는 사용 가능합니다.');return;}
+      const decoder=waveDecoder();if(!decoder)throw new Error('OfflineAudioContext unavailable');
+      const duration=await mediaDuration();if(token!==waveToken)return;
+      // decodeAudioData keeps the file's channel count; budget for stereo.
+      if((duration>0&&duration*decoder.sampleRate*2*4>WAVE_PCM_BUDGET)||(!(duration>0)&&file.size>12*1024*1024)){waveNotice('긴 음원은 메모리 보호를 위해 파형 생성만 생략합니다. 재생·Seek·A–B Loop는 사용 가능합니다.');return;}
+      const arr=await file.arrayBuffer();if(token!==waveToken)return;
+      let buf=await decodeWith(decoder,arr);if(token!==waveToken)return;
+      drawWave(buf);buf=null;
+    }catch(e){if(token!==waveToken)return;console.warn('waveform decode',e);waveNotice('파형을 만들 수 없는 형식입니다. 재생과 Loop 기능은 그대로 사용할 수 있습니다.');}
+  }
 
   function renderLocalLoop(){const ok=Number.isFinite(s.loopA)&&Number.isFinite(s.loopB)&&s.loopB>s.loopA+.05;$('backingLoopToggle').disabled=!ok;$('backingLoopToggle').textContent=s.loopOn&&ok?'LOOP ON':'LOOP OFF';$('backingLoopToggle').classList.toggle('active',s.loopOn&&ok);$('backingLoopText').textContent=ok?`${fmt(s.loopA)} → ${fmt(s.loopB)}`:'구간 미설정';const shade=$('backingLoopShade'),dur=$('backingMedia').duration;if(ok&&Number.isFinite(dur)&&dur>0){shade.classList.remove('hidden');shade.style.left=`${s.loopA/dur*100}%`;shade.style.width=`${(s.loopB-s.loopA)/dur*100}%`;}else shade.classList.add('hidden');}
   function cycleTrainer(){

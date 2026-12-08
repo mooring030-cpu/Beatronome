@@ -1,7 +1,7 @@
-/* Beatronome v0.17.11: version-isolated, offline-first application shell.
+/* Beatronome v0.18: version-isolated, offline-first application shell.
  * Active sessions are never force-reloaded and existing controllers are not claimed.
  */
-const VERSION = '0.17.11';
+const VERSION = '0.18';
 const CACHE = `beatronome-offline-v${VERSION}`;
 const BASIC = Array.from({length:6},(_,i)=>['strong','weak','normal'].map(role=>`./audio/basic/bank${i+1}_${role}.wav`)).flat();
 const SHELL = [
@@ -37,8 +37,9 @@ self.addEventListener('install',event=>{
 });
 self.addEventListener('activate',event=>{
   // Deliberately no clients.claim(): active musical sessions retain their old UI.
-  // Deliberately keep older version caches until explicit cleanup to avoid mixing
-  // resources or breaking a tab still controlled by an older worker.
+  // Deliberately keep older version caches here; the page asks for
+  // CLEANUP_OLD_OFFLINE_CACHES only after it runs this same version with a
+  // complete cache (v0.18), so an active older session is not broken mid-use.
   event.waitUntil(Promise.resolve());
 });
 self.addEventListener('message',event=>{

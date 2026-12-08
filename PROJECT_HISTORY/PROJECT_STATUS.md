@@ -1,3 +1,12 @@
+# Beatronome 프로젝트 현황 — v0.18 (2026-12-08)
+
+- v0.18 = 안정화 패치 + 사용자 보고(START 첫 클릭 음색) 수정. 화면·저장 스키마 변경 없음.
+- 버전 규칙: 이후 v0.19, v0.20 … (정식 출시 v1.0).
+- 실기기 확인 우선순위: ① 앱 처음 열고 Basic 음색으로 START → 첫 클릭 동일한지, START 반응 체감 ② 긴 MP3를 MY FILE로 열 때 앱 튕김 없음 ③ 업데이트 후 설정·프리셋 유지.
+
+
+---
+
 # Beatronome 프로젝트 현황 — v0.17.11 (2026-12-08)
 
 - 개발 환경을 ChatGPT에서 **Claude**로 이전. Claude가 GitHub 저장소 `mooring030-cpu/Beatronome`에 직접 연결되어 수정·커밋·Push 수행. 사용자 PC 클론: `Documents\GitHub\Beatronome`(GitHub Desktop에서 Pull로 동기화).
