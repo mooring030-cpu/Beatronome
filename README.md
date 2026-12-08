@@ -1,3 +1,14 @@
+# Beatronome v0.17.11 — 배포 저장소 잔재 정리 (2026-12-08)
+
+- **배경:** 작업 환경을 Claude로 옮기며 GitHub 저장소와 인수인계 ZIP(v0.17.10)을 비교한 결과, ZIP 소스는 저장소와 완전히 같았지만 저장소에만 제거됐어야 할 파일이 남아 공개 배포되고 있었습니다.
+- **정리:** AI STEM MIXER 잔재 `stem-separation.js`·`stem-worker.js` 삭제, v0.12.4 옛 앱 사본 `beatronome-v0124-work/` 삭제, 루트의 옛 QA 스크립트 22개 정리(중복 15개 삭제, 보관본 없던 7개는 `HISTORICAL_TESTS/`로 이동).
+- **재발 방지:** `QA_V01711_TESTS.js`·`VERIFY_RELEASE.py`가 배포 루트에 AI 파일·옛 앱 사본·떠도는 QA 스크립트가 없는지 검사합니다.
+- **기능 보존:** 앱 코드 동작 변경 없음(버전 문자열만 0.17.11). 오디오·Meter Chain·YouTube·MY FILE·Groove·Tuner·프리셋·백업·Cloud Sync·저장 키 그대로.
+- **검증:** Chromium 7화면 폭 1,027/1,027, Node 7+19+13+7+8, 오디오·MY FILE 볼륨·저장 복원 브라우저 검사 통과. 실기기 iOS/Android·외부 서비스 미검증. `QA_V01711.md` 참조.
+
+
+---
+
 # Beatronome v0.17.10 — 메뉴 닫기 및 화면·디자인 레이아웃 복구 (2026-12-02)
 
 - **메뉴 종료 UX:** 더보기 홈, 클릭 사운드/프리셋/뮤직 지식/매뉴얼/연습 관리에 `✕ 닫기`. `Practice Tools`의 되돌아가기 경로는 진입 화면에 따라 자동 변경. 앱 설정은 기존 X에 `닫기` 텍스트 추가.

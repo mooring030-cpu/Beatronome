@@ -1,5 +1,15 @@
 # Beatronome 개발 이력
 
+- **최신 기준: v0.17.11 (2026-12-08).** 개발 환경 Claude, GitHub `mooring030-cpu/Beatronome` main 직접 관리.
+- 최신 검증 `QA_V01711.md`, 현재 상태 `PROJECT_STATUS.md`, 수정 이력 `CHANGELOG.md`, 버그 추적 `BUG_TRACKER.md`, 결정 `DECISIONS.md`.
+- 이전 버전 테스트들은 루트 `HISTORICAL_TESTS/`에 보관합니다.
+- 실 iPhone/iPad Safari, 실 YouTube/Supabase 및 오프라인 PWA 업데이트는 아직 검증되지 않았습니다.
+
+
+---
+
+# Beatronome 개발 이력
+
 - **최신 기준: v0.17.10 (2026-12-02).**
 - 최신 검증 `QA_V01710.md`, 현재 상태 `PROJECT_STATUS.md`, 수정 이력 `CHANGELOG.md`, 버그 추적 `BUG_TRACKER.md`.
 - 이전 버전 테스트들은 `HISTORICAL_TESTS/`에 따로 보관합니다.

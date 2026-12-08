@@ -1,3 +1,13 @@
+# Beatronome 프로젝트 현황 — v0.17.11 (2026-12-08)
+
+- 개발 환경을 ChatGPT에서 **Claude**로 이전. Claude가 GitHub 저장소 `mooring030-cpu/Beatronome`에 직접 연결되어 수정·커밋·Push 수행. 사용자 PC 클론: `Documents\GitHub\Beatronome`(GitHub Desktop에서 Pull로 동기화).
+- 2026-12-08 확인: 배포 사이트 `mooring030-cpu.github.io/Beatronome`의 sw.js가 v0.17.10이었음(배포 일치 확인). v0.17.11 Push 후 반영 여부는 이 릴리스 Push 직후 재확인.
+- v0.17.11은 저장소 잔재 정리 전용. 앱 기능·오디오·저장 스키마 변경 없음.
+- 실기기 iOS/Android, YouTube 실영상, Supabase 2기기, 장시간·Bluetooth는 계속 미검증.
+
+
+---
+
 # Beatronome 프로젝트 현황 — v0.17.10 (2026-12-02)
 
 - 최신 개발 기준: **v0.17.10**. 이전 v0.17.9의 Pretendard/가독성 패치 위에 메뉴 네비게이션과 CSS Grid 배치 결함만 보완.

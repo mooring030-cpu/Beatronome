@@ -1,3 +1,12 @@
+# Historical QA harnesses — v0.17.11 (2026-12-08)
+
+- v0.17.10 현행 스크립트 `QA_V01710_TESTS.js`, `QA_V01710_REGRESSION.js`, `QA_V01710_MENU_TESTS.js`, `QA_V01710_BROWSER.py`를 보관했습니다.
+- 저장소 루트에 보관본 없이 남아 있던 `QA_V0170_TESTS.js`, `QA_V0172_INTERACTION.py`, `QA_V0172_REGRESSION.js`, `QA_V0172_TESTS.js`, `audio_browser_qa.py`, `browser_dom_qa.py`, `browser_functional_qa.py`를 이곳으로 옮겼습니다(옛 경로·버전 전제, 현행 합격 판정에 사용 금지).
+- **현재 v0.17.11** 검증: 루트 `QA_V01711_*`, `QA_V0176_AUDIO_GUARD.js`, `QA_V0176_INTERACTION.js`, `QA_V0174_AUDIO.py`, `QA_V0176_BROWSER_AUDIO.py`, `QA_V0178_AUDIO_SMOKE.py`, `QA_V0178_PERSISTENCE.py`, `VERIFY_RELEASE.py`.
+
+
+---
+
 # Historical QA harnesses
 
 - v0.17.9 브라우저/Node 시험 코드 `QA_V0179_BROWSER.py`, `QA_V0179_TESTS.js`, `QA_V0179_REGRESSION.js`는 이번 버전에서 과거 기록으로 이전했습니다.

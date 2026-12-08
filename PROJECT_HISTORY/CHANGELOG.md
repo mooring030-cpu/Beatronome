@@ -1,3 +1,15 @@
+## v0.17.11 (2026-12-08) — Deploy repo cleanup after account transfer
+
+- 프로젝트를 ChatGPT에서 Claude로 이전. GitHub `mooring030-cpu/Beatronome` main(`53c9518`)과 인수인계 ZIP v0.17.10을 전수 비교: ZIP 파일은 모두 동일, 저장소에만 잔재 존재.
+- 삭제: `stem-separation.js`, `stem-worker.js`(v0.17.4에서 제거 결정된 AI 코드), `beatronome-v0124-work/`(v0.12.4 앱 사본 34개 파일, 자체 sw.js 포함), `HISTORICAL_TESTS/`와 동일한 루트 QA 스크립트 15개.
+- 이동: 보관본이 없던 `QA_V0170_TESTS.js`, `QA_V0172_*`(3), `audio_browser_qa.py`, `browser_dom_qa.py`, `browser_functional_qa.py` → `HISTORICAL_TESTS/`. v0.17.10 QA 스크립트도 보관하고 루트는 `QA_V01711_*`로 승계.
+- 버전 `0.17.11`: `app.js`, `sw.js`(캐시 `beatronome-offline-v0.17.11`), `index.html` 에셋 쿼리·표시, `quality.js` 폴백.
+- 검사 추가: 배포 루트 잔재 금지(`QA_V01711_TESTS.js`, `VERIFY_RELEASE.py`). 브라우저 하네스 Chromium 경로 이식성 수정.
+- 앱 기능·저장 스키마·CSS 변경 없음. 검증 `QA_V01711.md`.
+
+
+---
+
 ## v0.17.10 (2026-12-02) — More menu close navigation / settings responsive layout
 
 - 더보기 메인에 **✕ 닫기 → 메트로놈**. 더보기에서 진입하는 클릭 사운드/프리셋/뮤직 지식/매뉴얼에 **✕ 닫기 → 더보기** 버튼 추가.

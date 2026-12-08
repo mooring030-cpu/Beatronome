@@ -1,10 +1,10 @@
-"""Beatronome v0.17.10 release verification. Run from any working directory."""
+"""Beatronome v0.17.11 release verification. Run from any working directory."""
 from pathlib import Path
 import re,json,hashlib,subprocess,sys
 from bs4 import BeautifulSoup
 import tinycss2
 ROOT=Path(__file__).resolve().parent
-VERSION='0.17.10'
+VERSION='0.17.11'
 FAIL=[];PASS=[]
 def ok(condition,name):
  (PASS if condition else FAIL).append(name)
@@ -36,7 +36,7 @@ ok('/* Beatronome v0.17.10' in css and read('fix-v01710.css').strip() in css,'Se
 ok('data-return-more' in html and 'data-return-metronome' in html,'Menu return buttons present')
 ok('hanjazzbass</span>' in html and '네프베이스 <span class="community-name-en">Neuf Bass</span>' in html,'Community ordering')
 ok(not any((ROOT/f).exists() for f in ['Pretendard.woff2','Pretendard.ttf']),'No bundled font binary')
-for f in ['app.js','backing.js','knowledge.js','quality.js','ux-v016.js','pitch-shifter.js','clock-worker.js','audio-clock-worklet.js','sw.js','QA_V01710_TESTS.js','QA_V01710_REGRESSION.js','QA_V0176_AUDIO_GUARD.js','QA_V0176_INTERACTION.js','QA_V01710_MENU_TESTS.js']:
+for f in ['app.js','backing.js','knowledge.js','quality.js','ux-v016.js','pitch-shifter.js','clock-worker.js','audio-clock-worklet.js','sw.js','QA_V01711_TESTS.js','QA_V01711_REGRESSION.js','QA_V0176_AUDIO_GUARD.js','QA_V0176_INTERACTION.js','QA_V01711_MENU_TESTS.js']:
  p=subprocess.run(['node','--check',str(ROOT/f)],capture_output=True,text=True)
  ok(p.returncode==0,f'Node syntax {f}')
 for bank in range(1,7):
@@ -54,6 +54,9 @@ for icon in manifest.get('icons',[]):ok((ROOT/icon['src'].removeprefix('./')).is
 # Extra static tests: no visible old version leaks in the key diagnostics modules.
 for f in ['quality.js','ux-v016.js']:
  ok("version:'0.16.5'" not in read(f) and '<span class="quality-chip">v0.16.5</span>' not in read(f),f'Live version UI in {f}')
+# v0.17.11: removed AI artifacts and stale app copies must not be published again.
+for f in ['stem-separation.js','stem-worker.js','fix-v0173.css','AI_BACKEND','beatronome-v0124-work','audio_browser_qa.py','browser_dom_qa.py','browser_functional_qa.py']:
+ ok(not (ROOT/f).exists(),f'Removed from deploy root: {f}')
 # Check source manifest for tampering, then validate content hashes.
 manifest_file=ROOT/'BUILD_FINGERPRINTS.json'
 if manifest_file.exists():
