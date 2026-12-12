@@ -64,7 +64,8 @@ def main():
     srv = socketserver.TCPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     url = f'http://127.0.0.1:{srv.server_address[1]}/index.html'
-    base = {'playbackMode': 'metro', 'sound': 'classic', 'beatsPerBar': 4, 'denominator': 4, 'subdivision': 1}
+    # v0.22: Classic retired; Wood is an oscillator voice the harness can timestamp
+    base = {'playbackMode': 'metro', 'sound': 'wood', 'beatsPerBar': 4, 'denominator': 4, 'subdivision': 1}
     minus = "document.getElementById('minusBpm')"
     cases = {
         'bpm40': (dict(base, bpm=40), [], 11),

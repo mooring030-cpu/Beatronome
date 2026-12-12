@@ -1,3 +1,15 @@
+## v0.22 (2026-12-12) — 메트로놈 전체 화면, 팝업, 클릭음 정리, Stage 조작
+
+- **메트로놈 화면(사용자 요청 1~4):** 화면 높이에 맞춘 레이아웃(휴대폰 스크롤 없음), 박자 칸 높이 72~271px, 박자 [−]n[+], 분모·분할 원탭 버튼, 큰 TAP, PC/가로 태블릿 2열 전체 화면. `[−][START][+]` 유지.
+- **Meter Chain·빠른 설정(5):** 버튼 → 시트(▶ START 포함), Meter Chain이 앞. 재생 중 적용 시점은 빠른 설정으로 이동.
+- **글자 복사 방지(7):** 입력칸 외 선택·길게 누르기 메뉴 차단.
+- **클릭음(11):** Basic·Wood·Digital·Clave만 유지, 삭제 소리는 Basic으로 자동 이전. Wood/Clave/Digital 재설계(강박·일반·분할 음높이 구분).
+- **Stage(13):** 화면 Pulse(끄기 가능), BPM ±·TAP·박자·분모·분할 조작, LOCK 시 박자 변경도 차단.
+- **누름 횟수(14):** 분모·분할·박자·Stage 진입 1번으로. 추가 제안은 QA_V022.md.
+- `fix-v022.css` 번들. QA 신규 `QA_V022_LAYOUT.py`, `QA_V022_CLICK_SOUNDS.py`.
+
+---
+
 ## v0.21 (2026-12-12) — Groove voice cleanup, audible-time visuals, tuner reference tones
 
 - **Fix (사용자 보고):** Groove 장시간 무음 위험 — 클릭/드럼/기준음 한 타의 노드를 끝나면 disconnect(`releaseWhenDone`). 64초 테스트에서 생성 3,257개 중 동시 연결 최대 163개.

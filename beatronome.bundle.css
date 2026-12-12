@@ -2988,3 +2988,214 @@ html {text-size-adjust:100%;-webkit-text-size-adjust:100%;}
 .app-update-banner.hidden{display:none;}
 .app-update-banner>span{flex:1;min-width:0;word-break:keep-all;}
 .app-update-banner>button{flex:0 0 auto;min-height:36px;padding:0 12px;border-radius:10px;border:0;background:#d5ab65;color:#141b24;font-weight:900;font-size:12px;cursor:pointer;}
+
+/* SOURCE: fix-v022.css */
+/* Beatronome v0.22 — full-screen metronome, sheets, stage controls, no text selection */
+
+/* 7. Long-press must not select or copy UI text (inputs stay editable). */
+html,body,#app{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable="true"],.allow-select,.allow-select *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+img{-webkit-user-drag:none;user-drag:none}
+
+/* 1. Metronome fills the viewport (no page scroll on phones, wide two-column layout on PC/landscape). */
+:root{--m22-nav-h:76px;--m22-top:max(10px,env(safe-area-inset-top));--m22-gap:10px}
+body:not([data-tab]) #app,body[data-tab="metronome"] #app{max-width:none!important;padding-bottom:0!important}
+body:not([data-tab]) main,body[data-tab="metronome"] main{padding:var(--m22-top) 12px calc(var(--m22-nav-h) + 10px)!important;max-width:none!important;width:100%!important}
+#tabMetronome.metro22.active{display:flex!important;flex-direction:column!important;gap:var(--m22-gap)!important;height:calc(100vh - var(--m22-nav-h) - var(--m22-top) - 10px);height:calc(100dvh - var(--m22-nav-h) - var(--m22-top) - 10px);min-height:520px;max-width:1500px;margin:0 auto!important;grid-template-columns:none!important}
+#tabMetronome.metro22>*{margin:0!important}
+
+/* Main console: header + beats + tempo */
+#tabMetronome.metro22 .m22-main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;border-radius:26px;overflow:hidden;border:1px solid rgba(216,182,107,.16);background:radial-gradient(circle at 85% 0,rgba(215,170,85,.10),transparent 34%),linear-gradient(170deg,#0f1b27 0%,#0c1620 30%,#3b1a2c 72%,#22131f 100%);box-shadow:0 18px 42px rgba(0,0,0,.28)}
+#tabMetronome.metro22 .m22-head{display:flex;align-items:center;gap:8px;padding:10px 12px 0;min-height:44px}
+#tabMetronome.metro22 .m22-logo{flex:0 0 34px;width:34px;height:34px;padding:0;border-radius:11px;border:1px solid rgba(216,182,107,.28);background:#0b1520;overflow:hidden}
+#tabMetronome.metro22 .m22-logo img{display:block;width:100%;height:100%;object-fit:cover}
+#tabMetronome.metro22 .m22-head-meter{display:flex;align-items:baseline;gap:6px;min-width:0}
+#tabMetronome.metro22 .m22-head-meter strong{font-size:22px;font-weight:900;color:#f0d18d;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#tabMetronome.metro22 .m22-head-meter small{font-size:11px;font-weight:800;color:#9fb0bd}
+#tabMetronome.metro22 .m22-meter-top{display:none;font-size:11px;font-weight:800;color:#c7ad78}
+body.chain-on #tabMetronome.metro22 .m22-meter-top{display:inline}
+#tabMetronome.metro22 .m22-head-hint{flex:1;min-width:0;text-align:right;font-size:10px;font-weight:700;color:#6f8090;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tabMetronome.metro22 .m22-lock{flex:0 0 auto;height:30px;padding:0 10px;border-radius:999px;border:1px solid rgba(216,182,107,.26);background:rgba(8,16,25,.45);color:#d8c7ad;font-size:9px;font-weight:900;letter-spacing:.6px}
+#tabMetronome.metro22 .m22-lock.locked{background:var(--ux-gold,#d6ae62);color:#101820;border-color:#f0cd80}
+#tabMetronome.metro22 .m22-status{flex:0 0 auto;font-size:9px;font-weight:900;letter-spacing:.8px;color:#c7ad78}
+#tabMetronome.metro22 .hero-version{flex:0 0 auto;font-size:9px;font-weight:800;color:#5f7080}
+
+/* 3. Tall beat cells — the empty space other metronomes leave around the beat row is given to the cells. */
+#tabMetronome.metro22 .m22-beat-grid{flex:1 1 0;min-height:72px;max-height:300px;display:grid;gap:8px;margin:10px 12px 0!important;grid-auto-rows:1fr;align-items:stretch}
+#tabMetronome.metro22 .m22-beat-grid .beat-dot{position:relative;aspect-ratio:auto!important;height:100%!important;min-height:0!important;max-height:none!important;width:auto!important;padding:6px 2px;border-radius:16px!important;border:1px solid rgba(216,182,107,.22)!important;background:rgba(15,28,41,.88)!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transform:none!important;box-shadow:none;transition:background-color 60ms linear,border-color 60ms linear!important;touch-action:manipulation}
+#tabMetronome.metro22 .m22-beat-grid .beat-dot span{font-size:clamp(16px,3.2dvh,30px)!important;font-weight:900;color:#c9d2da!important;font-variant-numeric:tabular-nums}
+#tabMetronome.metro22 .m22-beat-grid .beat-dot i{font-style:normal;font-size:clamp(12px,2dvh,18px)!important;font-weight:900;color:#79a99f!important}
+#tabMetronome.metro22 .m22-beat-grid .beat-dot.accent{border-color:rgba(216,182,107,.6)!important;background:rgba(216,182,107,.13)!important}
+#tabMetronome.metro22 .m22-beat-grid .beat-dot.accent span,#tabMetronome.metro22 .m22-beat-grid .beat-dot.accent i{color:#f0d18d!important}
+#tabMetronome.metro22 .m22-beat-grid .beat-dot.mute{opacity:1;border-style:dashed!important;background:rgba(10,18,27,.6)!important}
+#tabMetronome.metro22 .m22-beat-grid .beat-dot.mute span,#tabMetronome.metro22 .m22-beat-grid .beat-dot.mute i{color:#5b6976!important}
+#tabMetronome.metro22 .m22-beat-grid .beat-dot.active{background:#5dada5!important;border-color:#a9d5cc!important;box-shadow:0 0 0 3px rgba(93,173,165,.18),0 0 26px rgba(93,173,165,.35)!important}
+#tabMetronome.metro22 .m22-beat-grid .beat-dot.accent.active{background:#e0b562!important;border-color:#f6dc9e!important;box-shadow:0 0 0 3px rgba(224,181,98,.2),0 0 30px rgba(224,181,98,.42)!important}
+#tabMetronome.metro22 .m22-beat-grid .beat-dot.mute.active{background:rgba(93,173,165,.18)!important}
+#tabMetronome.metro22 .m22-beat-grid .beat-dot.active span,#tabMetronome.metro22 .m22-beat-grid .beat-dot.active i{color:#0b141c!important}
+#tabMetronome.metro22 .m22-beat-grid .beat-dot.mute.active span,#tabMetronome.metro22 .m22-beat-grid .beat-dot.mute.active i{color:#a9d5cc!important}
+
+/* Tempo block */
+#tabMetronome.metro22 .m22-tempo{flex:2.3 1 0;min-height:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(2px,1dvh,10px);padding:4px 12px 12px;background:none!important}
+#tabMetronome.metro22 .m22-bpm{min-height:0!important;width:auto!important;display:flex;align-items:baseline;justify-content:center;gap:6px;cursor:ew-resize;touch-action:none}
+#tabMetronome.metro22 .m22-bpm strong{font-size:clamp(56px,min(24vw,13.5dvh),170px)!important;line-height:.9;font-weight:900;color:#f3dcaa;letter-spacing:-.05em}
+#tabMetronome.metro22 .m22-bpm .note-mark{font-size:clamp(22px,4dvh,38px);color:#d6ae62}
+#tabMetronome.metro22 .m22-bpm .bpm-unit{font-size:12px;font-weight:900;letter-spacing:1.5px;color:#d6ae62}
+#tabMetronome.metro22 .m22-tempo-sub{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+#tabMetronome.metro22 .tempo-name{font-size:13px;font-weight:900;letter-spacing:2px;color:#e7c77f}
+#tabMetronome.metro22 .tempo-action-summary{font-size:11px;font-weight:800;color:#9aa8b4;margin:0!important}
+#tabMetronome.metro22 .m22-hint{display:none;font-size:11px;color:#8794a0;margin:0!important}
+#tabMetronome.metro22 .tempo-action-row.tempo-transport{display:flex!important;align-items:center;justify-content:center;gap:clamp(14px,5vw,34px)!important;margin:clamp(4px,1.2dvh,14px) 0 0!important;width:auto!important;max-width:none!important;padding:0!important;background:none!important;border:0!important}
+#tabMetronome.metro22 .m22-step{flex:0 0 auto;width:clamp(58px,9dvh,86px);height:clamp(58px,9dvh,86px);border-radius:50%;border:1px solid rgba(216,182,107,.32);background:rgba(7,13,21,.45);color:#f2e6cc;font-size:clamp(30px,4.6dvh,42px);font-weight:500;line-height:1;display:grid;place-items:center;touch-action:manipulation}
+#tabMetronome.metro22 .m22-step.holding,#tabMetronome.metro22 .m22-step:active{background:rgba(216,182,107,.18)}
+#tabMetronome.metro22 .m22-play{flex:0 0 auto;width:clamp(78px,12.5dvh,118px);height:clamp(78px,12.5dvh,118px);border-radius:50%;border:1px solid rgba(190,110,136,.6);background:linear-gradient(145deg,#93435d,#5f263a);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 12px 28px rgba(68,18,37,.4);touch-action:manipulation}
+#tabMetronome.metro22 .m22-play #playIcon{font-size:clamp(26px,4.4dvh,40px);line-height:1}
+#tabMetronome.metro22 .m22-play #playLabel{font-size:10px;font-weight:900;letter-spacing:1.4px}
+#tabMetronome.metro22 .m22-play.playing{background:linear-gradient(145deg,#5dada5,#3d7c75);border-color:#a9d5cc;box-shadow:0 0 0 4px rgba(93,173,165,.16),0 12px 28px rgba(16,60,56,.4)}
+#tabMetronome.metro22 .audio-recovery-row{margin-top:6px}
+
+/* 2. Big rhythm controls: beats stepper, denominator & subdivision one-tap segments, tall TAP */
+#tabMetronome.metro22 .m22-side{flex:0 0 auto;display:flex;flex-direction:column;gap:var(--m22-gap);min-width:0}
+#tabMetronome.metro22 .m22-rhythm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"beats beats den den" "sub sub sub tap";gap:8px}
+#tabMetronome.metro22 .m22-tile{position:relative;min-width:0;padding:6px 8px 8px;border-radius:16px;border:1px solid rgba(216,182,107,.14);background:linear-gradient(180deg,#111d2a,#0c1620);display:flex;flex-direction:column;gap:5px}
+#tabMetronome.metro22 .m22-beats-tile{grid-area:beats}
+#tabMetronome.metro22 .m22-den-tile{grid-area:den}
+#tabMetronome.metro22 .m22-sub-tile{grid-area:sub}
+#tabMetronome.metro22 .m22-tile-label{font-size:10px;font-weight:900;letter-spacing:.6px;color:#8d9caa}
+#tabMetronome.metro22 .m22-stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px}
+#tabMetronome.metro22 .m22-stepper button,#tabMetronome.metro22 .m22-seg button{height:46px;min-width:0;border-radius:12px;border:1px solid rgba(216,182,107,.16);background:#152230;color:#e9dcc2;font-weight:900;touch-action:manipulation}
+#tabMetronome.metro22 .m22-stepper button{font-size:26px;line-height:1}
+#tabMetronome.metro22 .m22-stepper button:disabled{opacity:.35}
+#tabMetronome.metro22 .m22-select-face{position:relative;height:46px;display:grid;place-items:center;border-radius:12px;background:rgba(216,182,107,.08);border:1px solid rgba(216,182,107,.28)}
+#tabMetronome.metro22 .m22-select-face b{font-size:28px;font-weight:900;color:#f0d18d;font-variant-numeric:tabular-nums;pointer-events:none}
+#tabMetronome.metro22 .m22-select-face select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+#tabMetronome.metro22 .m22-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#tabMetronome.metro22 .m22-seg button{font-size:19px;font-variant-numeric:tabular-nums;padding:0}
+#tabMetronome.metro22 .m22-seg button.selected{background:linear-gradient(145deg,#e0b562,#b98236);border-color:#f6dc9e;color:#101820}
+#tabMetronome.metro22 .m22-sub-seg{grid-template-columns:repeat(6,minmax(0,1fr))}
+#tabMetronome.metro22 .m22-sub-seg button{height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+#tabMetronome.metro22 .m22-sub-seg button b{font-size:19px;line-height:1}
+#tabMetronome.metro22 .m22-sub-seg button small{font-size:10px;font-weight:800;opacity:.8;white-space:nowrap}
+#tabMetronome.metro22 .m22-ghost-select{position:absolute;right:6px;top:6px;width:1px!important;height:1px!important;padding:0!important;border:0!important;opacity:0;pointer-events:none}
+#tabMetronome.metro22 .m22-tap{grid-area:tap;min-width:0;border-radius:16px;border:1px solid rgba(190,110,136,.5);background:linear-gradient(160deg,#4a1f31,#2a1422);color:#f6e6d0;font-size:24px;font-weight:900;letter-spacing:1.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;touch-action:manipulation}
+#tabMetronome.metro22 .m22-tap small{font-size:10px;font-weight:800;letter-spacing:0;color:#d4b9c2;white-space:nowrap}
+#tabMetronome.metro22 .m22-tap:active,#tabMetronome.metro22 .m22-tap.bt-pressed{filter:brightness(1.25)}
+
+/* 5. Meter Chain / Quick Setup / Stage open with one tap */
+#tabMetronome.metro22 .m22-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#tabMetronome.metro22 .m22-action{min-width:0;height:54px;padding:0 10px;border-radius:15px;border:1px solid rgba(216,182,107,.16);background:#101b27;color:#e9dcc2;display:flex;align-items:center;gap:8px;text-align:left}
+#tabMetronome.metro22 .m22-action i{font-style:normal;font-size:18px;color:#d6ae62;flex:0 0 auto}
+#tabMetronome.metro22 .m22-action span{min-width:0;display:flex;flex-direction:column;gap:1px}
+#tabMetronome.metro22 .m22-action b{font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tabMetronome.metro22 .m22-action small{font-size:10px;font-weight:700;color:#8d9caa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tabMetronome.metro22 .m22-action.on{border-color:rgba(216,182,107,.55);background:rgba(216,182,107,.10)}
+#tabMetronome.metro22 .m22-action.on small{color:#f0d18d}
+#tabMetronome.metro22 .quick-preset-strip{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;gap:8px!important;align-items:center;padding:6px 8px!important;border-radius:15px!important}
+#tabMetronome.metro22 .quick-preset-strip>div:first-child .eyebrow{display:none}
+#tabMetronome.metro22 .quick-preset-strip>div:first-child strong{font-size:11px;white-space:nowrap}
+#tabMetronome.metro22 .quick-preset-list{grid-column:auto!important;grid-row:auto!important}
+#tabMetronome.metro22 .quick-preset-list button{height:38px!important;font-size:12px!important}
+#tabMetronome.metro22 #quickSavePreset{display:flex!important;height:38px;padding:0 10px;font-size:11px}
+
+/* Sheets (bottom sheet on phones, centred dialog on wide screens) */
+.m22-sheet-backdrop{position:fixed;z-index:1200;inset:0;background:rgba(2,7,11,.66);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:flex;align-items:flex-end;justify-content:center}
+.m22-sheet{width:min(720px,100%);max-height:calc(100dvh - 24px - env(safe-area-inset-top));display:flex;flex-direction:column;border-radius:24px 24px 0 0;border:1px solid rgba(216,182,107,.2);background:linear-gradient(180deg,#111c28,#0a121a);box-shadow:0 -20px 60px rgba(0,0,0,.5);overflow:hidden}
+.m22-sheet-head{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:14px 14px 12px;border-bottom:1px solid rgba(216,182,107,.12)}
+.m22-sheet-head>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.m22-sheet-head .eyebrow{color:#d6ae62!important}
+.m22-sheet-head strong{font-size:16px;color:#f2e6cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m22-sheet-play{flex:0 0 auto;height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(190,110,136,.6);background:linear-gradient(145deg,#93435d,#5f263a);color:#fff;font-size:13px;font-weight:900;letter-spacing:.6px}
+.m22-sheet-play.playing{background:linear-gradient(145deg,#5dada5,#3d7c75);border-color:#a9d5cc}
+.m22-sheet-close{flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(216,182,107,.2);background:#0e1823;color:#e7c77f;font-size:24px;line-height:1}
+.m22-sheet-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 12px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.m22-sheet-body>section,.m22-sheet-body>.live-change-row{margin:0!important}
+.m22-sheet-body .inline-core-caption{display:none!important}
+.m22-sheet-body .live-change-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:18px;border:1px solid rgba(216,182,107,.12);background:#0e1823}
+.m22-sheet-body .live-change-row label{font-size:13px;font-weight:800;color:#d9cdb5}
+.m22-sheet-body .live-change-row select{max-width:150px;height:44px;font-size:14px}
+.m22-sheet-body .inline-core-grid select,.m22-sheet-body .inline-core-grid button{min-height:44px}
+body.m22-sheet-open{overflow:hidden}
+
+/* Short phones (SE etc.): trim secondary rows, keep every control */
+@media (max-height:720px){
+  #tabMetronome.metro22{--m22-gap:8px}
+  #tabMetronome.metro22 .m22-head-hint{display:none}
+  #tabMetronome.metro22 .m22-tempo-sub .tempo-action-summary{display:none}
+  #tabMetronome.metro22 .m22-stepper button,#tabMetronome.metro22 .m22-seg button,#tabMetronome.metro22 .m22-select-face{height:42px}
+  #tabMetronome.metro22 .m22-sub-seg button{height:44px}
+  #tabMetronome.metro22 .m22-action{height:48px}
+  #tabMetronome.metro22 .quick-preset-strip{display:none!important}
+}
+@media (max-width:440px){#tabMetronome.metro22 .m22-head-hint{display:none}}
+@media (min-width:600px) and (orientation:portrait){#tabMetronome.metro22 .m22-rhythm{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-areas:"beats beats den den tap" "sub sub sub sub tap"}}
+@media (max-width:380px){
+  #tabMetronome.metro22 .m22-tile{padding:6px 6px 7px}
+  #tabMetronome.metro22 .m22-seg{gap:3px}
+  #tabMetronome.metro22 .m22-stepper{grid-template-columns:38px minmax(0,1fr) 38px}
+  #tabMetronome.metro22 .m22-seg button{font-size:17px}
+  #tabMetronome.metro22 .m22-sub-seg button small{font-size:9px}
+  #tabMetronome.metro22 .m22-action{padding:0 8px;gap:6px}
+}
+/* Tall screens get the helper lines back */
+@media (min-height:900px){#tabMetronome.metro22 .m22-hint{display:block}}
+
+/* Wide / landscape: two columns that fill the screen */
+@media (min-width:900px) and (orientation:landscape){
+  #tabMetronome.metro22.active{flex-direction:row!important;gap:14px!important;min-height:560px}
+  #tabMetronome.metro22 .m22-main{flex:1.45 1 0}
+  #tabMetronome.metro22 .m22-side{flex:1 1 0;max-width:560px;min-width:360px;justify-content:flex-start}
+  #tabMetronome.metro22 .m22-rhythm{flex:1 1 auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(90px,1fr);grid-template-areas:"beats den" "sub sub" "sub sub" "tap tap"}
+  #tabMetronome.metro22 .m22-tile{padding:10px 12px 12px;gap:8px}
+  #tabMetronome.metro22 .m22-sub-tile{grid-row:2 / span 2}
+  #tabMetronome.metro22 .m22-sub-seg{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #tabMetronome.metro22 .m22-sub-seg button{height:clamp(50px,7dvh,72px)}
+  #tabMetronome.metro22 .m22-stepper button,#tabMetronome.metro22 .m22-seg button,#tabMetronome.metro22 .m22-select-face{height:clamp(46px,6.5dvh,64px)}
+  #tabMetronome.metro22 .m22-tap{font-size:30px}
+  #tabMetronome.metro22 .m22-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #tabMetronome.metro22 .m22-action{height:60px}
+  #tabMetronome.metro22 .m22-beat-grid{max-height:320px;margin:14px 16px 0!important;gap:10px}
+  #tabMetronome.metro22 .m22-head{padding:14px 16px 0}
+  #tabMetronome.metro22 .m22-bpm strong{font-size:clamp(90px,min(13vw,19dvh),210px)!important}
+  #tabMetronome.metro22 .m22-play{width:clamp(90px,15dvh,140px);height:clamp(90px,15dvh,140px)}
+  #tabMetronome.metro22 .m22-step{width:clamp(64px,10.5dvh,100px);height:clamp(64px,10.5dvh,100px)}
+  .m22-sheet-backdrop{align-items:center}
+  .m22-sheet{border-radius:24px;max-height:min(860px,calc(100dvh - 60px))}
+}
+/* Very wide displays: keep the content from stretching edge to edge on 1920+ */
+@media (min-width:1600px){#tabMetronome.metro22.active{max-width:1500px}}
+/* Phone landscape: page may scroll, two columns still */
+@media (max-height:500px) and (orientation:landscape){
+  #tabMetronome.metro22.active{flex-direction:row!important;height:auto!important;min-height:0}
+  #tabMetronome.metro22 .m22-main{flex:1 1 0;min-height:340px}
+  #tabMetronome.metro22 .m22-side{flex:1 1 0}
+  #tabMetronome.metro22 .m22-beat-grid{min-height:64px}
+}
+
+/* 13. Stage mode: beat pulse + every metronome control */
+.stage-overlay{transition:background-color 90ms linear}
+.stage-overlay.pulse-accent{animation:m22StageAccent 180ms ease-out}
+.stage-overlay.pulse-normal{animation:m22StageNormal 150ms ease-out}
+@keyframes m22StageAccent{0%{box-shadow:inset 0 0 0 100vmax rgba(224,181,98,.34)}100%{box-shadow:inset 0 0 0 100vmax rgba(224,181,98,0)}}
+@keyframes m22StageNormal{0%{box-shadow:inset 0 0 0 100vmax rgba(93,173,165,.22)}100%{box-shadow:inset 0 0 0 100vmax rgba(93,173,165,0)}}
+.performance-ui .stage-overlay.pulse-accent,.performance-ui .stage-overlay.pulse-normal{animation-duration:120ms}
+.stage-top-actions{display:flex;gap:8px;align-items:center}
+.stage-top-actions #stagePulseToggle{width:auto!important;min-width:96px;height:44px;padding:0 14px;white-space:nowrap;border-radius:999px;font-size:11px;font-weight:900;letter-spacing:.8px;border:1px solid #3b4955;background:#101b26;color:#8d99a4}
+.stage-top-actions #stagePulseToggle.on{border-color:rgba(214,174,98,.6);color:#f2d49a;background:rgba(214,174,98,.12)}
+.stage-meter-row{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:44px}
+.stage-meter-row button{min-width:48px;height:48px;padding:0 10px;border-radius:14px;border:1px solid #33414d;background:#0f1a24;color:#e7dcc8;font-size:18px;font-weight:900}
+.stage-meter-row .stage-meter{min-width:64px;text-align:center;font-size:30px;font-weight:900;color:#e7c77f}
+.stage-bpm-row{display:flex;align-items:center;justify-content:center;gap:clamp(12px,4vw,40px);width:100%}
+.stage-bpm-row .stage-step{flex:0 0 auto;width:clamp(64px,12vw,110px);height:clamp(64px,12vw,110px);border-radius:50%;border:1px solid rgba(214,174,98,.35);background:rgba(10,18,27,.7);color:#f3e7cf;font-size:clamp(34px,6vw,54px);line-height:1;touch-action:manipulation}
+.stage-bpm-row .stage-step.holding{background:rgba(214,174,98,.18)}
+.stage-bpm strong{font-size:clamp(80px,min(22vw,22vh),240px)!important;line-height:1!important}
+.stage-meter-row,.stage-play-row,.stage-actions{position:relative;z-index:2}
+.stage-lamps{margin:16px 0 14px!important}
+.stage-lamps i{width:clamp(28px,7vw,52px)!important;height:clamp(28px,7vw,52px)!important}
+.stage-play-row{display:flex;gap:10px;width:min(560px,92vw)}
+.stage-play-row .stage-tap{flex:0 0 32%;min-height:84px;border-radius:26px;border:1px solid #4a3a2a;background:#1c1a17;color:#f2d49a;font-size:22px;font-weight:900;letter-spacing:1.5px}
+.stage-play-row .stage-play{flex:1;min-width:0!important}
+.stage-overlay.locked .stage-meter-row button,.stage-overlay.locked .stage-step{opacity:.4}
+@media (max-height:620px){.stage-meter-row{margin-top:56px}.stage-bpm strong{font-size:clamp(72px,20vh,160px)!important}.stage-play-row .stage-tap,.stage-play{min-height:64px!important}.stage-note{display:none}}
+
+/* Notices must stay readable above sheets and Stage mode */
+.toast{z-index:2300!important}

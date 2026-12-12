@@ -1,12 +1,13 @@
-# Beatronome v0.21 — 실행 소스 체크섬
+# Beatronome v0.22 — 실행 소스 체크섬
 
-- `index.html`: `786a6dd97b0f437c1b3bda5d2a5e001d7ba163b4b6f6d85c3783187f585c3efd`
-- `app.js`: `9e14b4ed19c7a53c22cf2efcd55efec1cebebc194296a0542144737a73985d51`
+- `index.html`: `362c456cd75aa3dae1df4571b5d0d202c82565abb2f8c812ab1dfb3c0e0acbf3`
+- `app.js`: `00fa5eb3d908ce16d5b47117dcada134f053fe5698c004bb1dbf324052c74b0f`
 - `backing.js`: `9b1735a671008e8a23d6ef84c00ea3777482c358f2c35ac7a7fdd37a4bebd93d`
-- `sw.js`: `1c32418f556e26d21e2a81085113bb9d3a9e3f35a017c28673a3dd9a88d466a2`
-- `beatronome.bundle.css`: `840c121e09e820e926379f312012a9c1c72cec9d868cd57cb5a58d9743fc8ec9`
+- `sw.js`: `e4c37e1a288aa4353c03c0c615f87d68fad227566b42cf7eaa2cb62028577595`
+- `beatronome.bundle.css`: `47fcd4c130375bcd3d120f02da0db279a7988c95d8a68e0414db2fc71603ba42`
 - `fix-v0176.css`: `74e8a70383a8d6f7652bf353881538910713c0b0445ba5914d34873185e2059b`
 - `typography-v0179.css`: `77f52103cce161552a6ef1d342a5a85c5c9570c8a4606518960559c67d1d0dac`
 - `fix-v01710.css`: `4490e98e72abe42be74b701e0e06b04d8f2261423e38a915654b9278e3389acf`
+- `fix-v022.css`: `fb87f6557f2a0bcc5f9a13e3c382d3ab198d32a3f5aeb0dc3a29ff3f0843393f`
 
 릴리스 전체 파일 해시는 루트 `BUILD_FINGERPRINTS.json`을 확인하세요.

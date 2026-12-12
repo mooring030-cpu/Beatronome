@@ -8,178 +8,71 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Beatronome" />
   <title>Beatronome</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.21" />
+  <link rel="manifest" href="./manifest.webmanifest?v=0.22" />
   <link rel="icon" href="./favicon.png" type="image/png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./beatronome.bundle.css?v=0.21" />
+  <link rel="stylesheet" href="./beatronome.bundle.css?v=0.22" />
 </head>
 <body>
 <div id="app">
   <div class="global-practice-bar hidden" id="globalPracticeBar"><div><strong id="globalPracticeTitle">—</strong><span id="globalPracticeDetail">—</span></div><button id="globalPracticePrev">PREV</button><button id="globalPracticeNext">NEXT</button><button id="globalPracticeClose">×</button></div>
 
   <main>
-    <section id="tabMetronome" class="tab-page active">
-      <section class="instrument-console">
-      <section class="beat-pattern-hero card">
-        <div class="beat-hero-head">
-          <button class="hero-home-logo" id="homeLogoButton" aria-label="메트로놈 홈" title="Beatronome 홈"><img src="./icon-192.png" alt="Beatronome"></button>
-          <div class="beat-hero-copy"><span class="eyebrow">BEAT</span><strong id="visualMeterLabel">4/4</strong><small id="heroSubdivisionLabel">Quarter</small></div>
-          <span class="hero-version">v0.21</span>
-        </div>
-        <div class="top-beat-hint"><span>박자를 눌러</span><b>A 강박</b><i>• 일반</i><em>× 무음</em></div>
-        <div class="beat-grid top-beat-grid" id="beatGrid" aria-label="박자 패턴"></div>
-      </section>
-
-      <section class="bpm-card">
-        <div class="bpm-topline"><span id="meterTop">4/4</span><div class="bpm-top-actions"><button class="bpm-lock" id="bpmLock" title="BPM 잠금">UNLOCKED</button><span id="sessionStatus">READY</span></div></div>
-        <div class="bpm-drag" id="bpmDrag" title="좌우/위아래 드래그 · Alt(Option)+휠">
-          <span class="note-mark">♩</span><strong id="bpmValue">120</strong><span class="bpm-unit">BPM</span>
-        </div>
-        <div class="tempo-name" id="tempoName">ALLEGRO</div>
-        <div class="bpm-hint">숫자를 좌우·위아래 드래그 / Alt(Option)+휠</div>
+    <section id="tabMetronome" class="tab-page active metro22">
+      <section class="m22-main" aria-label="메트로놈">
+        <header class="m22-head">
+          <button class="m22-logo" id="homeLogoButton" aria-label="메트로놈 홈" title="Beatronome 홈"><img src="./icon-192.png" alt="Beatronome"></button>
+          <div class="m22-head-meter"><strong id="visualMeterLabel">4/4</strong><small id="heroSubdivisionLabel">Quarter</small><span class="m22-meter-top" id="meterTop">4/4</span></div>
+          <span class="m22-head-hint">박자 탭 = A · • · ×</span>
+          <button class="m22-lock" id="bpmLock" title="BPM 잠금">UNLOCKED</button>
+          <span class="m22-status" id="sessionStatus">READY</span>
+          <span class="hero-version">v0.22</span>
+        </header>
+        <div class="beat-grid m22-beat-grid" id="beatGrid" aria-label="박자 패턴 (눌러서 강박·일반·무음 변경)"></div>
+        <div class="m22-tempo">
+          <div class="bpm-drag m22-bpm" id="bpmDrag" title="좌우/위아래 드래그 · Alt(Option)+휠">
+            <span class="note-mark">♩</span><strong id="bpmValue">120</strong><span class="bpm-unit">BPM</span>
+          </div>
+          <div class="m22-tempo-sub"><span class="tempo-name" id="tempoName">ALLEGRO</span><span class="tempo-action-summary" id="soundSummary">Basic · Quarter</span></div>
+          <div class="bpm-hint m22-hint">숫자 드래그 · ± 길게 누르면 10씩</div>
         <div class="tempo-action-row tempo-transport" role="group" aria-label="BPM 조절과 메트로놈 재생">
-          <button class="round-control bpm-main-step" id="minusBpm" type="button" aria-label="BPM 감소. 짧게 누르면 1, 길게 누르면 10씩 감소" title="짧게 −1 · 길게 −10씩">−</button>
-          <button class="play-button inline-play-button" id="playButton" type="button" aria-label="재생">
+          <button class="m22-step" id="minusBpm" type="button" aria-label="BPM 감소. 짧게 누르면 1, 길게 누르면 10씩 감소" title="짧게 −1 · 길게 −10씩">−</button>
+          <button class="m22-play" id="playButton" type="button" aria-label="재생">
             <span id="playIcon">▶</span><small id="playLabel">START</small>
           </button>
-          <button class="round-control bpm-main-step" id="plusBpm" type="button" aria-label="BPM 증가. 짧게 누르면 1, 길게 누르면 10씩 증가" title="짧게 +1 · 길게 +10씩">＋</button>
+          <button class="m22-step" id="plusBpm" type="button" aria-label="BPM 증가. 짧게 누르면 1, 길게 누르면 10씩 증가" title="짧게 +1 · 길게 +10씩">＋</button>
         </div>
-        <div class="tempo-control-hint">짧게 ±1 · 길게 누르면 ±10씩 연속 변경</div>
-        <div class="tempo-action-summary" id="soundSummary">Classic Click · Quarter</div>
+          <div class="tempo-control-hint m22-hint">짧게 ±1 · 길게 누르면 ±10씩 연속 변경</div>
         <div class="audio-recovery-row hidden" id="audioRecoveryRow"><span>iPhone/iPad 소리가 안 나오나요?</span><button id="audioRecoveryButton" type="button" aria-label="메트로놈 오디오 재연결">↻ 소리 복구</button></div>
-        <div class="bpm-controls rhythm-toolbar" aria-label="박자와 분할 바로 설정">
-          <div class="rhythm-meter-picker" role="group" aria-label="박자와 분모">
-            <label for="beatsPerBar">박자<select id="beatsPerBar" aria-label="한 마디 박자 수"></select></label>
-            <span class="rhythm-slash" aria-hidden="true">/</span>
-            <label for="denominator">분모<select id="denominator" aria-label="박자 분모"><option value="2">2</option><option value="4" selected>4</option><option value="8">8</option><option value="16">16</option></select></label>
-          </div>
-          <button class="tap-button rhythm-tap" id="tapTempo" type="button">TAP<small id="tapHint">4회 탭</small></button>
-          <label class="rhythm-subdivision" for="subdivision">분할
-            <select id="subdivision" aria-label="음표 분할"><option value="1">♩ 1</option><option value="2">♪ 2</option><option value="3">3연음</option><option value="5">3연음 1·3</option><option value="4">16분</option><option value="6">16분 1·4</option></select>
-          </label>
-        </div>
-        <div class="live-change-row"><label for="liveChangeApply">재생 중 설정 변경 적용</label><select id="liveChangeApply" aria-label="재생 중 템포와 분할 적용 시점"><option value="now">즉시</option><option value="nextBeat">다음 박</option><option value="nextBar">다음 마디</option></select></div>
-      </section>
-      </section>
-
-
-      <section class="meter-chain-panel card" aria-label="Meter Chain 박자 연결">
-        <div class="meter-chain-block">
-          <div class="meter-chain-head">
-            <div>
-              <strong>Meter Chain</strong>
-              <span>여러 박자를 이어서 반복 재생</span>
-            </div>
-            <button class="switch" id="meterChainToggle" aria-label="Meter Chain 켜기"><i></i></button>
-          </div>
-          <div class="meter-chain-body hidden" id="meterChainBody">
-            <div class="meter-chain-current" id="meterChainNowNext" role="status" aria-live="polite">현재 4/4 · 다음 4/4</div>
-            <div class="meter-chain-list" id="meterChainList"></div>
-            <div class="meter-chain-toolbar">
-              <button id="chainMoveLeft" title="앞으로 이동">←</button>
-              <button id="chainMoveRight" title="뒤로 이동">→</button>
-              <button id="chainDuplicate">복제</button>
-              <button id="chainDelete" class="danger-soft">삭제</button>
-            </div>
-            <div class="chain-repeat-editor">
-              <div><strong>이 박자 반복</strong><span>선택한 박자를 몇 마디 연속 재생할지 설정</span></div>
-              <div class="chain-repeat-stepper"><button id="chainRepeatMinus">−</button><strong id="chainRepeatValue">1마디</strong><button id="chainRepeatPlus">＋</button></div>
-            </div>
-            <div class="chain-meter-editor" role="group" aria-label="선택한 Meter Chain 박자 수정">
-              <div class="chain-field-heading"><strong>선택한 박자 수정</strong><span>선택된 단계의 박자/분모를 숫자로 변경</span></div>
-              <div class="chain-meter-inputs">
-                <label for="chainEditBeats">박자<select id="chainEditBeats" aria-label="선택한 체인 박자 수"></select></label>
-                <span aria-hidden="true">/</span>
-                <label for="chainEditDenominator">분모<select id="chainEditDenominator" aria-label="선택한 체인 분모"><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option></select></label>
-              </div>
-            </div>
-            <div class="common-meter-label">빠른 추가</div>
-            <div class="common-meter-row" id="commonMeterRow">
-              <button data-meter="2/4">+ 2/4</button>
-              <button data-meter="3/4">+ 3/4</button>
-              <button data-meter="4/4">+ 4/4</button>
-              <button data-meter="5/4">+ 5/4</button>
-              <button data-meter="6/8">+ 6/8</button>
-              <button data-meter="7/8">+ 7/8</button>
-              <button data-meter="9/8">+ 9/8</button>
-              <button data-meter="12/8">+ 12/8</button>
-            </div>
-            <div class="chain-custom-add" role="group" aria-label="사용자 지정 박자 추가">
-              <label for="chainAddBeats">박자<select id="chainAddBeats" aria-label="추가할 체인 박자 수"></select></label>
-              <span aria-hidden="true">/</span>
-              <label for="chainAddDenominator">분모<select id="chainAddDenominator" aria-label="추가할 체인 분모"><option value="2">2</option><option value="4" selected>4</option><option value="8">8</option><option value="16">16</option></select></label>
-              <button id="chainAddCustom" type="button">＋ 추가</button>
-            </div>
-            <div class="chain-preset-editor"><label for="chainPatternPreset">저장한 Meter Chain<select id="chainPatternPreset" aria-label="저장한 박자 연결 패턴"><option value="">저장된 패턴 선택</option></select></label><div><button id="chainPatternSave" type="button">현재 패턴 저장</button><button id="chainPatternLoad" type="button">불러오기</button><button id="chainPatternDelete" type="button">삭제</button></div></div>
-            <div class="meter-chain-note">1~16박, 분모 2·4·8·16, 반복 1~32마디 · 현재/다음 박자 확인</div>
-          </div>
         </div>
       </section>
 
-      <section class="core-setting-strip card inline-core-settings" aria-label="클릭 사운드와 화면 모드">
-        <div class="inline-core-caption"><span class="eyebrow">QUICK SETUP</span><strong>클릭 사운드 · 화면 모드</strong></div>
-        <div class="inline-core-grid">
-          <label for="quickSoundSelect" class="inline-sound-picker">클릭<select id="quickSoundSelect" aria-label="클릭 사운드"></select></label>
-          <button class="outline-small" id="toggleSimpleMode" type="button" aria-pressed="false">고급 기능 펼치기</button>
-          <button class="outline-small inline-focus-button" id="focusModeButton" type="button">FOCUS</button>
-        </div>
-      </section>
-
-      <section class="quick-preset-strip card"><div><span class="eyebrow">QUICK PRESETS</span><strong>최근 프리셋</strong></div><div class="quick-preset-list" id="quickPresetList"></div><button class="outline-small ui-redundant" id="quickSavePreset">＋ 저장</button></section>
-
-      <section class="training-panel card advanced-only">
-        <button class="section-toggle" id="trainingToggle" aria-expanded="true" aria-controls="trainingList">
-          <div class="section-heading inline"><div class="training-icon">◎</div><div><span class="eyebrow">TRAINING</span><h2>고급 훈련</h2></div><span class="count-badge hidden" id="trainingCount">0</span></div>
-          <span id="trainingChevron">⌃</span>
-        </button>
-        <div class="training-list" id="trainingList">
-          <div class="training-utility-group">
-            <div class="training-utility-heading"><span>ADVANCED OPTIONS</span><strong>고급 기능</strong></div>
-            <div class="training-utility-item">
-              <label for="countInBars"><strong>Count-in</strong><span>시작 전에 1·2·4마디를 미리 재생</span></label>
-              <select id="countInBars" aria-label="카운트 인"><option value="0">OFF</option><option value="1">1마디</option><option value="2">2마디</option><option value="4">4마디</option></select>
-            </div>
-            <div class="training-utility-item">
-              <div><strong>화면 Pulse</strong><span>박자에 맞춰 화면 반짝임</span></div>
-              <button class="switch compact" type="button" id="flashToggle" aria-pressed="false" aria-label="화면 Pulse 켜기"><i></i></button>
-            </div>
-            <div class="training-utility-item">
-              <div><strong>진동</strong><span>지원하는 기기에서 박자 진동</span><small id="vibrateAvailability" role="status"></small></div>
-              <button class="switch compact" type="button" id="vibrateToggle" aria-pressed="false" aria-label="진동 켜기"><i></i></button>
-            </div>
+      <section class="m22-side" aria-label="박자·분할·설정">
+        <div class="m22-rhythm" aria-label="박자와 분할 바로 설정">
+          <div class="m22-tile m22-beats-tile" role="group" aria-label="한 마디 박자 수">
+            <span class="m22-tile-label">박자</span>
+            <div class="m22-stepper"><button type="button" id="beatsMinus" aria-label="박자 수 줄이기">−</button><label class="m22-select-face" for="beatsPerBar"><b id="beatsFace">4</b><select id="beatsPerBar" aria-label="한 마디 박자 수"></select></label><button type="button" id="beatsPlus" aria-label="박자 수 늘리기">＋</button></div>
           </div>
-          <div class="training-row" data-row="randomMute">
-            <div class="training-row-head"><div class="training-row-icon">⤨</div><div class="training-row-copy"><strong>Random Mute</strong><span>클릭을 무작위로 숨깁니다</span></div><button class="switch" data-toggle="randomMuteEnabled"><i></i></button></div>
-            <div class="training-row-body hidden" data-body="randomMuteEnabled"><div class="range-wrap"><input id="randomMute" type="range" min="0" max="90" step="5"><output id="randomMuteOut"></output></div></div>
+          <div class="m22-tile m22-den-tile" role="group" aria-label="박자 분모">
+            <span class="m22-tile-label">분모</span>
+            <div class="m22-seg" id="denominatorSeg"><button type="button" data-den="2" aria-label="분모 2">2</button><button type="button" data-den="4" aria-label="분모 4">4</button><button type="button" data-den="8" aria-label="분모 8">8</button><button type="button" data-den="16" aria-label="분모 16">16</button></div>
+            <select id="denominator" class="m22-ghost-select" aria-label="박자 분모" tabindex="-1"><option value="2">2</option><option value="4" selected>4</option><option value="8">8</option><option value="16">16</option></select>
           </div>
-
-          <div class="training-row" data-row="internal">
-            <div class="training-row-head"><div class="training-row-icon">◷</div><div class="training-row-copy"><strong>Internal Clock</strong><span>소리/무음 마디를 반복합니다</span></div><button class="switch" data-toggle="internalEnabled"><i></i></button></div>
-            <div class="training-row-body hidden" data-body="internalEnabled"><div class="dual-inputs"><div class="stepper" data-stepper="soundBars"><span>소리</span><div><button data-step="-1">−</button><strong data-value></strong><button data-step="1">+</button></div></div><div class="stepper" data-stepper="muteBars"><span>무음</span><div><button data-step="-1">−</button><strong data-value></strong><button data-step="1">+</button></div></div></div></div>
-          </div>
-
-          <div class="training-row" data-row="autoTempo">
-            <div class="training-row-head"><div class="training-row-icon">↗</div><div class="training-row-copy"><strong>Auto Tempo</strong><span>설정한 마디마다 BPM을 변경합니다</span></div><button class="switch" data-toggle="autoTempoEnabled"><i></i></button></div>
-            <div class="training-row-body hidden" data-body="autoTempoEnabled">
-              <div class="segmented" id="tempoMode"><button data-mode="up">증가</button><button data-mode="down">감소</button><button data-mode="pyramid">왕복</button></div>
-              <div class="dual-inputs three"><div class="stepper" data-stepper="tempoStep"><span>변화</span><div><button data-step="-1">−</button><strong data-value></strong><button data-step="1">+</button></div></div><div class="stepper" data-stepper="everyBars"><span>마다</span><div><button data-step="-1">−</button><strong data-value></strong><button data-step="1">+</button></div></div><div class="stepper" data-stepper="targetBpm"><span>목표 BPM</span><div><button data-step="-5">−</button><strong data-value></strong><button data-step="5">+</button></div></div></div>
-            </div>
-          </div>
-
-          <div class="training-row" data-row="gradual">
-            <div class="training-row-head"><div class="training-row-icon">◒</div><div class="training-row-copy"><strong>Gradual Mute</strong><span>시간이 지날수록 랜덤 음소거를 늘립니다</span></div><button class="switch" data-toggle="gradualEnabled"><i></i></button></div>
-            <div class="training-row-body hidden" data-body="gradualEnabled">
-              <div class="range-wrap"><input id="gradualTarget" type="range" min="10" max="100" step="5"><output id="gradualTargetOut"></output></div>
-              <div class="chip-row" id="gradualSeconds"><button data-sec="30">30초</button><button data-sec="60">1분</button><button data-sec="120">2분</button><button data-sec="300">5분</button></div>
-            </div>
-          </div>
-
-          <div class="training-row" data-row="timer">
-            <div class="training-row-head"><div class="training-row-icon">◴</div><div class="training-row-copy"><strong>Practice Timer</strong><span>시간이 끝나면 자동 정지합니다</span></div><button class="switch" data-toggle="timerEnabled"><i></i></button></div>
-            <div class="training-row-body hidden" data-body="timerEnabled"><div class="chip-row" id="timerMinutes"><button data-min="5">5분</button><button data-min="10">10분</button><button data-min="15">15분</button><button data-min="20">20분</button><button data-min="30">30분</button><button data-min="45">45분</button><button data-min="60">60분</button></div></div>
+          <button class="m22-tap" id="tapTempo" type="button">TAP<small id="tapHint">4회 탭</small></button>
+          <div class="m22-tile m22-sub-tile" role="group" aria-label="음표 분할">
+            <span class="m22-tile-label">분할</span>
+            <div class="m22-seg m22-sub-seg" id="subdivisionSeg"><button type="button" data-sub="1" aria-label="분할 4분"><b>♩</b><small>4분</small></button><button type="button" data-sub="2" aria-label="분할 8분"><b>♫</b><small>8분</small></button><button type="button" data-sub="3" aria-label="분할 셋잇"><b>³♪</b><small>셋잇</small></button><button type="button" data-sub="5" aria-label="분할 1·3"><b>³·</b><small>1·3</small></button><button type="button" data-sub="4" aria-label="분할 16분"><b>♬</b><small>16분</small></button><button type="button" data-sub="6" aria-label="분할 1·4"><b>♬·</b><small>1·4</small></button></div>
+            <select id="subdivision" class="m22-ghost-select" aria-label="음표 분할" tabindex="-1"><option value="1">♩ 1</option><option value="2">♪ 2</option><option value="3">3연음</option><option value="5">3연음 1·3</option><option value="4">16분</option><option value="6">16분 1·4</option></select>
           </div>
         </div>
+        <div class="m22-actions">
+          <button type="button" class="m22-action" id="openMeterChainSheet" aria-haspopup="dialog"><i aria-hidden="true">⛓</i><span><b>Meter Chain</b><small id="meterChainActionState">OFF</small></span></button>
+          <button type="button" class="m22-action" id="openQuickSetupSheet" aria-haspopup="dialog"><i aria-hidden="true">⚙</i><span><b>빠른 설정</b><small id="quickSetupActionState">Basic · 즉시</small></span></button>
+          <button type="button" class="m22-action" id="openStageMode"><i aria-hidden="true">◉</i><span><b>Stage</b><small>공연 화면</small></span></button>
+        </div>
+  <section class="quick-preset-strip card"><div><span class="eyebrow">QUICK PRESETS</span><strong>최근 프리셋</strong></div><div class="quick-preset-list" id="quickPresetList"></div><button class="outline-small ui-redundant" id="quickSavePreset">＋ 저장</button></section>
       </section>
+
     </section>
 
     <section id="tabSound" class="tab-page">
@@ -573,6 +466,136 @@
     </section>
   </main>
 
+  <!-- v0.22 metronome sheets live at body level so no tab stacking context can clip them -->
+      <div class="m22-sheet-backdrop hidden" id="meterChainSheet" role="dialog" aria-modal="true" aria-label="Meter Chain 설정">
+    <div class="m22-sheet">
+      <div class="m22-sheet-head"><div><span class="eyebrow">METER CHAIN</span><strong>여러 박자 이어서 재생</strong></div><button type="button" class="m22-sheet-play" data-m22-play>▶ START</button><button type="button" class="m22-sheet-close" data-m22-close aria-label="닫기">×</button></div>
+      <div class="m22-sheet-body">
+  <section class="meter-chain-panel card" aria-label="Meter Chain 박자 연결">
+    <div class="meter-chain-block">
+      <div class="meter-chain-head">
+        <div>
+          <strong>Meter Chain</strong>
+          <span>여러 박자를 이어서 반복 재생</span>
+        </div>
+        <button class="switch" id="meterChainToggle" aria-label="Meter Chain 켜기"><i></i></button>
+      </div>
+      <div class="meter-chain-body hidden" id="meterChainBody">
+        <div class="meter-chain-current" id="meterChainNowNext" role="status" aria-live="polite">현재 4/4 · 다음 4/4</div>
+        <div class="meter-chain-list" id="meterChainList"></div>
+        <div class="meter-chain-toolbar">
+          <button id="chainMoveLeft" title="앞으로 이동">←</button>
+          <button id="chainMoveRight" title="뒤로 이동">→</button>
+          <button id="chainDuplicate">복제</button>
+          <button id="chainDelete" class="danger-soft">삭제</button>
+        </div>
+        <div class="chain-repeat-editor">
+          <div><strong>이 박자 반복</strong><span>선택한 박자를 몇 마디 연속 재생할지 설정</span></div>
+          <div class="chain-repeat-stepper"><button id="chainRepeatMinus">−</button><strong id="chainRepeatValue">1마디</strong><button id="chainRepeatPlus">＋</button></div>
+        </div>
+        <div class="chain-meter-editor" role="group" aria-label="선택한 Meter Chain 박자 수정">
+          <div class="chain-field-heading"><strong>선택한 박자 수정</strong><span>선택된 단계의 박자/분모를 숫자로 변경</span></div>
+          <div class="chain-meter-inputs">
+            <label for="chainEditBeats">박자<select id="chainEditBeats" aria-label="선택한 체인 박자 수"></select></label>
+            <span aria-hidden="true">/</span>
+            <label for="chainEditDenominator">분모<select id="chainEditDenominator" aria-label="선택한 체인 분모"><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option></select></label>
+          </div>
+        </div>
+        <div class="common-meter-label">빠른 추가</div>
+        <div class="common-meter-row" id="commonMeterRow">
+          <button data-meter="2/4">+ 2/4</button>
+          <button data-meter="3/4">+ 3/4</button>
+          <button data-meter="4/4">+ 4/4</button>
+          <button data-meter="5/4">+ 5/4</button>
+          <button data-meter="6/8">+ 6/8</button>
+          <button data-meter="7/8">+ 7/8</button>
+          <button data-meter="9/8">+ 9/8</button>
+          <button data-meter="12/8">+ 12/8</button>
+        </div>
+        <div class="chain-custom-add" role="group" aria-label="사용자 지정 박자 추가">
+          <label for="chainAddBeats">박자<select id="chainAddBeats" aria-label="추가할 체인 박자 수"></select></label>
+          <span aria-hidden="true">/</span>
+          <label for="chainAddDenominator">분모<select id="chainAddDenominator" aria-label="추가할 체인 분모"><option value="2">2</option><option value="4" selected>4</option><option value="8">8</option><option value="16">16</option></select></label>
+          <button id="chainAddCustom" type="button">＋ 추가</button>
+        </div>
+        <div class="chain-preset-editor"><label for="chainPatternPreset">저장한 Meter Chain<select id="chainPatternPreset" aria-label="저장한 박자 연결 패턴"><option value="">저장된 패턴 선택</option></select></label><div><button id="chainPatternSave" type="button">현재 패턴 저장</button><button id="chainPatternLoad" type="button">불러오기</button><button id="chainPatternDelete" type="button">삭제</button></div></div>
+        <div class="meter-chain-note">1~16박, 분모 2·4·8·16, 반복 1~32마디 · 현재/다음 박자 확인</div>
+      </div>
+    </div>
+  </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="m22-sheet-backdrop hidden" id="quickSetupSheet" role="dialog" aria-modal="true" aria-label="빠른 설정">
+    <div class="m22-sheet">
+      <div class="m22-sheet-head"><div><span class="eyebrow">QUICK SETUP</span><strong>사운드 · 적용 시점 · 훈련</strong></div><button type="button" class="m22-sheet-play" data-m22-play>▶ START</button><button type="button" class="m22-sheet-close" data-m22-close aria-label="닫기">×</button></div>
+      <div class="m22-sheet-body">
+  <section class="core-setting-strip card inline-core-settings" aria-label="클릭 사운드와 화면 모드">
+    <div class="inline-core-caption"><span class="eyebrow">QUICK SETUP</span><strong>클릭 사운드 · 화면 모드</strong></div>
+    <div class="inline-core-grid">
+      <label for="quickSoundSelect" class="inline-sound-picker">클릭<select id="quickSoundSelect" aria-label="클릭 사운드"></select></label>
+      <button class="outline-small" id="toggleSimpleMode" type="button" aria-pressed="false">고급 기능 펼치기</button>
+      <button class="outline-small inline-focus-button" id="focusModeButton" type="button">FOCUS</button>
+    </div>
+  </section>
+        <div class="live-change-row"><label for="liveChangeApply">재생 중 설정 변경 적용</label><select id="liveChangeApply" aria-label="재생 중 템포와 분할 적용 시점"><option value="now">즉시</option><option value="nextBeat">다음 박</option><option value="nextBar">다음 마디</option></select></div>
+  <section class="training-panel card advanced-only">
+    <button class="section-toggle" id="trainingToggle" aria-expanded="true" aria-controls="trainingList">
+      <div class="section-heading inline"><div class="training-icon">◎</div><div><span class="eyebrow">TRAINING</span><h2>고급 훈련</h2></div><span class="count-badge hidden" id="trainingCount">0</span></div>
+      <span id="trainingChevron">⌃</span>
+    </button>
+    <div class="training-list" id="trainingList">
+      <div class="training-utility-group">
+        <div class="training-utility-heading"><span>ADVANCED OPTIONS</span><strong>고급 기능</strong></div>
+        <div class="training-utility-item">
+          <label for="countInBars"><strong>Count-in</strong><span>시작 전에 1·2·4마디를 미리 재생</span></label>
+          <select id="countInBars" aria-label="카운트 인"><option value="0">OFF</option><option value="1">1마디</option><option value="2">2마디</option><option value="4">4마디</option></select>
+        </div>
+        <div class="training-utility-item">
+          <div><strong>화면 Pulse</strong><span>박자에 맞춰 화면 반짝임</span></div>
+          <button class="switch compact" type="button" id="flashToggle" aria-pressed="false" aria-label="화면 Pulse 켜기"><i></i></button>
+        </div>
+        <div class="training-utility-item">
+          <div><strong>진동</strong><span>지원하는 기기에서 박자 진동</span><small id="vibrateAvailability" role="status"></small></div>
+          <button class="switch compact" type="button" id="vibrateToggle" aria-pressed="false" aria-label="진동 켜기"><i></i></button>
+        </div>
+      </div>
+      <div class="training-row" data-row="randomMute">
+        <div class="training-row-head"><div class="training-row-icon">⤨</div><div class="training-row-copy"><strong>Random Mute</strong><span>클릭을 무작위로 숨깁니다</span></div><button class="switch" data-toggle="randomMuteEnabled"><i></i></button></div>
+        <div class="training-row-body hidden" data-body="randomMuteEnabled"><div class="range-wrap"><input id="randomMute" type="range" min="0" max="90" step="5"><output id="randomMuteOut"></output></div></div>
+      </div>
+
+      <div class="training-row" data-row="internal">
+        <div class="training-row-head"><div class="training-row-icon">◷</div><div class="training-row-copy"><strong>Internal Clock</strong><span>소리/무음 마디를 반복합니다</span></div><button class="switch" data-toggle="internalEnabled"><i></i></button></div>
+        <div class="training-row-body hidden" data-body="internalEnabled"><div class="dual-inputs"><div class="stepper" data-stepper="soundBars"><span>소리</span><div><button data-step="-1">−</button><strong data-value></strong><button data-step="1">+</button></div></div><div class="stepper" data-stepper="muteBars"><span>무음</span><div><button data-step="-1">−</button><strong data-value></strong><button data-step="1">+</button></div></div></div></div>
+      </div>
+
+      <div class="training-row" data-row="autoTempo">
+        <div class="training-row-head"><div class="training-row-icon">↗</div><div class="training-row-copy"><strong>Auto Tempo</strong><span>설정한 마디마다 BPM을 변경합니다</span></div><button class="switch" data-toggle="autoTempoEnabled"><i></i></button></div>
+        <div class="training-row-body hidden" data-body="autoTempoEnabled">
+          <div class="segmented" id="tempoMode"><button data-mode="up">증가</button><button data-mode="down">감소</button><button data-mode="pyramid">왕복</button></div>
+          <div class="dual-inputs three"><div class="stepper" data-stepper="tempoStep"><span>변화</span><div><button data-step="-1">−</button><strong data-value></strong><button data-step="1">+</button></div></div><div class="stepper" data-stepper="everyBars"><span>마다</span><div><button data-step="-1">−</button><strong data-value></strong><button data-step="1">+</button></div></div><div class="stepper" data-stepper="targetBpm"><span>목표 BPM</span><div><button data-step="-5">−</button><strong data-value></strong><button data-step="5">+</button></div></div></div>
+        </div>
+      </div>
+
+      <div class="training-row" data-row="gradual">
+        <div class="training-row-head"><div class="training-row-icon">◒</div><div class="training-row-copy"><strong>Gradual Mute</strong><span>시간이 지날수록 랜덤 음소거를 늘립니다</span></div><button class="switch" data-toggle="gradualEnabled"><i></i></button></div>
+        <div class="training-row-body hidden" data-body="gradualEnabled">
+          <div class="range-wrap"><input id="gradualTarget" type="range" min="10" max="100" step="5"><output id="gradualTargetOut"></output></div>
+          <div class="chip-row" id="gradualSeconds"><button data-sec="30">30초</button><button data-sec="60">1분</button><button data-sec="120">2분</button><button data-sec="300">5분</button></div>
+        </div>
+      </div>
+
+      <div class="training-row" data-row="timer">
+        <div class="training-row-head"><div class="training-row-icon">◴</div><div class="training-row-copy"><strong>Practice Timer</strong><span>시간이 끝나면 자동 정지합니다</span></div><button class="switch" data-toggle="timerEnabled"><i></i></button></div>
+        <div class="training-row-body hidden" data-body="timerEnabled"><div class="chip-row" id="timerMinutes"><button data-min="5">5분</button><button data-min="10">10분</button><button data-min="15">15분</button><button data-min="20">20분</button><button data-min="30">30분</button><button data-min="45">45분</button><button data-min="60">60분</button></div></div>
+      </div>
+    </div>
+  </section>
+      </div>
+    </div>
+  </div>
   <nav class="bottom-nav"><button class="active" data-tab="metronome"><span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 5v7l4 2"/></svg></span><small>메트로놈</small></button><button data-tab="groove"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M8 5v10a3 3 0 1 1-2-2.8V7l10-2v8a3 3 0 1 1-2-2.8V3z"/></svg></span><small>그루브</small></button><button data-tab="tuner"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M5 16c4-8 10-8 14 0"/><path d="M12 12v5"/><circle cx="12" cy="18" r="1"/></svg></span><small>튜너</small></button><button data-tab="practice"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></span><small>연습</small></button><button data-tab="more"><span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></span><small>더보기</small></button></nav>
 
   <section class="focus-overlay hidden" id="focusOverlay">
@@ -594,7 +617,7 @@
     <div class="mini-help">갤럭시: 최근 앱 → Beatronome 아이콘 → 팝업 화면으로 보기</div>
   </section>
 
-  <section class="stage-overlay hidden" id="stageOverlay"><div class="stage-top"><div><span>BEATRONOME · STAGE</span><strong id="stageSongTitle">PERFORMANCE MODE</strong></div><button id="closeStageMode" type="button" aria-label="Stage Mode 닫기">×</button></div><div class="stage-meter" id="stageMeter">4/4</div><div class="stage-bpm"><strong id="stageBpm">120</strong><span>BPM</span></div><div class="stage-lamps" id="stageLamps"></div><button class="stage-play" id="stagePlay">▶ START</button><div class="stage-actions"><button id="stagePrev">PREV</button><button id="stageLock">BPM LOCK</button><button id="stageNext">NEXT</button></div><div class="stage-note" id="stageSongNote">설정 변경은 잠금 상태에서 제한됩니다.</div></section>
+  <section class="stage-overlay hidden" id="stageOverlay"><div class="stage-top"><div><span>BEATRONOME · STAGE</span><strong id="stageSongTitle">PERFORMANCE MODE</strong></div><div class="stage-top-actions"><button id="stagePulseToggle" type="button" aria-pressed="true">PULSE ON</button><button id="closeStageMode" type="button" aria-label="Stage Mode 닫기">×</button></div></div><div class="stage-meter-row" role="group" aria-label="박자·분모·분할"><button id="stageBeatsMinus" type="button" aria-label="박자 수 줄이기">−</button><strong class="stage-meter" id="stageMeter">4/4</strong><button id="stageBeatsPlus" type="button" aria-label="박자 수 늘리기">＋</button><button id="stageDen" type="button" aria-label="분모 바꾸기">/4</button><button id="stageSub" type="button" aria-label="분할 바꾸기">♩ 4분</button></div><div class="stage-bpm-row"><button class="stage-step" id="stageMinus" type="button" aria-label="BPM 감소. 길게 누르면 10씩">−</button><div class="stage-bpm"><strong id="stageBpm">120</strong><span>BPM</span></div><button class="stage-step" id="stagePlus" type="button" aria-label="BPM 증가. 길게 누르면 10씩">＋</button></div><div class="stage-lamps" id="stageLamps"></div><div class="stage-play-row"><button class="stage-tap" id="stageTap" type="button">TAP</button><button class="stage-play" id="stagePlay">▶ START</button></div><div class="stage-actions"><button id="stagePrev">PREV</button><button id="stageLock">BPM LOCK</button><button id="stageNext">NEXT</button></div><div class="stage-note" id="stageSongNote">설정 변경은 잠금 상태에서 제한됩니다.</div></section>
   <section class="one-hand-dock hidden" id="oneHandDock"><button id="oneHandMinus">−</button><button id="oneHandTap">TAP</button><button class="one-hand-play" id="oneHandPlay">▶</button><button id="oneHandPlus">＋</button><button id="oneHandLock">LOCK</button></section>
   <div class="search-overlay hidden" id="globalSearchOverlay"><div class="search-palette"><div class="search-head"><strong>Beatronome Search</strong><span>⌘/Ctrl + K</span><button id="closeGlobalSearch" type="button" aria-label="전체 검색 닫기">×</button></div><input id="globalSearchInput" autocomplete="off" placeholder="기능, 프리셋, 루틴, 세트리스트, 음악이론 검색"><div id="globalSearchResults" class="global-search-results"></div></div></div>
   <div class="onboarding-overlay hidden" id="onboardingOverlay"><div class="onboarding-card"><div class="onboarding-progress" id="onboardingProgress">1 / 4</div><div class="onboarding-icon" id="onboardingIcon">120</div><h2 id="onboardingTitle">BPM을 빠르게 조절하세요</h2><p id="onboardingText">숫자를 드래그하거나 START 좌우 +/−를 짧게 눌러 ±1, 길게 눌러 ±10씩 조절하거나 TAP으로 템포를 맞춥니다.</p><div class="onboarding-actions"><button id="skipOnboarding">나중에 보기</button><button id="neverOnboarding">다시 보지 않기</button><button id="nextOnboarding">다음</button></div></div></div>
@@ -608,16 +631,16 @@
   </div>
   <div class="modal-backdrop hidden" id="settingsModal"><div class="settings-sheet"><div class="sheet-handle"></div><div class="page-title"><div><span class="eyebrow">SETTINGS</span><h2>앱 설정</h2></div><button type="button" class="icon-button settings-close-button" id="closeSettings" aria-label="앱 설정 닫기">✕ <span>닫기</span></button></div><div class="settings-item"><span class="settings-icon">⌂</span><div><strong>PWA 홈 화면 설치</strong><span>브라우저 메뉴에서 ‘홈 화면에 추가’를 선택하면 앱처럼 사용할 수 있습니다.</span></div></div><div class="settings-item"><span class="settings-icon">☀</span><div><strong>화면 자동 꺼짐 방지</strong><span>Beatronome이 화면에 열려 있는 동안 Screen Wake Lock을 유지합니다. 튜너·그루브·연습·지식 화면에서도 화면이 자동으로 꺼지지 않습니다.</span></div></div><div class="settings-item offline-settings"><span class="settings-icon">⇩</span><div><strong id="offlineReadyTitle">오프라인 사용 준비</strong><span id="offlineStatusText">상태를 확인하는 중입니다.</span><div class="offline-progress"><i id="offlineProgressBar"></i></div><small id="offlineConnectionText">네트워크 상태 확인 중</small></div><button class="outline-small" id="prepareOffline">준비하기</button></div><div class="settings-item"><span class="settings-icon">↻</span><div><strong id="appUpdateTitle">앱 업데이트</strong><span id="appUpdateText">새 버전을 자동 확인합니다.</span><small id="appUpdateHint">사용 중에는 화면을 바꾸지 않습니다.</small></div></div><div class="settings-item"><span class="settings-icon">▣</span><div><strong>악보 연습 Mini Mode</strong><span>Beatronome을 작은 컨트롤 화면으로 바꿉니다. 갤럭시에서는 최근 앱 → Beatronome 아이콘 → ‘팝업 화면으로 보기’를 함께 사용하면 PDF 악보 위에 작은 창으로 둘 수 있습니다.</span></div><button class="outline-small" id="settingsMiniMode">열기</button></div><div class="settings-item cloud-settings-item"><span class="settings-icon">☁</span><div class="cloud-settings-copy"><strong>Cloud Sync</strong><span id="cloudStatusText">로그인하면 폰·Mac·태블릿에서 설정과 프리셋을 동기화합니다.</span><small id="cloudLastSync">로컬 저장만 사용 중</small><div id="cloudSignedOut" class="cloud-auth-panel"><input id="cloudEmail" type="email" inputmode="email" autocomplete="email" placeholder="이메일"><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="비밀번호 (6자 이상)"><div class="cloud-auth-actions"><button class="outline-small" id="cloudLogin">로그인</button><button class="outline-small" id="cloudSignup">회원가입</button></div></div><div id="cloudSignedIn" class="cloud-account-panel hidden"><div class="cloud-account-line"><b id="cloudUserEmail">—</b><span id="cloudStateBadge">SYNCED</span></div><label class="cloud-auto-row"><span>자동 동기화</span><input id="cloudAutoSync" type="checkbox" checked></label><div class="cloud-auth-actions"><button class="outline-small" id="cloudSyncNow">지금 동기화</button><button class="outline-small" id="cloudLogout">로그아웃</button></div></div><div id="cloudSetupHint" class="cloud-setup-hint hidden">Supabase에 Beatronome 테이블이 아직 없습니다. ZIP의 <b>supabase_setup.sql</b>을 SQL Editor에서 한 번 실행하세요.</div></div></div><div class="settings-item"><span class="settings-icon">⟲</span><div><strong>동기화 충돌 백업</strong><span>다른 기기와 동시에 수정했을 때 보존한 이전 설정을 JSON으로 내려받습니다. 프리셋 화면의 가져오기에서 선택 복원할 수 있습니다.</span></div><button class="outline-small" type="button" id="exportCloudRecovery">백업 저장</button></div><div class="settings-item ui-redundant"><span class="settings-icon">?</span><div><strong>사용 매뉴얼</strong><span>각 기능의 사용법과 추천 연습 방법을 확인합니다.</span></div><button class="outline-small" id="settingsManual">열기</button></div><div class="settings-item pro-settings"><span class="settings-icon">◐</span><div><strong>Theme</strong><span>무대와 연습실에 맞는 다크 테마를 선택합니다.</span></div><select id="themeSelect"><option value="jazz">Jazz Club</option><option value="studio">Studio Dark</option></select></div>
 <div class="settings-item pro-settings"><span class="settings-icon">⚡</span><div><strong>저사양 성능 모드</strong><span>애니메이션·그림자·블러를 줄여 오래된 기기에서 반응성을 우선합니다.</span></div><button class="switch" id="performanceToggle"><i></i></button></div>
-<div class="settings-item pro-settings"><span class="settings-icon">Aa</span><div><strong>Interface Size</strong><span>화면과 글자 크기를 선택합니다.</span></div><select id="interfaceSize"><option value="compact">Compact</option><option value="normal">Normal</option><option value="large">Large</option></select></div><div class="settings-item pro-settings"><span class="settings-icon">☝</span><div><strong>One Hand Mode</strong><span>START·TAP·BPM 조작을 엄지 위치에 고정합니다.</span></div><button class="switch" id="oneHandToggle"><i></i></button></div><div class="settings-item pro-settings"><span class="settings-icon">▶</span><div><strong>Stage 화면 탭 재생</strong><span>Stage Mode의 빈 공간을 탭해 START/STOP 합니다. 공연 중 오조작이 걱정되면 OFF로 두세요.</span></div><button class="switch" id="stageTapToggle"><i></i></button></div><div class="settings-item pro-settings"><span class="settings-icon">◷</span><div><strong>Audio Latency Calibration</strong><span>Bluetooth 사용 시 Visual Beat 표시를 소리에 맞춥니다.</span><div class="latency-setting"><input id="latencyCalibration" type="range" min="-250" max="250" step="5"><output id="latencyCalibrationOut">0 ms</output></div></div></div><div class="settings-item pro-settings"><span class="settings-icon">◎</span><div><strong>처음 사용 안내</strong><span>20초 핵심 안내를 다시 볼 수 있습니다.</span></div><button class="outline-small" id="replayOnboarding">다시 보기</button></div><div class="settings-item audio-diagnostics"><span class="settings-icon">♩</span><div><strong>오디오 상태 진단</strong><span>실시간 Web Audio 상태 · 타이머 드라이버 · 복구 횟수 (기기에서 재생된 소리를 직접 측정하지는 않습니다)</span><div class="audio-diagnostics-values"><span>오디오 <b id="audioStatusValue">확인 중</b></span><span>Clock <b id="audioClockValue">—</b></span><span>복구 횟수 <b id="audioRecoveryCounter">0</b></span></div><div class="audio-diagnostics-actions"><button class="outline-small" id="audioDiagnoseRefresh" type="button">상태 갱신</button><button class="outline-small" id="audioDebugExport" type="button">진단 JSON 저장</button></div></div></div><div class="settings-item"><span class="settings-icon">↺</span><div><strong>현재 설정 초기화</strong><span>프리셋은 유지하고 메트로놈/훈련 설정만 기본값으로 되돌립니다.</span></div><button class="outline-small" id="resetSettings">초기화</button></div><div class="version-note">Beatronome v0.21 Design · Interaction · Performance<br>Pure Metronome Mode · Offline-first PWA · 400% Output Boost · Mac Quick Boost · iPhone Playback<br>Basic Sample Click · Guitar/Bass Tuner · Mini Mode<br>Groove Engine · Meter Chain · Training · Jazz UI</div></div></div>
+<div class="settings-item pro-settings"><span class="settings-icon">Aa</span><div><strong>Interface Size</strong><span>화면과 글자 크기를 선택합니다.</span></div><select id="interfaceSize"><option value="compact">Compact</option><option value="normal">Normal</option><option value="large">Large</option></select></div><div class="settings-item pro-settings"><span class="settings-icon">☝</span><div><strong>One Hand Mode</strong><span>START·TAP·BPM 조작을 엄지 위치에 고정합니다.</span></div><button class="switch" id="oneHandToggle"><i></i></button></div><div class="settings-item pro-settings"><span class="settings-icon">▶</span><div><strong>Stage 화면 탭 재생</strong><span>Stage Mode의 빈 공간을 탭해 START/STOP 합니다. 공연 중 오조작이 걱정되면 OFF로 두세요.</span></div><button class="switch" id="stageTapToggle"><i></i></button></div><div class="settings-item pro-settings"><span class="settings-icon">◷</span><div><strong>Audio Latency Calibration</strong><span>Bluetooth 사용 시 Visual Beat 표시를 소리에 맞춥니다.</span><div class="latency-setting"><input id="latencyCalibration" type="range" min="-250" max="250" step="5"><output id="latencyCalibrationOut">0 ms</output></div></div></div><div class="settings-item pro-settings"><span class="settings-icon">◎</span><div><strong>처음 사용 안내</strong><span>20초 핵심 안내를 다시 볼 수 있습니다.</span></div><button class="outline-small" id="replayOnboarding">다시 보기</button></div><div class="settings-item audio-diagnostics"><span class="settings-icon">♩</span><div><strong>오디오 상태 진단</strong><span>실시간 Web Audio 상태 · 타이머 드라이버 · 복구 횟수 (기기에서 재생된 소리를 직접 측정하지는 않습니다)</span><div class="audio-diagnostics-values"><span>오디오 <b id="audioStatusValue">확인 중</b></span><span>Clock <b id="audioClockValue">—</b></span><span>복구 횟수 <b id="audioRecoveryCounter">0</b></span></div><div class="audio-diagnostics-actions"><button class="outline-small" id="audioDiagnoseRefresh" type="button">상태 갱신</button><button class="outline-small" id="audioDebugExport" type="button">진단 JSON 저장</button></div></div></div><div class="settings-item"><span class="settings-icon">↺</span><div><strong>현재 설정 초기화</strong><span>프리셋은 유지하고 메트로놈/훈련 설정만 기본값으로 되돌립니다.</span></div><button class="outline-small" id="resetSettings">초기화</button></div><div class="version-note">Beatronome v0.22 Design · Interaction · Performance<br>Pure Metronome Mode · Offline-first PWA · 400% Output Boost · Mac Quick Boost · iPhone Playback<br>Basic Sample Click · Guitar/Bass Tuner · Mini Mode<br>Groove Engine · Meter Chain · Training · Jazz UI</div></div></div>
   <div class="app-update-banner hidden" id="appUpdateBanner" role="status" aria-live="polite"><span id="appUpdateBannerText">새 버전 준비됨</span><button type="button" id="appUpdateNow">지금 업데이트</button></div>
 <div class="toast hidden" id="toast"></div>
 </div>
-<script src="./cloud-config.js?v=0.21"></script>
-<script src="./app.js?v=0.21"></script>
-<script src="./pitch-shifter.js?v=0.21"></script>
-<script src="./backing.js?v=0.21"></script>
-<script src="./knowledge.js?v=0.21"></script>
-<script src="./quality.js?v=0.21"></script>
-<script src="./ux-v016.js?v=0.21"></script>
+<script src="./cloud-config.js?v=0.22"></script>
+<script src="./app.js?v=0.22"></script>
+<script src="./pitch-shifter.js?v=0.22"></script>
+<script src="./backing.js?v=0.22"></script>
+<script src="./knowledge.js?v=0.22"></script>
+<script src="./quality.js?v=0.22"></script>
+<script src="./ux-v016.js?v=0.22"></script>
 </body>
 </html>

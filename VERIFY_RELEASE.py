@@ -1,10 +1,10 @@
-"""Beatronome v0.21 release verification. Run from any working directory."""
+"""Beatronome v0.22 release verification. Run from any working directory."""
 from pathlib import Path
 import re,json,hashlib,subprocess,sys
 from bs4 import BeautifulSoup
 import tinycss2
 ROOT=Path(__file__).resolve().parent
-VERSION='0.21'
+VERSION='0.22'
 FAIL=[];PASS=[]
 def ok(condition,name):
  (PASS if condition else FAIL).append(name)
@@ -35,10 +35,11 @@ ok('>Anthonic</strong>' in html and 'instagram.com/anthonic0123' in html,'Anthon
 ok('/* Beatronome v0.17.10' in css and read('fix-v01710.css').strip() in css,'Settings/grid patch bundled')
 ok('/* SOURCE: fix-v019.css */' in css and read('fix-v019.css').strip() in css,'YouTube volume card CSS bundled')
 ok('/* SOURCE: fix-v020.css */' in css and read('fix-v020.css').strip() in css,'Practice UI/update banner CSS bundled')
+ok('/* SOURCE: fix-v022.css */' in css and read('fix-v022.css').strip() in css,'v0.22 full-screen metronome / sheets / stage CSS bundled')
 ok('data-return-more' in html and 'data-return-metronome' in html,'Menu return buttons present')
 ok('hanjazzbass</span>' in html and '네프베이스 <span class="community-name-en">Neuf Bass</span>' in html,'Community ordering')
 ok(not any((ROOT/f).exists() for f in ['Pretendard.woff2','Pretendard.ttf']),'No bundled font binary')
-for f in ['app.js','backing.js','knowledge.js','quality.js','ux-v016.js','pitch-shifter.js','clock-worker.js','audio-clock-worklet.js','sw.js','QA_V021_TESTS.js','QA_V021_REGRESSION.js','QA_V0176_AUDIO_GUARD.js','QA_V0176_INTERACTION.js','QA_V021_MENU_TESTS.js']:
+for f in ['app.js','backing.js','knowledge.js','quality.js','ux-v016.js','pitch-shifter.js','clock-worker.js','audio-clock-worklet.js','sw.js','QA_V022_TESTS.js','QA_V022_REGRESSION.js','QA_V0176_AUDIO_GUARD.js','QA_V0176_INTERACTION.js','QA_V022_MENU_TESTS.js']:
  p=subprocess.run(['node','--check',str(ROOT/f)],capture_output=True,text=True)
  ok(p.returncode==0,f'Node syntax {f}')
 for bank in range(1,7):

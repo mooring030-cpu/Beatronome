@@ -65,9 +65,10 @@ with sync_playwright() as p:
   page.evaluate('window.BeatronomeAPI.start()')
   page.evaluate("document.getElementById('backingMetroStop').click()")
   assert not page.evaluate('window.__metro.isPlaying()'),('local stop',width)
-  chain_before=page.evaluate("document.getElementById('meterChainToggle').closest('.meter-chain-panel').compareDocumentPosition(document.querySelector('.core-setting-strip')) & Node.DOCUMENT_POSITION_FOLLOWING")
+  # v0.22: Meter Chain and Quick Setup open as sheets; their launch buttons keep Meter Chain first.
+  chain_before=page.evaluate("document.getElementById('openMeterChainSheet').compareDocumentPosition(document.getElementById('openQuickSetupSheet')) & Node.DOCUMENT_POSITION_FOLLOWING")
   assert chain_before!=0,('meterchain DOM order',width)
-  visual_order=page.evaluate("[getComputedStyle(document.querySelector('#tabMetronome>.meter-chain-panel')).order,getComputedStyle(document.querySelector('#tabMetronome>.core-setting-strip')).order].map(Number)")
+  visual_order=page.evaluate("[document.getElementById('openMeterChainSheet').getBoundingClientRect().left,document.getElementById('openQuickSetupSheet').getBoundingClientRect().left]")
   assert visual_order[0]<visual_order[1],('meterchain visual order',width,visual_order)
   assert not errs,('runtime JS errors',width,errs)
   print('PASS',width,'YouTube + local visibility, timecode, combined start/stop, volume, layout, no errors')

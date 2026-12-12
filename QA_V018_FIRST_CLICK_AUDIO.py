@@ -162,8 +162,8 @@ def main():
         results['basic_cold_start_slow_wav'] = {'runs': analyse(runs)[0]}
         b.close(); errors += e1
         # 2) Repeated START/STOP with BPM changes, synth and recorded kits.
-        b, pg, e2 = open_page(pw, port, {'playbackMode': 'metro', 'sound': 'classic', 'bpm': 120})
-        for sound in ['classic', 'basic']:
+        b, pg, e2 = open_page(pw, port, {'playbackMode': 'metro', 'sound': 'wood', 'bpm': 120})
+        for sound in ['wood', 'basic']:
             pg.evaluate("(s)=>{const b=document.querySelector(`[data-sound=\"${s}\"]`);if(b)b.click();}", sound)
             pg.wait_for_timeout(400)
             results[sound] = {'runs': analyse(run_case(pg, sound, [120, 96, 140, 140]))[0]}
@@ -173,22 +173,22 @@ def main():
     print(json.dumps(results, ensure_ascii=False, indent=1))
     if REPORT: return
     bad = []
-    for name in ['basic_cold_start_slow_wav', 'classic', 'basic']:
+    for name in ['basic_cold_start_slow_wav', 'wood', 'basic']:
         for r in results[name]['runs']:
             if 'error' in r: bad.append((name, r)); continue
-            # 'classic' is synthesized; consecutive downbeats already differ slightly
+            # 'wood' is synthesized; consecutive downbeats already differ slightly
             # (noise + sub-sample start), so compare against that natural spread.
             # Real-time capture in headless Chromium (ScriptProcessor) occasionally
             # glitches a chunk (seen on v0.19 too: corr ~0.94, peak ~0.80). The bug
             # this guards against measured corr 0.35 / peak 0.50, so the bar sits
             # well between capture noise and the real defect (v0.20, 2026-12-08).
-            floor = 0.90 if name != 'classic' else min(0.90, r['downbeat_self_corr'] - 0.05)
+            floor = 0.90 if name != 'wood' else min(0.90, r['downbeat_self_corr'] - 0.05)
             if r['first_vs_downbeats_corr'] < floor or not (0.78 <= r['first_peak_ratio'] <= 1.22):
                 bad.append((name, r))
     assert not errors, errors
     assert not bad, ('first click after START differs from later downbeats', bad)
     print('PASS: first click after START matches later downbeats '
-          '(recorded kit cold start with slow WAV load + classic/basic x4 starts)')
+          '(recorded kit cold start with slow WAV load + wood/basic x4 starts)')
 
 if __name__ == '__main__':
     # One retry: live capture can drop a ScriptProcessor chunk at random (peak

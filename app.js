@@ -13,8 +13,15 @@
   const CLOUD_META_KEY = 'beatronome-cloud-v1';
 
   const SOUND_LABELS = {
-    basic: 'Basic · Sample', classic: 'Classic Click', wood: 'Wood Block', digital: 'Digital', clave: 'Clave',
-    cowbell: 'Cowbell', rim: 'Rim', beep: 'Beep'
+    basic: 'Basic · Sample', wood: 'Wood Block', digital: 'Digital', clave: 'Clave'
+  };
+  // v0.22: Classic/Cowbell/Rim/Beep were retired. Old settings, presets and cloud data fall back to the recorded Basic kit.
+  const normalizeSound=s=>Object.prototype.hasOwnProperty.call(SOUND_LABELS,s)?s:'basic';
+  // Pitch per role (strong/normal/weak) so accent, main beat and subdivision are told apart by ear, not only by level.
+  const CLICK_VOICES={
+    wood:{strong:1180,normal:880,weak:700},
+    clave:{strong:2960,normal:2500,weak:2100},
+    digital:{strong:2093,normal:1568,weak:1175}
   };
 
   const SUBDIVISIONS = {
@@ -128,7 +135,7 @@
   ];
 
   const defaults = {
-    bpm:120, beatsPerBar:4, denominator:4, subdivision:1, sound:'classic', volume:.82, outputBoost:1,
+    bpm:120, beatsPerBar:4, denominator:4, subdivision:1, sound:'basic', volume:.82, outputBoost:1,
     pattern:makePattern(4), meterChainEnabled:false, meterChain:[],
     playbackMode:'both',
     groove:{
@@ -137,7 +144,7 @@
     },
     tuner:{instrument:'electric',tuning:'standard',referenceA:440,custom:{},displayMode:'normal',sensitivity:'normal',noiseGate:8},
     practice:{simpleMode:true,trainingExpanded:true,countInBars:0,flash:false,vibrate:false,resumeSession:null},
-    ui:{bpmLocked:false,oneHand:false,stageTapPlay:false,interfaceSize:'normal',audioLatencyMs:0,lastTab:'metronome',theme:'jazz',performanceMode:false,changeApply:'now',quickActions:['training','tuner','presets']},
+    ui:{bpmLocked:false,oneHand:false,stageTapPlay:false,stagePulse:true,interfaceSize:'normal',audioLatencyMs:0,lastTab:'metronome',theme:'jazz',performanceMode:false,changeApply:'now',quickActions:['training','tuner','presets']},
     library:{routines:[],setlists:[],meterChainPresets:[],knowledgeFavorites:[],knowledgeRecent:[],practiceLogs:{}},
     training:{
       randomMuteEnabled:false, randomMute:25, internalEnabled:false, soundBars:4, muteBars:2,
@@ -179,6 +186,7 @@
     merged.groove.dropout=clamp(Number(merged.groove.dropout)||0,0,80);
     merged.groove.kit=DRUM_KITS[merged.groove.kit]?merged.groove.kit:'studio';
     merged.subdivision=SUBDIVISIONS[Number(merged.subdivision)]?Number(merged.subdivision):1;
+    merged.sound=normalizeSound(merged.sound);
     merged.tuner.instrument=TUNER_INSTRUMENTS[merged.tuner.instrument]?merged.tuner.instrument:'electric';
     merged.tuner.referenceA=clamp(Number(merged.tuner.referenceA)||440,430,450);
     merged.practice.simpleMode=merged.practice.simpleMode!==false;merged.practice.trainingExpanded=merged.practice.trainingExpanded!==false;merged.practice.countInBars=[0,1,2,4].includes(Number(merged.practice.countInBars))?Number(merged.practice.countInBars):0;merged.practice.flash=!!merged.practice.flash;merged.practice.vibrate=!!merged.practice.vibrate;merged.tuner.displayMode=['normal','strobe'].includes(merged.tuner.displayMode)?merged.tuner.displayMode:'normal';merged.tuner.sensitivity=['low','normal','high'].includes(merged.tuner.sensitivity)?merged.tuner.sensitivity:'normal';merged.tuner.noiseGate=clamp(Number(merged.tuner.noiseGate)||8,1,30);merged.ui.bpmLocked=!!merged.ui.bpmLocked;merged.ui.oneHand=!!merged.ui.oneHand;merged.ui.stageTapPlay=!!merged.ui.stageTapPlay;merged.ui.interfaceSize=['compact','normal','large'].includes(merged.ui.interfaceSize)?merged.ui.interfaceSize:'normal';merged.ui.audioLatencyMs=clamp(Number(merged.ui.audioLatencyMs)||0,-250,250);merged.ui.lastTab=String(merged.ui.lastTab||'metronome');merged.ui.theme=['jazz','studio'].includes(merged.ui.theme)?merged.ui.theme:'jazz';merged.ui.performanceMode=!!merged.ui.performanceMode;merged.ui.changeApply=['now','nextBeat','nextBar'].includes(merged.ui.changeApply)?merged.ui.changeApply:'now';const qaAllowed=['training','timer','randomMute','tuner','presets','stage','countIn','groove','knowledge','sound','practice'];merged.ui.quickActions=Array.isArray(merged.ui.quickActions)?merged.ui.quickActions.filter(x=>qaAllowed.includes(x)).slice(0,3):['training','tuner','presets'];while(merged.ui.quickActions.length<3)merged.ui.quickActions.push(['training','tuner','presets'][merged.ui.quickActions.length]);
@@ -386,7 +394,7 @@
   function openTrainingTarget(kind){
     if(state.practice.simpleMode){state.practice.simpleMode=false;persist();renderUiExtras();}
     trainingExpanded=true;state.practice.trainingExpanded=true;persist();renderTraining();
-    const panel=document.querySelector('.training-panel');panel?.scrollIntoView({behavior:state.ui.performanceMode?'auto':'smooth',block:'start'});
+    openM22Sheet('quickSetupSheet');const panel=document.querySelector('.training-panel');panel?.scrollIntoView({behavior:state.ui.performanceMode?'auto':'smooth',block:'start'});
     if(kind==='timer'){const sw=document.querySelector('[data-toggle="timerEnabled"]');if(sw&&!state.training.timerEnabled)sw.click();}
     if(kind==='randomMute'){const sw=document.querySelector('[data-toggle="randomMuteEnabled"]');if(sw&&!state.training.randomMuteEnabled)sw.click();}
   }
@@ -441,10 +449,12 @@
   function setRangeStyle(el,min,max,val){const pct=(val-min)/(max-min)*100;el.style.setProperty('--pct',`${pct}%`);}
   function snapshotState(){const copy=JSON.parse(JSON.stringify(state));delete copy.library;delete copy.cloudDeletedPresetIds;return copy;}
 
-  function applySnapshot(snapshot,{capture=false,label='설정 불러오기'}={}){if(capture)captureUndo(label);const library=state.library,cloudDeletedPresetIds=state.cloudDeletedPresetIds,uiPractice={...state.practice},ui={...state.ui};state=deepMerge(defaults,{...snapshot,library});state.library=library;state.cloudDeletedPresetIds=cloudDeletedPresetIds;state.practice.simpleMode=uiPractice.simpleMode;state.practice.trainingExpanded=trainingExpanded;state.training.internalEnabled=state.training.internalEnabled&&!state.practice.simpleMode&&trainingExpanded;state.practice.resumeSession=uiPractice.resumeSession||null;state.ui={...state.ui,interfaceSize:ui.interfaceSize,oneHand:ui.oneHand,stageTapPlay:ui.stageTapPlay,audioLatencyMs:ui.audioLatencyMs,lastTab:ui.lastTab,bpmLocked:ui.bpmLocked};persist();selectedChainIndex=0;selectedGenre=state.groove.genre||'Rock';ensureNormalPattern();if(state.meterChainEnabled)ensureChain();renderAll();}
+  function applySnapshot(snapshot,{capture=false,label='설정 불러오기'}={}){if(capture)captureUndo(label);const library=state.library,cloudDeletedPresetIds=state.cloudDeletedPresetIds,uiPractice={...state.practice},ui={...state.ui};state=deepMerge(defaults,{...snapshot,library});state.sound=normalizeSound(state.sound);state.library=library;state.cloudDeletedPresetIds=cloudDeletedPresetIds;state.practice.simpleMode=uiPractice.simpleMode;state.practice.trainingExpanded=trainingExpanded;state.training.internalEnabled=state.training.internalEnabled&&!state.practice.simpleMode&&trainingExpanded;state.practice.resumeSession=uiPractice.resumeSession||null;state.ui={...state.ui,interfaceSize:ui.interfaceSize,oneHand:ui.oneHand,stageTapPlay:ui.stageTapPlay,audioLatencyMs:ui.audioLatencyMs,lastTab:ui.lastTab,bpmLocked:ui.bpmLocked};persist();selectedChainIndex=0;selectedGenre=state.groove.genre||'Rock';ensureNormalPattern();if(state.meterChainEnabled)ensureChain();renderAll();}
   function saveCurrentPreset(name){const clean=(name||'').trim()||`Preset ${presets.length+1}`;presets.unshift({id:uid(),name:clean,...snapshotState(),savedAt:Date.now(),updatedAt:Date.now()});persistPresets();renderPresets();renderQuickPresets();notify('프리셋을 저장했습니다.');return presets[0];}
   function quickSaveCurrent(){const suggested=`${state.bpm} BPM · ${getSelectedMeter().beats}/${getSelectedMeter().denominator}`;const name=window.prompt('프리셋 이름을 입력하세요.',suggested);if(name!==null)saveCurrentPreset(name);}
-  function pulseBeat(){if(state.practice.flash){document.body.classList.remove('beat-flash');void document.body.offsetWidth;document.body.classList.add('beat-flash');setTimeout(()=>document.body.classList.remove('beat-flash'),130);}if(state.practice.vibrate&&navigator.vibrate){try{navigator.vibrate(currentBeat===0?18:8);}catch{}}}
+  const STAGE_SUB_ORDER=[1,2,3,5,4,6],STAGE_SUB_LABEL={1:'♩ 4분',2:'♫ 8분',3:'³ 셋잇',5:'³ 1·3',4:'♬ 16분',6:'♬ 1·4'};
+  function stagePulse(){const el=$('stageOverlay');if(!stageMode||!el||state.ui.stagePulse===false)return;const m=getPlaybackMeter(),kind=m?.pattern?.[currentBeat]||'normal';if(kind==='mute')return;el.classList.remove('pulse-accent','pulse-normal');void el.offsetWidth;el.classList.add(kind==='accent'?'pulse-accent':'pulse-normal');}
+  function pulseBeat(){stagePulse();if(state.practice.flash){document.body.classList.remove('beat-flash');void document.body.offsetWidth;document.body.classList.add('beat-flash');setTimeout(()=>document.body.classList.remove('beat-flash'),130);}if(state.practice.vibrate&&navigator.vibrate){try{navigator.vibrate(currentBeat===0?18:8);}catch{}}}
 
   function ensureNormalPattern(){state.pattern=normalizePattern(state.pattern,state.beatsPerBar);}
   function ensureChain(){
@@ -591,7 +601,24 @@
 
   function updateSessionStatus(){let txt='READY';if(playing){if(audioCtx&&countInEndTime>audioCtx.currentTime)txt='COUNT-IN';else{const remain=practiceTimerEndsAt?Math.max(0,(practiceTimerEndsAt-Date.now())/1000):Math.max(0,state.training.timerMinutes*60-elapsed);txt=state.training.timerEnabled?`남은 ${fmtTime(remain)}`:`연습 ${fmtTime(elapsed)}`;}}if(activePractice?.type==='routine'&&playing&&routineDeadline&&audioCtx){const r=routineDeadlineWallAt?Math.max(0,(routineDeadlineWallAt-Date.now())/1000):Math.max(0,routineDeadline-audioCtx.currentTime);txt=`루틴 ${activePractice.index+1}/${activePractice.item.steps.length} · ${fmtTime(r)}`;}$('sessionStatus').textContent=txt;if($('miniTimer'))$('miniTimer').textContent=txt;if($('focusStatus'))$('focusStatus').textContent=txt;}
   function updateActiveBeat(){document.querySelectorAll('.beat-dot').forEach((el,i)=>el.classList.toggle('active',playing&&currentBeat===i));renderVisualBeatActive();if(stageMode)updateStageBeat();}
-  function syncMeterControls(){const m=getSelectedMeter();$('beatsPerBar').value=m.beats;$('denominator').value=m.denominator;}
+  function syncMeterControls(){const m=getSelectedMeter();$('beatsPerBar').value=m.beats;$('denominator').value=m.denominator;
+    if($('beatsFace'))$('beatsFace').textContent=m.beats;
+    $$('#denominatorSeg [data-den]').forEach(b=>{const on=Number(b.dataset.den)===m.denominator;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on));});
+    $$('#subdivisionSeg [data-sub]').forEach(b=>{const on=Number(b.dataset.sub)===state.subdivision;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on));});
+    if($('beatsMinus'))$('beatsMinus').disabled=m.beats<=1;if($('beatsPlus'))$('beatsPlus').disabled=m.beats>=16;}
+  // v0.22 metronome sheets (Meter Chain / Quick Setup). Each sheet has its own START/STOP.
+  function renderM22Extras(){
+    $$('[data-m22-play]').forEach(b=>{b.textContent=playing?'Ⅱ STOP':'▶ START';b.classList.toggle('playing',playing);b.setAttribute('aria-pressed',String(playing));});
+    if($('meterChainActionState'))$('meterChainActionState').textContent=state.meterChainEnabled?`ON · ${state.meterChain.length}단계`:'OFF';
+    $('openMeterChainSheet')?.classList.toggle('on',!!state.meterChainEnabled);document.body.classList.toggle('chain-on',!!state.meterChainEnabled);
+    const apply={now:'즉시',nextBeat:'다음 박',nextBar:'다음 마디'}[state.ui.changeApply||'now']||'즉시';
+    if($('quickSetupActionState'))$('quickSetupActionState').textContent=`${(SOUND_LABELS[state.sound]||'Basic').split(' ·')[0]} · ${apply}`;
+  }
+  let openSheetId=null;
+  function openM22Sheet(id){closeM22Sheet();const el=$(id);if(!el)return;openSheetId=id;el.classList.remove('hidden');document.body.classList.add('m22-sheet-open');renderM22Extras();el.querySelector('[data-m22-close]')?.focus({preventScroll:true});}
+  function closeM22Sheet(){if(!openSheetId)return;$(openSheetId)?.classList.add('hidden');openSheetId=null;document.body.classList.remove('m22-sheet-open');}
+  function stepBeats(dir){const sel=$('beatsPerBar'),next=clamp(Number(sel.value)+dir,1,16);if(next===Number(sel.value))return;sel.value=String(next);sel.dispatchEvent(new Event('change',{bubbles:true}));}
+  function pickSelect(id,value){const sel=$(id);if(!sel||String(sel.value)===String(value))return;sel.value=String(value);sel.dispatchEvent(new Event('change',{bubbles:true}));}
 
   function renderCore(){
     if(audioCtx&&audioCtx.state==='interrupted'&&playing)showAudioRecovery('iOS에서 오디오가 중단되었습니다. 앱으로 돌아와 다시 시도해주세요.');
@@ -606,7 +633,7 @@
     if($('mobileDockBpm'))$('mobileDockBpm').textContent=state.bpm;if($('mobileDockPlay')){$('mobileDockPlay').textContent=playing?'Ⅱ':'▶';$('mobileDockPlay').classList.toggle('playing',playing);}
     if($('miniBpm')){$('miniBpm').textContent=state.bpm;$('miniMeter').textContent=`${meter.beats}/${meter.denominator}`;$('miniPlay').classList.toggle('playing',playing);$('miniPlayIcon').textContent=playing?'Ⅱ':'▶';$('miniPlayLabel').textContent=playing?'STOP':'START';$('miniModeText').textContent=!state.groove.genreEnabled?'METRONOME ONLY':state.playbackMode==='metro'?'METRO':state.playbackMode==='drum'?'DRUM':`METRO + ${state.groove.selectedName||'DRUM'}`;$('miniMute').classList.toggle('on',miniMuted);}
     document.body.classList.toggle('is-playing',playing);updateSessionStatus();renderUiExtras();renderCoreSettingSummary();renderQuickActions();
-    renderBeats();renderMeterChain();
+    renderBeats();renderMeterChain();renderM22Extras();
   }
   let beatPopoverIndex=-1;
   function setBeatState(index,value){const target=getSelectedMeter();if(!target?.pattern?.[index])return;captureUndo('박자 강약 변경');target.pattern[index]=value;if(!state.meterChainEnabled)state.pattern=target.pattern;persist();renderBeats();renderMeterChain();closeBeatStatePopover();}
@@ -664,7 +691,7 @@
   function renderVisualBeat(){const meter=getSelectedMeter(),containers=[$('visualBeatLamps'),$('focusLamps')].filter(Boolean),subInfo=SUBDIVISIONS[state.subdivision]||SUBDIVISIONS[1];if($('visualMeterLabel'))$('visualMeterLabel').textContent=`${meter.beats}/${meter.denominator}`;if($('heroSubdivisionLabel'))$('heroSubdivisionLabel').textContent=subInfo.label;if($('focusMeter'))$('focusMeter').textContent=`${meter.beats}/${meter.denominator}`;containers.forEach(c=>{c.innerHTML='';c.style.setProperty('--hero-columns',String(Math.min(meter.beats,8)));for(let i=0;i<meter.beats;i++){const x=document.createElement('i');x.className=`visual-lamp ${i===0?'accent':'normal'}${playing&&currentBeat===i?' on':''}`;x.textContent=String(i+1);x.setAttribute('aria-label',`${i+1}박`);c.appendChild(x);}});}
   function renderVisualBeatActive(){[$('visualBeatLamps'),$('focusLamps')].filter(Boolean).forEach(c=>Array.from(c.children).forEach((x,i)=>x.classList.toggle('on',playing&&currentBeat===i)));}
   function renderQuickPresets(){const wrap=$('quickPresetList');if(!wrap)return;const strip=wrap.closest('.quick-preset-strip');wrap.innerHTML='';strip?.classList.toggle('empty',!presets.length);if(!presets.length){wrap.innerHTML='<span class="quick-preset-empty">저장된 프리셋 없음</span>';return;}presets.slice(0,3).forEach((p,i)=>{const b=document.createElement('button');b.dataset.presetId=p.id;b.textContent=`${i+1}. ${p.name}`;b.onclick=()=>loadPreset(p);wrap.appendChild(b);});}
-  function renderUiExtras(){document.body.classList.toggle('simple-ui',state.practice.simpleMode);document.body.classList.toggle('one-hand-mode',state.ui.oneHand);document.body.dataset.theme=state.ui.theme;document.body.classList.toggle('performance-ui',state.ui.performanceMode);document.body.classList.remove('ui-compact','ui-large');if(state.ui.interfaceSize==='compact')document.body.classList.add('ui-compact');if(state.ui.interfaceSize==='large')document.body.classList.add('ui-large');if($('toggleSimpleMode')){$('toggleSimpleMode').textContent=state.practice.simpleMode?'고급 기능 펼치기':'고급 기능 접기';$('toggleSimpleMode').setAttribute('aria-pressed',String(!state.practice.simpleMode));}if($('countInBars'))$('countInBars').value=state.practice.countInBars;if($('flashToggle')){$('flashToggle').classList.toggle('on',state.practice.flash);$('flashToggle').setAttribute('aria-pressed',String(state.practice.flash));}if($('vibrateToggle')){$('vibrateToggle').classList.toggle('on',state.practice.vibrate);$('vibrateToggle').setAttribute('aria-pressed',String(state.practice.vibrate));}if($('focusBpm'))$('focusBpm').textContent=state.bpm;if($('focusPlay'))$('focusPlay').textContent=playing?'Ⅱ STOP':'▶ START';if($('focusOverlay'))$('focusOverlay').classList.toggle('playing',playing);if($('bpmLock')){$('bpmLock').textContent=state.ui.bpmLocked?'LOCKED':'UNLOCKED';$('bpmLock').classList.toggle('locked',state.ui.bpmLocked);}if($('interfaceSize'))$('interfaceSize').value=state.ui.interfaceSize;if($('themeSelect'))$('themeSelect').value=state.ui.theme;if($('performanceToggle'))$('performanceToggle').classList.toggle('on',state.ui.performanceMode);renderQuickActions();renderCoreSettingSummary();if($('oneHandToggle'))$('oneHandToggle').classList.toggle('on',state.ui.oneHand);if($('stageTapToggle'))$('stageTapToggle').classList.toggle('on',state.ui.stageTapPlay);if($('oneHandDock'))$('oneHandDock').classList.toggle('hidden',!state.ui.oneHand);if($('oneHandPlay'))$('oneHandPlay').textContent=playing?'Ⅱ':'▶';if($('oneHandLock'))$('oneHandLock').classList.toggle('locked',state.ui.bpmLocked);if($('liveChangeApply'))$('liveChangeApply').value=state.ui.changeApply||'now';if($('latencyCalibration')){$('latencyCalibration').value=state.ui.audioLatencyMs;$('latencyCalibrationOut').textContent=`${state.ui.audioLatencyMs>0?'+':''}${state.ui.audioLatencyMs} ms`;}if(stageMode)renderStage();renderVisualBeat();renderQuickPresets();if($('quickSoundSelect')){$('quickSoundSelect').value=state.sound;}if($('vibrateToggle')){const supported=typeof navigator.vibrate==='function';$('vibrateToggle').disabled=!supported;$('vibrateToggle').setAttribute('aria-label',supported?'진동 켜기 또는 끄기':'이 기기에서 진동 미지원');if($('vibrateAvailability'))$('vibrateAvailability').textContent=supported?'':'이 브라우저는 웹 진동을 지원하지 않습니다.';}$$('[data-core-tab]').forEach(b=>b.classList.toggle('selected',document.querySelector(`#tab${b.dataset.coreTab[0].toUpperCase()+b.dataset.coreTab.slice(1)}`)?.classList.contains('active')));}
+  function renderUiExtras(){document.body.classList.toggle('simple-ui',state.practice.simpleMode);document.body.classList.toggle('one-hand-mode',state.ui.oneHand);document.body.dataset.theme=state.ui.theme;document.body.classList.toggle('performance-ui',state.ui.performanceMode);document.body.classList.remove('ui-compact','ui-large');if(state.ui.interfaceSize==='compact')document.body.classList.add('ui-compact');if(state.ui.interfaceSize==='large')document.body.classList.add('ui-large');if($('toggleSimpleMode')){$('toggleSimpleMode').textContent=state.practice.simpleMode?'고급 기능 펼치기':'고급 기능 접기';$('toggleSimpleMode').setAttribute('aria-pressed',String(!state.practice.simpleMode));}if($('countInBars'))$('countInBars').value=state.practice.countInBars;if($('flashToggle')){$('flashToggle').classList.toggle('on',state.practice.flash);$('flashToggle').setAttribute('aria-pressed',String(state.practice.flash));}if($('vibrateToggle')){$('vibrateToggle').classList.toggle('on',state.practice.vibrate);$('vibrateToggle').setAttribute('aria-pressed',String(state.practice.vibrate));}if($('focusBpm'))$('focusBpm').textContent=state.bpm;if($('focusPlay'))$('focusPlay').textContent=playing?'Ⅱ STOP':'▶ START';if($('focusOverlay'))$('focusOverlay').classList.toggle('playing',playing);if($('bpmLock')){$('bpmLock').textContent=state.ui.bpmLocked?'LOCKED':'UNLOCKED';$('bpmLock').classList.toggle('locked',state.ui.bpmLocked);}if($('interfaceSize'))$('interfaceSize').value=state.ui.interfaceSize;if($('themeSelect'))$('themeSelect').value=state.ui.theme;if($('performanceToggle'))$('performanceToggle').classList.toggle('on',state.ui.performanceMode);renderQuickActions();renderCoreSettingSummary();if($('oneHandToggle'))$('oneHandToggle').classList.toggle('on',state.ui.oneHand);if($('stageTapToggle'))$('stageTapToggle').classList.toggle('on',state.ui.stageTapPlay);if($('oneHandDock'))$('oneHandDock').classList.toggle('hidden',!state.ui.oneHand);if($('oneHandPlay'))$('oneHandPlay').textContent=playing?'Ⅱ':'▶';if($('oneHandLock'))$('oneHandLock').classList.toggle('locked',state.ui.bpmLocked);if($('liveChangeApply'))$('liveChangeApply').value=state.ui.changeApply||'now';if($('latencyCalibration')){$('latencyCalibration').value=state.ui.audioLatencyMs;$('latencyCalibrationOut').textContent=`${state.ui.audioLatencyMs>0?'+':''}${state.ui.audioLatencyMs} ms`;}if(stageMode)renderStage();renderVisualBeat();renderQuickPresets();if($('quickSoundSelect')){$('quickSoundSelect').value=state.sound;}if($('vibrateToggle')){const supported=typeof navigator.vibrate==='function';$('vibrateToggle').disabled=!supported;$('vibrateToggle').setAttribute('aria-label',supported?'진동 켜기 또는 끄기':'이 기기에서 진동 미지원');if($('vibrateAvailability'))$('vibrateAvailability').textContent=supported?'':'이 브라우저는 웹 진동을 지원하지 않습니다.';}$$('[data-core-tab]').forEach(b=>b.classList.toggle('selected',document.querySelector(`#tab${b.dataset.coreTab[0].toUpperCase()+b.dataset.coreTab.slice(1)}`)?.classList.contains('active')));renderM22Extras();}
   function renderTraining(){
     const t=state.training;$$('[data-toggle]').forEach(btn=>{const k=btn.dataset.toggle;btn.classList.toggle('on',!!t[k]);btn.setAttribute('aria-pressed',String(!!t[k]));btn.setAttribute('aria-label',`${btn.closest('.training-row')?.querySelector('.training-row-copy strong')?.textContent||k} ${t[k]?'켜짐':'꺼짐'}`);const body=document.querySelector(`[data-body="${k}"]`);if(body)body.classList.toggle('hidden',!t[k]);btn.closest('.training-row')?.classList.toggle('enabled',!!t[k]);});
     $('randomMute').value=t.randomMute;$('randomMuteOut').textContent=`${t.randomMute}%`;setRangeStyle($('randomMute'),0,90,t.randomMute);
@@ -773,6 +800,13 @@
     tunerActiveString=index;renderTuner();setTimeout(()=>{if(!tunerStream){tunerActiveString=-1;renderTuner();}},850);
   }
   // QA hook: render a reference tone offline (no speaker) for automated checks.
+  // QA: render one click voice offline (no audible output). Swaps the scheduler's context for the duration of the call.
+  async function renderClickForQa(sound,role='normal',sampleRate=48000,secs=.25){
+    const ctx=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,Math.round(sampleRate*secs),sampleRate);
+    const saved=[audioCtx,master,noiseCache];audioCtx=ctx;master=ctx.destination;noiseCache=null;
+    try{synthClick(.01,sound,role==='strong',state.volume*(role==='weak'?.38:role==='strong'?1.18:.86),role,SUBDIVISIONS[state.subdivision]?.bank||1);}finally{[audioCtx,master,noiseCache]=saved;}
+    return Array.from((await ctx.startRendering()).getChannelData(0));
+  }
   async function renderReferenceToneForQa(midi,sampleRate=48000,secs=1.2){
     const ctx=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,Math.round(sampleRate*secs),sampleRate);
     scheduleReferencePluck(ctx,ctx.destination,0,midiFreq(midi,state.tuner.referenceA),referenceToneIsLow(midi));
@@ -985,7 +1019,7 @@
   function noiseBuffer(){if(noiseCache)return noiseCache;const len=Math.max(1,Math.floor(audioCtx.sampleRate*.5)),buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate),data=buf.getChannelData(0);for(let i=0;i<len;i++)data[i]=Math.random()*2-1;noiseCache=buf;return noiseCache;}
   function synthClick(when,sound,accent=false,volume=.8,role=null,bank=1){
     if(!audioCtx||!master)return [];
-    const sources=[];
+    const sources=[];sound=normalizeSound(sound);
     if(sound==='basic'){
       const r=role||(accent?'strong':'normal');
       // Keep every downbeat/main beat timbre identical across quarter/8th/triplet/16th modes.
@@ -994,10 +1028,21 @@
       const buf=basicBuffers[`${sampleBank}:${r}`]||basicBuffers[`1:${r}`];
       if(buf){const src=audioCtx.createBufferSource(),g=audioCtx.createGain();src.buffer=buf;g.gain.value=Math.max(.001,volume);src.connect(g).connect(master);src.start(when);sources.push(src);releaseWhenDone(sources,[g]);return sources;}
     }
-    const out=audioCtx.createGain(),nodes=[out];out.gain.setValueAtTime(.0001,when);out.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.002);out.gain.exponentialRampToValueAtTime(.0001,when+(sound==='cowbell'?.13:.07));out.connect(master);
+    const r=role||(accent?'strong':'normal'),voice=CLICK_VOICES[sound],f=voice?(voice[r]||voice.normal):0;
+    const dur=sound==='wood'?.095:sound==='clave'?.075:sound==='digital'?.05:.07;
+    const out=audioCtx.createGain(),nodes=[out];out.gain.setValueAtTime(.0001,when);out.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.0015);out.gain.setValueAtTime(Math.max(.0002,volume),when+dur*.45);out.gain.exponentialRampToValueAtTime(.0001,when+dur);out.connect(master);
     const osc=(type,f0,f1,end,gain=1)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();nodes.push(g);o.type=type;o.frequency.setValueAtTime(f0,when);if(f1)o.frequency.exponentialRampToValueAtTime(f1,when+end);g.gain.setValueAtTime(gain,when);g.gain.exponentialRampToValueAtTime(.0001,when+end);o.connect(g).connect(out);o.start(when);o.stop(when+end+.02);sources.push(o);};
-    const noise=(end,gain=.25,hp=1200)=>{const src=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),g=audioCtx.createGain();nodes.push(f,g);src.buffer=noiseBuffer(end);f.type='highpass';f.frequency.value=hp;g.gain.setValueAtTime(gain,when);g.gain.exponentialRampToValueAtTime(.0001,when+end);src.connect(f).connect(g).connect(out);src.start(when);sources.push(src);};
-    const hi=accent?1.22:1;switch(sound){case'wood':osc('sine',880*hi,360*hi,.06,.95);osc('sine',1320*hi,550*hi,.045,.35);break;case'digital':osc('square',1700*hi,1000*hi,.035,.45);noise(.025,.14,2800);break;case'clave':osc('sine',2200*hi,1700*hi,.04,.8);osc('sine',3300*hi,2500*hi,.025,.25);break;case'cowbell':osc('square',560*hi,null,.12,.35);osc('square',845*hi,null,.10,.25);break;case'rim':noise(.035,.45,1800);osc('triangle',1250*hi,800*hi,.035,.4);break;case'beep':osc('sine',accent?1320:880,null,.055,.85);break;default:osc('triangle',1900*hi,800*hi,.045,.75);noise(.025,.18,2200);}
+    const noise=(end,gain=.25,hp=1200)=>{const src=audioCtx.createBufferSource(),flt=audioCtx.createBiquadFilter(),g=audioCtx.createGain();nodes.push(flt,g);src.buffer=noiseBuffer(end);flt.type='highpass';flt.frequency.value=hp;g.gain.setValueAtTime(gain,when);g.gain.exponentialRampToValueAtTime(.0001,when+end);src.connect(flt).connect(g).connect(out);src.start(when);sources.push(src);};
+    switch(sound){
+      // Wood block: hollow body tone with a slight pitch settle, one inharmonic overtone and a short stick transient.
+      case'wood':osc('sine',f,f*.965,.085,.95);osc('sine',f*2.76,f*2.7,.028,.3);noise(.007,.32,2600);break;
+      // Clave: bright, pure and very short — cuts through a band.
+      case'clave':osc('sine',f,f*.985,.065,1);osc('sine',f*2.1,null,.018,.12);noise(.004,.25,5200);break;
+      // Digital: steady pitched beep with a hard edge, like a hardware metronome.
+      case'digital':osc('square',f,null,.04,.2);osc('sine',f,null,.045,.55);break;
+      // Fallback only while the Basic WAV kit is still loading.
+      default:osc('triangle',1900*(accent?1.22:1),800*(accent?1.22:1),.045,.75);noise(.025,.18,2200);
+    }
     releaseWhenDone(sources,nodes);
     return sources;
   }
@@ -1095,7 +1140,7 @@
     // thread to prepare future audio nodes; actual clicks remain Web Audio.
     if(!clockWorkletNode&&!clockWorkletLoading&&audioCtx.audioWorklet&&window.AudioWorkletNode){
       const workletContext=audioCtx;
-      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.21')
+      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.22')
         .then(()=>{
           if(audioCtx!==workletContext||clockWorkletNode)return;
           clockWorkletNode=new AudioWorkletNode(audioCtx,'beatronome-audio-clock');
@@ -1109,7 +1154,7 @@
         .finally(()=>{if(audioCtx===workletContext)clockWorkletLoading=null;});
     }
     if(!clockWorker&&typeof Worker!=='undefined'){
-      try{clockWorker=new Worker('./clock-worker.js?v=0.21');
+      try{clockWorker=new Worker('./clock-worker.js?v=0.22');
         clockWorker.onmessage=()=>{if(playing){if(clockDriver!=='audio-worklet')clockDriver='worker';scheduleTick();}};
         clockWorker.onerror=e=>{console.warn('Scheduler worker unavailable',e.message);clockWorker?.terminate();clockWorker=null;};
       }catch(e){console.warn('Scheduler worker unavailable',e);}
@@ -1359,7 +1404,7 @@
 
   function savePreset(){const name=$('presetName').value.trim()||`Preset ${presets.length+1}`;saveCurrentPreset(name);$('presetName').value='';}
   function loadPreset(p){if(playing)stop();applySnapshot(p,{capture:true,label:'프리셋 불러오기'});switchTab('metronome');notify(`${p.name} 불러오기 완료`);}
-  function switchTab(name){if(name!=='tuner'&&tunerStream)stopTunerMic();state.ui.lastTab=name;try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(state));}catch(e){console.warn('Tab not saved',e);}$$('.tab-page').forEach(x=>x.classList.remove('active'));const page=$(`tab${name[0].toUpperCase()+name.slice(1)}`);if(page)page.classList.add('active');const direct=name==='practiceTools'?'practice':(['metronome','groove','tuner','practice','more'].includes(name)?name:'more');$$('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===direct));if(name==='sound')renderSound();if(name==='groove')renderGroove();if(name==='tuner')renderTuner();if(name==='presets')renderPresets();if(name==='practice'||name==='practiceTools')renderPractice();else if(activePractice)renderActivePractice();renderUiExtras();window.scrollTo(0,0);}
+  function switchTab(name){if(name!=='tuner'&&tunerStream)stopTunerMic();closeM22Sheet();document.body.dataset.tab=name;state.ui.lastTab=name;try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(state));}catch(e){console.warn('Tab not saved',e);}$$('.tab-page').forEach(x=>x.classList.remove('active'));const page=$(`tab${name[0].toUpperCase()+name.slice(1)}`);if(page)page.classList.add('active');const direct=name==='practiceTools'?'practice':(['metronome','groove','tuner','practice','more'].includes(name)?name:'more');$$('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===direct));if(name==='sound')renderSound();if(name==='groove')renderGroove();if(name==='tuner')renderTuner();if(name==='presets')renderPresets();if(name==='practice'||name==='practiceTools')renderPractice();else if(activePractice)renderActivePractice();renderUiExtras();window.scrollTo(0,0);}
   function updateMobileScrollDock(){const dock=$('mobileScrollDock');if(dock)dock.classList.add('hidden');document.body.classList.remove('mobile-dock-visible');}
 
   function moveDraft(arr,index,dir){const n=index+dir;if(n<0||n>=arr.length)return;[arr[index],arr[n]]=[arr[n],arr[index]];renderPractice();}
@@ -1434,7 +1479,7 @@
   function toggleBpmLock(){state.ui.bpmLocked=!state.ui.bpmLocked;persist();renderUiExtras();notify(state.ui.bpmLocked?'BPM을 잠갔습니다.':'BPM 잠금을 해제했습니다.');}
   function bindHoldAction(button,action,ms=550){let timer=null,done=false;const clear=()=>{clearTimeout(timer);timer=null;button.classList.remove('holding');};button.addEventListener('pointerdown',e=>{e.preventDefault();done=false;button.classList.add('holding');timer=setTimeout(()=>{done=true;clear();action();},ms);});['pointerup','pointercancel','pointerleave'].forEach(ev=>button.addEventListener(ev,()=>{if(!done)clear();}));}
   function setStageMode(on){stageMode=!!on;$('stageOverlay')?.classList.toggle('hidden',!stageMode);renderStage();if(stageMode){requestWakeLock();try{$('stageOverlay')?.requestFullscreen?.();}catch{}}else{try{if(document.fullscreenElement=== $('stageOverlay'))document.exitFullscreen?.();}catch{}}}
-  function renderStage(){if(!$('stageOverlay'))return;const m=getSelectedMeter();$('stageBpm').textContent=state.bpm;$('stageMeter').textContent=`${m.beats}/${m.denominator}`;$('stagePlay').textContent=playing?'Ⅱ STOP':'▶ START';$('stageLock').textContent=state.ui.bpmLocked?'BPM LOCKED':'BPM LOCK';$('stageLock').classList.toggle('locked',state.ui.bpmLocked);let title='PERFORMANCE MODE',note='BPM Lock으로 공연 중 실수 조작을 막을 수 있습니다.';if(activePractice?.type==='setlist'){const song=activePractice.item.songs[activePractice.index];title=`${activePractice.index+1}/${activePractice.item.songs.length} · ${song?.name||''}`;note=song?.note||'메모 없음';}else if(activePractice?.type==='routine'){title=`${activePractice.item.name} · ${activePractice.index+1}/${activePractice.item.steps.length}`;note='연습 루틴 자동 진행 중';}$('stageSongTitle').textContent=title;$('stageSongNote').textContent=note;$('stagePrev').disabled=!activePractice||activePractice.index<=0;$('stageNext').disabled=!activePractice||activePractice.index>=(activePractice.type==='routine'?activePractice.item.steps.length:activePractice.item.songs.length)-1;const lamps=$('stageLamps');lamps.innerHTML='';m.pattern=normalizePattern(m.pattern,m.beats);for(let i=0;i<m.beats;i++){const d=document.createElement('i');const s=m.pattern[i];d.className=`stage-beat ${s}${playing&&i===currentBeat?' active':''}`;d.innerHTML=`<span>${i+1}</span><b>${s==='accent'?'A':s==='mute'?'×':'•'}</b>`;lamps.appendChild(d);}}
+  function renderStage(){if(!$('stageOverlay'))return;const m=getSelectedMeter();$('stageBpm').textContent=state.bpm;$('stageMeter').textContent=`${m.beats}/${m.denominator}`;$('stagePlay').textContent=playing?'Ⅱ STOP':'▶ START';$('stageLock').textContent=state.ui.bpmLocked?'BPM LOCKED':'BPM LOCK';$('stageLock').classList.toggle('locked',state.ui.bpmLocked);let title='PERFORMANCE MODE',note='BPM Lock으로 공연 중 실수 조작을 막을 수 있습니다.';if(activePractice?.type==='setlist'){const song=activePractice.item.songs[activePractice.index];title=`${activePractice.index+1}/${activePractice.item.songs.length} · ${song?.name||''}`;note=song?.note||'메모 없음';}else if(activePractice?.type==='routine'){title=`${activePractice.item.name} · ${activePractice.index+1}/${activePractice.item.steps.length}`;note='연습 루틴 자동 진행 중';}$('stageSongTitle').textContent=title;if($('stageDen'))$('stageDen').textContent=`/${m.denominator}`;if($('stageSub'))$('stageSub').textContent=STAGE_SUB_LABEL[state.subdivision]||'♩ 4분';if($('stagePulseToggle')){const on=state.ui.stagePulse!==false;$('stagePulseToggle').textContent=on?'PULSE ON':'PULSE OFF';$('stagePulseToggle').classList.toggle('on',on);$('stagePulseToggle').setAttribute('aria-pressed',String(on));}$('stageOverlay').classList.toggle('locked',!!state.ui.bpmLocked);$('stageSongNote').textContent=note;$('stagePrev').disabled=!activePractice||activePractice.index<=0;$('stageNext').disabled=!activePractice||activePractice.index>=(activePractice.type==='routine'?activePractice.item.steps.length:activePractice.item.songs.length)-1;const lamps=$('stageLamps');lamps.innerHTML='';m.pattern=normalizePattern(m.pattern,m.beats);for(let i=0;i<m.beats;i++){const d=document.createElement('i');const s=m.pattern[i];d.className=`stage-beat ${s}${playing&&i===currentBeat?' active':''}`;d.innerHTML=`<span>${i+1}</span><b>${s==='accent'?'A':s==='mute'?'×':'•'}</b>`;lamps.appendChild(d);}}
 
   function updateStageBeat(){if(!stageMode||!$('stageLamps'))return;const m=getSelectedMeter(),lamps=$('stageLamps');if(lamps.children.length!==m.beats){renderStage();return;}Array.from(lamps.children).forEach((el,i)=>el.classList.toggle('active',playing&&i===currentBeat));if($('stageBpm'))$('stageBpm').textContent=state.bpm;if($('stagePlay'))$('stagePlay').textContent=playing?'Ⅱ STOP':'▶ START';}
 
@@ -1474,7 +1519,7 @@
   function knowledgePractice(item){captureUndo('Knowledge 연습 시작');state.groove.genreEnabled=false;state.playbackMode='metro';state.bpm=item?.bpm||100;state.subdivision=item?.type==='scale'?2:1;state.practice.countInBars=1;persist();renderAll();switchTab('metronome');notify(`${item?.label||'이론'} · ${state.bpm} BPM 연습`);}
   window.BeatronomeBridge={recordKnowledge:knowledgeRecord,toggleKnowledgeFavorite:knowledgeToggleFavorite,startKnowledgePractice:knowledgePractice,isKnowledgeFavorite:id=>(state.library.knowledgeFavorites||[]).some(x=>x.id===id),refreshKnowledgeMemory:renderKnowledgeMemory};
 
-  const APP_VERSION='0.21';
+  const APP_VERSION='0.22';
   let swRegistration=null;
   let offlinePreparing=false;
   let updateWorker=null;
@@ -1607,6 +1652,14 @@
   $('beatsPerBar').onchange=e=>{const next=Number(e.target.value);captureUndo('박자 변경');setSelectedMeterField('beats',next);renderCore();};
   $('denominator').onchange=e=>{const next=Number(e.target.value);captureUndo('박자 변경');setSelectedMeterField('denominator',next);renderCore();};
   $('subdivision').onchange=e=>{const next=Number(e.target.value);changeSubdivisionLive(next);};
+  $('beatsMinus').onclick=()=>stepBeats(-1);$('beatsPlus').onclick=()=>stepBeats(1);
+  $$('#denominatorSeg [data-den]').forEach(b=>b.onclick=()=>pickSelect('denominator',b.dataset.den));
+  $$('#subdivisionSeg [data-sub]').forEach(b=>b.onclick=()=>pickSelect('subdivision',b.dataset.sub));
+  $('openMeterChainSheet').onclick=()=>openM22Sheet('meterChainSheet');$('openQuickSetupSheet').onclick=()=>openM22Sheet('quickSetupSheet');
+  $$('.m22-sheet-backdrop').forEach(el=>el.addEventListener('click',e=>{if(e.target===el)closeM22Sheet();}));
+  $$('[data-m22-close]').forEach(b=>b.onclick=closeM22Sheet);
+  $$('[data-m22-play]').forEach(b=>b.onclick=()=>playing?stop():start());
+  try{const nav=document.querySelector('.bottom-nav');const setNavH=()=>document.documentElement.style.setProperty('--m22-nav-h',`${Math.ceil(nav?.getBoundingClientRect().height||76)}px`);setNavH();if(window.ResizeObserver&&nav)new ResizeObserver(setNavH).observe(nav);window.addEventListener('resize',setNavH);}catch{}
   $('meterChainToggle').onclick=()=>{if(playing)stop();captureUndo('Meter Chain 전환');state.meterChainEnabled=!state.meterChainEnabled;if(state.meterChainEnabled){ensureChain();selectedChainIndex=0;notify('Meter Chain을 켰습니다.');}persist();renderCore();};
   $$('#commonMeterRow [data-meter]').forEach(btn=>btn.onclick=()=>{const[b,d]=btn.dataset.meter.split('/').map(Number);addMeter(b,d);});
   $('chainMoveLeft').onclick=()=>moveSelectedMeter(-1);$('chainMoveRight').onclick=()=>moveSelectedMeter(1);$('chainDuplicate').onclick=duplicateSelectedMeter;$('chainDelete').onclick=deleteSelectedMeter;$('chainRepeatMinus').onclick=()=>changeSelectedRepeat(-1);$('chainRepeatPlus').onclick=()=>changeSelectedRepeat(1);
@@ -1720,7 +1773,12 @@
   $('themeSelect').onchange=e=>{state.ui.theme=e.target.value;persist();renderUiExtras();};
   $('performanceToggle').onclick=()=>{state.ui.performanceMode=!state.ui.performanceMode;persist();renderUiExtras();notify(state.ui.performanceMode?'성능 모드 ON':'성능 모드 OFF');};
   ['quickAction1','quickAction2','quickAction3'].forEach((id,idx)=>{const el=$(id);if(el)el.onchange=e=>{state.ui.quickActions[idx]=e.target.value;persist();renderQuickActions();};});
-  $('bpmLock').onclick=toggleBpmLock;if($('openStageMode'))$('openStageMode').onclick=()=>setStageMode(true);if($('moreStageMode'))$('moreStageMode').onclick=()=>setStageMode(true);$('closeStageMode').onclick=()=>setStageMode(false);$('stagePlay').onclick=()=>playing?stop():start();$('stageLock').onclick=toggleBpmLock;$('stageOverlay').onclick=e=>{if(!state.ui.stageTapPlay||e.target.closest('button'))return;playing?stop():start();};bindHoldAction($('stagePrev'),()=>stepActivePractice(-1));bindHoldAction($('stageNext'),()=>stepActivePractice(1));$('oneHandPlay').onclick=()=>playing?stop():start();$('oneHandTap').onclick=handleTapTempo;$('oneHandMinus').onclick=()=>userSetBpm(state.bpm-1,{capture:true});$('oneHandPlus').onclick=()=>userSetBpm(state.bpm+1,{capture:true});$('oneHandLock').onclick=toggleBpmLock;$('undoAction').onclick=restoreUndo;$('openGlobalSearch').onclick=openGlobalSearch;$('closeGlobalSearch').onclick=closeGlobalSearch;$('globalSearchOverlay').onclick=e=>{if(e.target===$('globalSearchOverlay'))closeGlobalSearch();};$('globalSearchInput').oninput=e=>renderGlobalSearch(e.target.value);$('interfaceSize').onchange=e=>{state.ui.interfaceSize=e.target.value;persist();renderUiExtras();};$('oneHandToggle').onclick=()=>{state.ui.oneHand=!state.ui.oneHand;persist();renderUiExtras();};$('stageTapToggle').onclick=()=>{state.ui.stageTapPlay=!state.ui.stageTapPlay;persist();renderUiExtras();};$('latencyCalibration').oninput=e=>{state.ui.audioLatencyMs=Number(e.target.value);persist();renderUiExtras();};$('replayOnboarding').onclick=()=>{$('settingsModal').classList.add('hidden');openOnboarding();};$('skipOnboarding').onclick=deferOnboarding;$('neverOnboarding').onclick=()=>{completeOnboarding();notify('처음 사용 안내를 다시 표시하지 않습니다.');};$('nextOnboarding').onclick=()=>{if(onboardingIndex>=ONBOARDING.length-1)completeOnboarding();else{onboardingIndex++;renderOnboarding();}};
+  $('bpmLock').onclick=toggleBpmLock;if($('openStageMode'))$('openStageMode').onclick=()=>setStageMode(true);if($('moreStageMode'))$('moreStageMode').onclick=()=>setStageMode(true);$('closeStageMode').onclick=()=>setStageMode(false);$('stagePlay').onclick=()=>playing?stop():start();bindMainBpmStep($('stageMinus'),-1);bindMainBpmStep($('stagePlus'),1);$('stageTap').onclick=handleTapTempo;
+  const stageGuard=()=>{if(state.ui.bpmLocked){notify('BPM Lock 중에는 박자를 바꿀 수 없습니다.');return false;}return true;};
+  $('stageBeatsMinus').onclick=()=>{if(stageGuard())stepBeats(-1);};$('stageBeatsPlus').onclick=()=>{if(stageGuard())stepBeats(1);};
+  $('stageDen').onclick=()=>{if(!stageGuard())return;const d=[2,4,8,16],cur=getSelectedMeter().denominator;pickSelect('denominator',d[(d.indexOf(cur)+1)%d.length]);};
+  $('stageSub').onclick=()=>{if(!stageGuard())return;const i=STAGE_SUB_ORDER.indexOf(state.subdivision);pickSelect('subdivision',STAGE_SUB_ORDER[(i+1)%STAGE_SUB_ORDER.length]);};
+  $('stagePulseToggle').onclick=()=>{state.ui.stagePulse=state.ui.stagePulse===false;persist();renderStage();};$('stageLock').onclick=toggleBpmLock;$('stageOverlay').onclick=e=>{if(!state.ui.stageTapPlay||e.target.closest('button'))return;playing?stop():start();};bindHoldAction($('stagePrev'),()=>stepActivePractice(-1));bindHoldAction($('stageNext'),()=>stepActivePractice(1));$('oneHandPlay').onclick=()=>playing?stop():start();$('oneHandTap').onclick=handleTapTempo;$('oneHandMinus').onclick=()=>userSetBpm(state.bpm-1,{capture:true});$('oneHandPlus').onclick=()=>userSetBpm(state.bpm+1,{capture:true});$('oneHandLock').onclick=toggleBpmLock;$('undoAction').onclick=restoreUndo;$('openGlobalSearch').onclick=openGlobalSearch;$('closeGlobalSearch').onclick=closeGlobalSearch;$('globalSearchOverlay').onclick=e=>{if(e.target===$('globalSearchOverlay'))closeGlobalSearch();};$('globalSearchInput').oninput=e=>renderGlobalSearch(e.target.value);$('interfaceSize').onchange=e=>{state.ui.interfaceSize=e.target.value;persist();renderUiExtras();};$('oneHandToggle').onclick=()=>{state.ui.oneHand=!state.ui.oneHand;persist();renderUiExtras();};$('stageTapToggle').onclick=()=>{state.ui.stageTapPlay=!state.ui.stageTapPlay;persist();renderUiExtras();};$('latencyCalibration').oninput=e=>{state.ui.audioLatencyMs=Number(e.target.value);persist();renderUiExtras();};$('replayOnboarding').onclick=()=>{$('settingsModal').classList.add('hidden');openOnboarding();};$('skipOnboarding').onclick=deferOnboarding;$('neverOnboarding').onclick=()=>{completeOnboarding();notify('처음 사용 안내를 다시 표시하지 않습니다.');};$('nextOnboarding').onclick=()=>{if(onboardingIndex>=ONBOARDING.length-1)completeOnboarding();else{onboardingIndex++;renderOnboarding();}};
 
   // v0.9 UX controls
   Object.entries(SOUND_LABELS).forEach(([k,v])=>{const o=document.createElement('option');o.value=k;o.textContent=v;$('quickSoundSelect')?.appendChild(o);});
@@ -1776,7 +1834,7 @@
   }
   window.BeatronomeAPI={
     getAudioNodeStats:()=>({liveVoiceNodes}),
-    qaRenderReferenceTone:(midi,sr,secs)=>renderReferenceToneForQa(midi,sr,secs),qaDetectPitch:(arr,sr)=>detectPitch(Float32Array.from(arr),sr),qaTuningTable:()=>JSON.parse(JSON.stringify(TUNINGS)),
+    qaRenderReferenceTone:(midi,sr,secs)=>renderReferenceToneForQa(midi,sr,secs),qaRenderClick:(sound,role,sr,secs)=>renderClickForQa(sound,role,sr,secs),getSoundList:()=>Object.keys(SOUND_LABELS),getSound:()=>state.sound,qaDetectPitch:(arr,sr)=>detectPitch(Float32Array.from(arr),sr),qaTuningTable:()=>JSON.parse(JSON.stringify(TUNINGS)),
     getClickVolume:()=>clickVolumePercent(),setClickVolume:(v)=>setClickVolumePercent(v),
     isPlaying:()=>playing,
     start:()=>start(),
@@ -1806,7 +1864,7 @@
   };
 
   // Desktop scrolling uses the browser's native wheel/trackpad behavior.
-  document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openGlobalSearch();return;}if(e.key==='Escape'){closeGlobalSearch();if(stageMode)setStageMode(false);return;}if(e.target?.matches('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();if(e.code==='Space'){e.preventDefault();playing?stop():start();}else if(e.key==='ArrowUp'){e.preventDefault();userSetBpm(state.bpm+(e.shiftKey?5:1),{capture:true});}else if(e.key==='ArrowDown'){e.preventDefault();userSetBpm(state.bpm-(e.shiftKey?5:1),{capture:true});}else if(k==='t'){e.preventDefault();handleTapTempo();}else if(k==='m'){e.preventDefault();toggleMiniMute();}else if(k==='f'){e.preventDefault();setFocusMode(!focusMode);}else if(k==='l'){e.preventDefault();toggleBpmLock();}else if(k==='s'){e.preventDefault();setStageMode(!stageMode);}else if(/^[1-9]$/.test(e.key)){const p=presets[Number(e.key)-1];if(p)loadPreset(p);}});
+  document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openGlobalSearch();return;}if(e.key==='Escape'){closeGlobalSearch();closeM22Sheet();if(stageMode)setStageMode(false);return;}if(e.target?.matches('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();if(e.code==='Space'){e.preventDefault();playing?stop():start();}else if(e.key==='ArrowUp'){e.preventDefault();userSetBpm(state.bpm+(e.shiftKey?5:1),{capture:true});}else if(e.key==='ArrowDown'){e.preventDefault();userSetBpm(state.bpm-(e.shiftKey?5:1),{capture:true});}else if(k==='t'){e.preventDefault();handleTapTempo();}else if(k==='m'){e.preventDefault();toggleMiniMute();}else if(k==='f'){e.preventDefault();setFocusMode(!focusMode);}else if(k==='l'){e.preventDefault();toggleBpmLock();}else if(k==='s'){e.preventDefault();setStageMode(!stageMode);}else if(/^[1-9]$/.test(e.key)){const p=presets[Number(e.key)-1];if(p)loadPreset(p);}});
   $$('.bottom-nav button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));$('savePreset').onclick=savePreset;if($('openSettings'))$('openSettings').onclick=()=>{$('settingsModal').classList.remove('hidden');refreshOfflineStatus();renderCloudUi();};$('closeSettings').onclick=()=>$('settingsModal').classList.add('hidden');$('settingsModal').onclick=e=>{if(e.target===$('settingsModal'))$('settingsModal').classList.add('hidden');};$('resetSettings').onclick=resetSettings;$('prepareOffline').onclick=()=>{if(offlinePreparing)return;if($('prepareOffline').textContent==='다시 확인')refreshOfflineStatus();else prepareOffline(true);};
   $('cloudLogin').onclick=cloudSignIn;$('cloudSignup').onclick=cloudSignUp;$('cloudSyncNow').onclick=()=>syncCloud(false);$('cloudLogout').onclick=cloudLogout;$('cloudAutoSync').onchange=e=>{cloudMeta.autoSync=!!e.target.checked;persistCloudMeta();renderCloudUi();if(cloudMeta.autoSync)scheduleCloudSync(200);};
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){settleDeadlines();configureIOSAudioSession('playback');if(playing){resumePlayingOnReturn();startVisualLoop();}requestWakeLock();refreshOfflineStatus();checkForAppUpdate();setTimeout(tryApplyUpdate,300);if(cloudSessionValid()&&navigator.onLine)scheduleCloudSync(300);}else{flushPendingBpmSave();if(playing){scheduleTick();cancelAnimationFrame(rafId);}wakeLock=null;}});window.addEventListener('pagehide',flushPendingBpmSave);window.addEventListener('pageshow',()=>{settleDeadlines();configureIOSAudioSession('playback');resumePlayingOnReturn();requestWakeLock();refreshOfflineStatus();checkForAppUpdate();renderCloudUi();if(cloudSessionValid()&&navigator.onLine)scheduleCloudSync(300);});window.addEventListener('online',()=>{refreshOfflineStatus().then(st=>{if(st&&!st.ready)prepareOffline(false);});checkForAppUpdate();if(cloudSessionValid())syncCloud(false);});window.addEventListener('offline',()=>{refreshOfflineStatus();setUpdateUi(updateReady?'ready':'offline');});window.addEventListener('beforeunload',()=>{releaseWakeLock();flushPendingBpmSave();stopPracticeLog();if(scheduler)clearTimeout(scheduler);clockWorker?.terminate();clockWorkletNode?.disconnect();if(tunerStream)stopTunerMic();if(audioCtx)audioCtx.close();});
