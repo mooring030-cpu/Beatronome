@@ -106,10 +106,10 @@
     {genre:'Rock',name:'Basic Rock',bpm:110,kit:'studio',swing:0,p:{kick:[0,8],snare:[4,12],chh:[0,2,4,6,8,10,12,14]}},
     {genre:'Rock',name:'Hard Rock',bpm:128,kit:'studio',swing:0,p:{kick:[0,3,6,8,11,14],snare:[4,12],chh:[0,2,4,6,8,10,12,14],ohh:[14]}},
     {genre:'Rock',name:'Half Time',bpm:92,kit:'vintage',swing:0,p:{kick:[0,6,8,14],snare:[8],chh:[0,2,4,6,8,10,12,14]}},
-    {genre:'Rock',name:'Shuffle Rock',bpm:118,kit:'vintage',swing:62,p:{kick:[0,6,8,14],snare:[4,12],chh:[0,3,4,7,8,11,12,15]}},
+    {genre:'Rock',name:'Shuffle Rock',bpm:118,kit:'vintage',swing:62,p:{kick:[0,6,8,14],snare:[4,12],chh:[0,2,4,6,8,10,12,14]}},
 
-    {genre:'Jazz',name:'Swing',bpm:150,kit:'jazz',swing:66,p:{ride:[0,3,4,7,8,11,12,15],chh:[4,12],kick:[0,10],snare:[6,14]}},
-    {genre:'Jazz',name:'Bebop',bpm:190,kit:'jazz',swing:60,p:{ride:[0,3,4,7,8,11,12,15],chh:[4,12],kick:[0,9],snare:[2,6,11,14]}},
+    {genre:'Jazz',name:'Swing',bpm:150,kit:'jazz',swing:66,p:{ride:[0,4,6,8,12,14],chh:[4,12],kick:[0,10],snare:[6,14]}},
+    {genre:'Jazz',name:'Bebop',bpm:190,kit:'jazz',swing:60,p:{ride:[0,4,6,8,12,14],chh:[4,12],kick:[0,10],snare:[2,6,10,14]}},
     {genre:'Jazz',name:'Brush',bpm:105,kit:'brush',swing:58,p:{chh:[0,2,4,6,8,10,12,14],snare:[4,12],ride:[0,6,8,14]}},
     {genre:'Jazz',name:'Bossa Jazz',bpm:132,kit:'jazz',swing:0,p:{kick:[0,6,8,14],rim:[4,12],chh:[0,2,4,6,8,10,12,14],ride:[0,8]}},
 
@@ -117,8 +117,8 @@
     {genre:'Funk',name:'16th Funk',bpm:108,kit:'funk',swing:10,p:{kick:[0,3,7,8,10,14],snare:[4,12],chh:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],ohh:[7,15]}},
     {genre:'Funk',name:'Syncopated',bpm:96,kit:'funk',swing:16,p:{kick:[0,3,6,10,13],snare:[4,11,12],chh:[0,2,4,5,7,8,10,12,14,15],rim:[9]}},
 
-    {genre:'Blues',name:'Shuffle',bpm:88,kit:'vintage',swing:66,p:{kick:[0,8],snare:[4,12],chh:[0,3,4,7,8,11,12,15]}},
-    {genre:'Blues',name:'Slow Blues',bpm:68,kit:'vintage',swing:64,p:{kick:[0,7,8],snare:[4,12],ride:[0,3,4,7,8,11,12,15]}},
+    {genre:'Blues',name:'Shuffle',bpm:88,kit:'vintage',swing:66,p:{kick:[0,8],snare:[4,12],chh:[0,2,4,6,8,10,12,14]}},
+    {genre:'Blues',name:'Slow Blues',bpm:68,kit:'vintage',swing:64,p:{kick:[0,6,8],snare:[4,12],ride:[0,2,4,6,8,10,12,14]}},
 
     {genre:'Latin',name:'Bossa Nova',bpm:126,kit:'jazz',swing:0,p:{kick:[0,6,8,14],rim:[4,12],chh:[0,2,4,6,8,10,12,14],ride:[2,10]}},
     {genre:'Latin',name:'Samba',bpm:108,kit:'studio',swing:0,p:{kick:[0,3,6,8,11,14],snare:[4,7,12,15],chh:[0,2,4,6,8,10,12,14],cowbell:[0,3,6,9,12,15]}},
@@ -476,6 +476,7 @@
   function updateBpmUiOnly(shown=state.bpm){
     const meter=getSelectedMeter();
     if($('bpmValue'))$('bpmValue').textContent=shown;
+    if($('grooveBpmValue'))$('grooveBpmValue').textContent=shown;
     if($('tempoName'))$('tempoName').textContent=tempoName(shown);
     if($('mobileDockBpm'))$('mobileDockBpm').textContent=shown;
     if($('miniBpm'))$('miniBpm').textContent=shown;
@@ -549,7 +550,7 @@
     normalizeNextMainClick=!!normalizeFirstClick;
     if(stepIndex>0&&['drum','both'].includes(state.playbackMode)){
       const beatDuration=(60/state.bpm)*(4/meter.denominator);
-      const firstDrumStep=Math.ceil(16*(boundary.beat||0)/meter.beats);
+      const firstDrumStep=Math.round((boundary.beat||0)*drumStepsInBar(beatDuration));
       scheduleDrumBar(time-(boundary.beat||0)*beatDuration,beatDuration*meter.beats,firstDrumStep);
     }
     scheduleTick();
@@ -570,7 +571,7 @@
   function userSetBpm(v,{capture=false}={}){
     if(state.ui.bpmLocked){notify('BPM Lock이 켜져 있습니다.');return false;}
     const next=clamp(Math.round(Number(v)||state.bpm),BPM_MIN,BPM_MAX);if(next===state.bpm)return false;
-    if(capture)captureUndo('BPM 변경');setBpm(next,{userEdit:true});return true;
+    if(capture)captureUndo('BPM 변경');setBpm(next,{userEdit:true});try{document.dispatchEvent(new CustomEvent('beatronome:bpm-change',{detail:{bpm:next}}));}catch{}return true;
   }
   function setTraining(key,value){
     if(key==='internalEnabled'&&value){
@@ -600,14 +601,26 @@
   }
 
   function updateSessionStatus(){let txt='READY';if(playing){if(audioCtx&&countInEndTime>audioCtx.currentTime)txt='COUNT-IN';else{const remain=practiceTimerEndsAt?Math.max(0,(practiceTimerEndsAt-Date.now())/1000):Math.max(0,state.training.timerMinutes*60-elapsed);txt=state.training.timerEnabled?`남은 ${fmtTime(remain)}`:`연습 ${fmtTime(elapsed)}`;}}if(activePractice?.type==='routine'&&playing&&routineDeadline&&audioCtx){const r=routineDeadlineWallAt?Math.max(0,(routineDeadlineWallAt-Date.now())/1000):Math.max(0,routineDeadline-audioCtx.currentTime);txt=`루틴 ${activePractice.index+1}/${activePractice.item.steps.length} · ${fmtTime(r)}`;}$('sessionStatus').textContent=txt;if($('miniTimer'))$('miniTimer').textContent=txt;if($('focusStatus'))$('focusStatus').textContent=txt;}
-  function updateActiveBeat(){document.querySelectorAll('.beat-dot').forEach((el,i)=>el.classList.toggle('active',playing&&currentBeat===i));renderVisualBeatActive();if(stageMode)updateStageBeat();}
+  function updateActiveBeat(){document.querySelectorAll('.beat-dot').forEach((el,i)=>el.classList.toggle('active',playing&&currentBeat===i));if($('grooveMetroLamps'))Array.from($('grooveMetroLamps').children).forEach((el,i)=>el.classList.toggle('active',playing&&currentBeat===i));renderVisualBeatActive();if(stageMode)updateStageBeat();}
   function syncMeterControls(){const m=getSelectedMeter();$('beatsPerBar').value=m.beats;$('denominator').value=m.denominator;
     if($('beatsFace'))$('beatsFace').textContent=m.beats;
     $$('#denominatorSeg [data-den]').forEach(b=>{const on=Number(b.dataset.den)===m.denominator;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on));});
     $$('#subdivisionSeg [data-sub]').forEach(b=>{const on=Number(b.dataset.sub)===state.subdivision;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on));});
     if($('beatsMinus'))$('beatsMinus').disabled=m.beats<=1;if($('beatsPlus'))$('beatsPlus').disabled=m.beats>=16;}
   // v0.22 metronome sheets (Meter Chain / Quick Setup). Each sheet has its own START/STOP.
-  function renderM22Extras(){
+  // v0.24 Groove: a metronome view inside the Groove tab (tempo + meter only) and a START on the Groove page.
+  function renderGrooveMetroAndTuner(){renderGrooveMetro();renderTunerSettingsFold();}
+  function renderGrooveMetro(){
+    if(!$('grooveMetroCard'))return;const m=getPlaybackMeter?.()||getSelectedMeter(),view=state.ui.grooveView==='metro'?'metro':'drums';
+    $$('[data-groove-view]').forEach(b=>{const on=b.dataset.grooveView===view;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});
+    $('grooveMetroCard').classList.toggle('hidden',view!=='metro');$('grooveHeroPlay')?.classList.toggle('hidden',view==='metro');$$('#tabGroove .groove-drums-view').forEach(el=>el.classList.toggle('hidden',view==='metro'));
+    const sel=getSelectedMeter();$('grooveBpmValue').textContent=state.bpm;$('grooveMeterLabel').textContent=`${sel.beats}/${sel.denominator}`;
+    $$('#grooveDenSeg [data-den]').forEach(b=>{const on=Number(b.dataset.den)===sel.denominator;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on));});
+    for(const id of ['grooveMetroPlay','grooveHeroPlay']){const b=$(id);if(!b)continue;b.textContent=playing?'Ⅱ STOP':'▶ START';b.classList.toggle('playing',playing);b.setAttribute('aria-pressed',String(playing));}
+    const lamps=$('grooveMetroLamps');if(lamps.children.length!==sel.beats||lamps.dataset.pattern!==sel.pattern.join()){lamps.innerHTML='';lamps.dataset.pattern=sel.pattern.join();sel.pattern.forEach((p,i)=>{const d=document.createElement('i');d.className=p;d.textContent=i+1;lamps.appendChild(d);});}
+    Array.from(lamps.children).forEach((el,i)=>el.classList.toggle('active',playing&&currentBeat===i));
+  }
+  function renderM22Extras(){renderGrooveMetroAndTuner();
     $$('[data-m22-play]').forEach(b=>{b.textContent=playing?'Ⅱ STOP':'▶ START';b.classList.toggle('playing',playing);b.setAttribute('aria-pressed',String(playing));});
     if($('meterChainActionState'))$('meterChainActionState').textContent=state.meterChainEnabled?`ON · ${state.meterChain.length}단계`:'OFF';
     $('openMeterChainSheet')?.classList.toggle('on',!!state.meterChainEnabled);document.body.classList.toggle('chain-on',!!state.meterChainEnabled);
@@ -711,7 +724,8 @@
   function applyGroovePreset(preset){
     captureUndo('Groove 프리셋');state.groove.genreEnabled=true;state.playbackMode='both';state.bpm=preset.bpm;state.groove.genre=preset.genre;selectedGenre=preset.genre;state.groove.selectedName=preset.name;state.groove.kit=preset.kit;state.groove.swing=preset.swing;
     const base=makeDefaultDrums();DRUM_INSTRUMENTS.forEach(([key])=>{base[key].pattern=steps(...(preset.p[key]||[]));base[key].muted=false;});state.groove.instruments=base;
-    persist();renderAll();notify(`${preset.genre} · ${preset.name} 적용`);
+    let meterNote='';if(!state.meterChainEnabled&&(state.beatsPerBar!==4||state.denominator!==4)){state.beatsPerBar=4;state.denominator=4;state.pattern=normalizePattern(state.pattern,4);meterNote=' · 4/4 패턴이라 박자를 4/4로 맞췄습니다';}
+    persist();renderAll();notify(`${preset.genre} · ${preset.name} 적용${meterNote}`);
   }
   function renderGroove(){
     const enabled=state.groove.genreEnabled!==false;
@@ -753,14 +767,14 @@
   }
   function currentTuningName(){if(state.tuner.instrument==='chromatic')return'Chromatic';if(state.tuner.tuning==='custom')return'Custom';return getInstrumentTunings().find(x=>x[0]===state.tuner.tuning)?.[1]||'Standard';}
   function renderTuner(){
-    if(!$('tunerInstrument'))return;ensureTunerSelection();$('tunerInstrument').value=state.tuner.instrument;$('tunerAValue').textContent=`${state.tuner.referenceA} Hz`;if($('tunerDisplayMode'))$('tunerDisplayMode').value=state.tuner.displayMode;if($('tunerSensitivity'))$('tunerSensitivity').value=state.tuner.sensitivity;if($('tunerNoiseGate')){$('tunerNoiseGate').value=state.tuner.noiseGate;$('tunerNoiseGateOut').textContent=state.tuner.noiseGate;}if($('strobeLane'))$('strobeLane').classList.toggle('hidden',state.tuner.displayMode!=='strobe');
+    if(!$('tunerInstrument'))return;ensureTunerSelection();$('tunerInstrument').value=state.tuner.instrument;$('tunerAValue').textContent=`${state.tuner.referenceA} Hz`;if($('tunerSettingsSummary'))$('tunerSettingsSummary').textContent=`${state.tuner.referenceA} Hz`;if($('tunerDisplayMode'))$('tunerDisplayMode').value=state.tuner.displayMode;if($('tunerSensitivity'))$('tunerSensitivity').value=state.tuner.sensitivity;if($('tunerNoiseGate')){$('tunerNoiseGate').value=state.tuner.noiseGate;$('tunerNoiseGateOut').textContent=state.tuner.noiseGate;}if($('strobeLane'))$('strobeLane').classList.toggle('hidden',state.tuner.displayMode!=='strobe');
     const wrap=$('tuningSelectWrap'),sel=$('tunerTuning');wrap.classList.toggle('hidden',state.tuner.instrument==='chromatic');sel.innerHTML='';
     if(state.tuner.instrument!=='chromatic'){
       getInstrumentTunings().forEach(([id,name])=>{const o=document.createElement('option');o.value=id;o.textContent=name;sel.appendChild(o);});const c=document.createElement('option');c.value='custom';c.textContent='Custom';sel.appendChild(c);sel.value=state.tuner.tuning;
     }
     $('tuningTitle').textContent=currentTuningName();if($('tunerInstrumentBadge'))$('tunerInstrumentBadge').textContent=`${TUNER_INSTRUMENTS[state.tuner.instrument]||'Chromatic'} · ${currentTuningName()}`;document.body.classList.toggle('tuner-bass',state.tuner.instrument.startsWith('bass'));document.body.classList.toggle('tuner-guitar',state.tuner.instrument==='electric'||state.tuner.instrument==='acoustic');const notes=currentTuningNotes(),grid=$('tunerStrings');grid.innerHTML='';
     if(state.tuner.instrument==='chromatic'){grid.innerHTML='<div class="empty-state" style="grid-column:1/-1;padding:28px 18px"><strong>Chromatic Mode</strong><span>특정 줄에 제한하지 않고 가장 가까운 반음으로 튜닝합니다.</span></div>';}else{
-      const total=notes.length;notes.forEach((m,i)=>{const b=document.createElement('button');b.className=`tuner-string${i===tunerActiveString?' active':''}`;b.innerHTML=`<em>${total-i}현</em><strong>${NOTE_NAMES[(m%12+12)%12]}</strong><span>${noteName(m)} · ${midiFreq(m,state.tuner.referenceA).toFixed(1)} Hz</span>`;b.onclick=()=>playReferenceTone(m,i);grid.appendChild(b);});
+      const total=notes.length;notes.forEach((m,i)=>{const b=document.createElement('button');b.className=`tuner-string${i===tunerActiveString?' active':''}`;b.innerHTML=`<em>${total-i}현</em><strong>${NOTE_NAMES[(m%12+12)%12]}</strong><span>${noteName(m)}<i class="tuner-string-hz"> · ${midiFreq(m,state.tuner.referenceA).toFixed(1)} Hz</i></span>`;b.onclick=()=>playReferenceTone(m,i);grid.appendChild(b);});
     }
     $('customTuningCard').classList.toggle('hidden',state.tuner.instrument==='chromatic'||state.tuner.tuning!=='custom');const custom=$('customTuningList');custom.innerHTML='';
     if(state.tuner.instrument!=='chromatic'&&state.tuner.tuning==='custom')notes.forEach((m,i)=>{const row=document.createElement('div');row.className='custom-tune-row';row.innerHTML=`<span>${notes.length-i}현</span><div class="custom-tune-step"><button data-d="-1">−</button><strong>${noteName(m)}</strong><button data-d="1">＋</button></div>`;row.querySelectorAll('button').forEach(b=>b.onclick=()=>{state.tuner.custom[state.tuner.instrument][i]=clamp(m+Number(b.dataset.d),12,84);persist();renderTuner();});custom.appendChild(row);});
@@ -1100,11 +1114,21 @@
     scheduledDrumSources.forEach(e=>{if(e.time>now)e.sources.forEach(src=>{try{src.stop();}catch{}});});
     scheduledDrumSources=scheduledDrumSources.filter(e=>e.time<=now);
   }
+  // v0.24 Groove fixes:
+  //  - The 16-step pattern is a 4/4 bar of 16th notes. Steps now always last a 16th of a quarter note, so drums
+  //    stay in time with the click in 3/4, 5/4, 6/8, 7/8 … (the bar plays pattern steps 0..n-1, repeating after 16).
+  //    v0.23 stretched/squeezed all 16 steps over any bar, e.g. in 3/4 the drums ran 4/3 faster than the click.
+  //  - Swing moves the off-beats toward triplet positions: the 8th upbeat (step 2 of a beat) up to 2/3 of a 16th
+  //    later, the 16th off-beats (steps 1 and 3) up to 1/3 later. v0.23 delayed only odd steps, so jazz/shuffle
+  //    upbeats written on step 3 landed at 83 % of the beat instead of the triplet 67 %.
+  function drumStepsInBar(barDuration){const q=60/state.bpm;return Math.max(1,Math.round(barDuration/(q/4)));}
+  function swingOffset(step,amount){const r=clamp(amount/75,0,1),q=step%4;return q===2?r*2/3:(q===1||q===3)?r/3:0;}
   function scheduleDrumBar(barStart,barDuration,fromStep=0){
-    if(!['drum','both'].includes(state.playbackMode))return;const g=state.groove,stepDur=barDuration/16,swingDelay=(g.swing/75)*stepDur*.38,h=g.humanize/100;
-    for(let s=Math.max(0,fromStep);s<16;s++){
-      let t=barStart+s*stepDur+(s%2?swingDelay:0)+(Math.random()-.5)*.012*h;t=Math.max(barStart,t);drumVisualQueue.push({time:t,step:s});
-      DRUM_INSTRUMENTS.forEach(([key])=>{const inst=g.instruments[key];if(!inst||inst.muted||!inst.pattern[s])return;if(g.dropout>0&&Math.random()*100<g.dropout)return;rememberDrumSources(t,synthDrum(key,t,inst.volume));});
+    if(!['drum','both'].includes(state.playbackMode))return;const g=state.groove,total=drumStepsInBar(barDuration),stepDur=barDuration/total,h=g.humanize/100;
+    for(let s=Math.max(0,fromStep);s<total;s++){
+      const ps=s%16;
+      let t=barStart+(s+swingOffset(s,g.swing))*stepDur+(Math.random()-.5)*.012*h;t=Math.max(barStart,t);drumVisualQueue.push({time:t,step:ps});
+      DRUM_INSTRUMENTS.forEach(([key])=>{const inst=g.instruments[key];if(!inst||inst.muted||!inst.pattern[ps])return;if(g.dropout>0&&Math.random()*100<g.dropout)return;rememberDrumSources(t,synthDrum(key,t,inst.volume));});
     }
   }
 
@@ -1140,7 +1164,7 @@
     // thread to prepare future audio nodes; actual clicks remain Web Audio.
     if(!clockWorkletNode&&!clockWorkletLoading&&audioCtx.audioWorklet&&window.AudioWorkletNode){
       const workletContext=audioCtx;
-      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.23')
+      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.24')
         .then(()=>{
           if(audioCtx!==workletContext||clockWorkletNode)return;
           clockWorkletNode=new AudioWorkletNode(audioCtx,'beatronome-audio-clock');
@@ -1154,7 +1178,7 @@
         .finally(()=>{if(audioCtx===workletContext)clockWorkletLoading=null;});
     }
     if(!clockWorker&&typeof Worker!=='undefined'){
-      try{clockWorker=new Worker('./clock-worker.js?v=0.23');
+      try{clockWorker=new Worker('./clock-worker.js?v=0.24');
         clockWorker.onmessage=()=>{if(playing){if(clockDriver!=='audio-worklet')clockDriver='worker';scheduleTick();}};
         clockWorker.onerror=e=>{console.warn('Scheduler worker unavailable',e.message);clockWorker?.terminate();clockWorker=null;};
       }catch(e){console.warn('Scheduler worker unavailable',e);}
@@ -1293,6 +1317,20 @@
     const boundary={time:Math.max(audioCtx.currentTime+.04,audioCtx.currentTime+.18+requested/1000),beat:0,chainIndex:playbackChainIndex,chainBar:0};
     rescheduleLiveRhythm(boundary);
     return Promise.resolve(true);
+  }
+  // v0.24 YouTube '여기가 1박': make main beat #beatIndex be HEARD delaySec from now (the moment the video frame is
+  // shown). The base is the audible clock (getOutputTimestamp / output latency), not currentTime, which runs ahead
+  // by a render block and the output latency. Clicks already queued from the old phase are cancelled, so the
+  // realignment is a short rest, never a double click.
+  function alignBeatAt(delaySec,beatIndex=0){
+    if(!playing||!audioCtx||audioCtx.state!=='running'||scheduleBusy)return false;
+    const now=audioCtx.currentTime,m=getPlaybackMeter(),beat=(60/state.bpm)*(4/m.denominator);
+    let t=audibleAudioTime()+Math.max(0,Number(delaySec)||0),idx=Math.max(0,Math.floor(beatIndex))%m.beats;
+    while(t<now+.05){t+=beat;idx=(idx+1)%m.beats;}
+    cancelFutureMetroSources(now+.03);cancelFutureDrumSources(now+.03);
+    visualQueue=visualQueue.filter(e=>e.time<now+.03);drumVisualQueue=drumVisualQueue.filter(e=>e.time<now+.03);
+    rescheduleLiveRhythm({time:t,beat:idx,chainIndex:playbackChainIndex,chainBar:playbackChainBarCount});
+    return true;
   }
   function stop(){bpmVisualQueue=[];
     ++startAttemptId; // cancel a pending iOS unlock/first-start operation
@@ -1493,7 +1531,7 @@
   function restoreResumeSession(){const r=state.practice.resumeSession;if(!r)return;const list=r.type==='routine'?state.library.routines:state.library.setlists,item=list.find(x=>x.id===r.id);if(!item)return;const max=(r.type==='routine'?item.steps:item.songs).length-1;activePractice={type:r.type,item,index:clamp(Number(r.index)||0,0,Math.max(0,max))};renderActivePractice();notify('지난 연습 세션을 복원했습니다.');}
 
   function renderGlobalSearch(q=''){const box=$('globalSearchResults');if(!box)return;const query=q.trim().toLowerCase();const items=[
-    ['메트로놈','BPM · 박자 · Training','metronome'],['그루브','Jazz · Rock · Funk · Drum','groove'],['튜너','기타 · 베이스 · Drop tuning','tuner'],['연습 플레이어','Backing Track · Speed · Key · Loop','practice'],['연습 도구','Routine · Set List · 기록','practiceTools'],['백킹트랙','Speed · Key · Loop · YouTube','practice'],['뮤직 지식','코드 · 스케일 · 재즈','knowledge'],['매뉴얼','기능 사용법','manual'],['클릭 사운드','Basic · Digital · Boost','sound'],['프리셋','저장된 설정','presets']
+    ['메트로놈','BPM · 박자 · Training','metronome'],['그루브','Jazz · Rock · Funk · Drum','groove'],['튜너','기타 · 베이스 · Drop tuning','tuner'],['유튜브 연습','YouTube · Speed · Loop · 여기가 1박','practice'],['연습 도구','Routine · Set List · 기록','practiceTools'],['백킹트랙','Speed · Key · Loop · YouTube','practice'],['뮤직 지식','코드 · 스케일 · 재즈','knowledge'],['매뉴얼','기능 사용법','manual'],['클릭 사운드','Basic · Digital · Boost','sound'],['프리셋','저장된 설정','presets']
   ];presets.forEach((p,i)=>items.push([p.name,`${p.bpm} BPM · Preset`,()=>loadPreset(p)]));state.library.routines.forEach(r=>items.push([r.name,`${r.steps.length}단계 · Routine`,()=>startRoutine(r)]));state.library.setlists.forEach(r=>items.push([r.name,`${r.songs.length}곡 · Set List`,()=>startSetlist(r)]));const filtered=items.filter(x=>!query||(x[0]+' '+x[1]).toLowerCase().includes(query)).slice(0,18);box.innerHTML='';filtered.forEach(([title,sub,action])=>{const b=document.createElement('button');b.innerHTML=`<strong>${escapeHtml(title)}</strong><span>${escapeHtml(sub)}</span>`;b.onclick=()=>{closeGlobalSearch();if(typeof action==='function')action();else switchTab(action);};box.appendChild(b);});if(query&&filtered.length<8){const b=document.createElement('button');b.innerHTML=`<strong>뮤직 지식에서 “${escapeHtml(q)}” 검색</strong><span>코드·스케일·뮤지션·이론 검색</span>`;b.onclick=()=>{closeGlobalSearch();switchTab('knowledge');setTimeout(()=>{if($('knowledgeSearch')){$('knowledgeSearch').value=q;$('knowledgeSearch').dispatchEvent(new Event('input'));}},40);};box.appendChild(b);}}
   function openGlobalSearch(){if(!$('globalSearchOverlay'))return;$('globalSearchOverlay').classList.remove('hidden');$('globalSearchInput').value='';renderGlobalSearch('');setTimeout(()=>$('globalSearchInput').focus(),40);}
   function closeGlobalSearch(){$('globalSearchOverlay')?.classList.add('hidden');}
@@ -1519,7 +1557,7 @@
   function knowledgePractice(item){captureUndo('Knowledge 연습 시작');state.groove.genreEnabled=false;state.playbackMode='metro';state.bpm=item?.bpm||100;state.subdivision=item?.type==='scale'?2:1;state.practice.countInBars=1;persist();renderAll();switchTab('metronome');notify(`${item?.label||'이론'} · ${state.bpm} BPM 연습`);}
   window.BeatronomeBridge={recordKnowledge:knowledgeRecord,toggleKnowledgeFavorite:knowledgeToggleFavorite,startKnowledgePractice:knowledgePractice,isKnowledgeFavorite:id=>(state.library.knowledgeFavorites||[]).some(x=>x.id===id),refreshKnowledgeMemory:renderKnowledgeMemory};
 
-  const APP_VERSION='0.23';
+  const APP_VERSION='0.24';
   let swRegistration=null;
   let offlinePreparing=false;
   let updateWorker=null;
@@ -1653,6 +1691,14 @@
   $('denominator').onchange=e=>{const next=Number(e.target.value);captureUndo('박자 변경');setSelectedMeterField('denominator',next);renderCore();};
   $('subdivision').onchange=e=>{const next=Number(e.target.value);changeSubdivisionLive(next);};
   $('beatsMinus').onclick=()=>stepBeats(-1);$('beatsPlus').onclick=()=>stepBeats(1);
+  // v0.24 tuner: secondary settings fold away so note, needle, mic button and strings fit one screen.
+  function renderTunerSettingsFold(){const open=!!state.ui.tunerSettingsOpen,b=$('tunerSettingsToggle');if(!b)return;b.setAttribute('aria-expanded',String(open));$('tabTuner').classList.toggle('tuner-settings-open',open);$('tunerSettingsSummary').textContent=`${state.tuner.referenceA} Hz`;}
+  $('tunerSettingsToggle').onclick=()=>{state.ui.tunerSettingsOpen=!state.ui.tunerSettingsOpen;persist();renderTunerSettingsFold();};
+  $$('[data-groove-view]').forEach(b=>b.onclick=()=>{state.ui.grooveView=b.dataset.grooveView;persist();renderGrooveMetro();});
+  $('grooveBeatsMinus').onclick=()=>stepBeats(-1);$('grooveBeatsPlus').onclick=()=>stepBeats(1);
+  $$('#grooveDenSeg [data-den]').forEach(b=>b.onclick=()=>pickSelect('denominator',b.dataset.den));
+  bindMainBpmStep($('grooveBpmMinus'),-1);bindMainBpmStep($('grooveBpmPlus'),1);$('grooveTap').onclick=handleTapTempo;
+  $('grooveMetroPlay').onclick=()=>playing?stop():start();$('grooveHeroPlay').onclick=()=>playing?stop():start();
   $$('#denominatorSeg [data-den]').forEach(b=>b.onclick=()=>pickSelect('denominator',b.dataset.den));
   $$('#subdivisionSeg [data-sub]').forEach(b=>b.onclick=()=>pickSelect('subdivision',b.dataset.sub));
   $('openMeterChainSheet').onclick=()=>openM22Sheet('meterChainSheet');$('openQuickSetupSheet').onclick=()=>openM22Sheet('quickSetupSheet');
@@ -1839,6 +1885,7 @@
     isPlaying:()=>playing,
     start:()=>start(),
     syncFirstBeat:(offset=0)=>syncFirstBeat(offset),
+    alignBeatAt:(delaySec,beatIndex)=>alignBeatAt(delaySec,beatIndex),getBeatSeconds:()=>{const m=getPlaybackMeter();return {beat:(60/state.bpm)*(4/m.denominator),beats:m.beats};},
     tapTempo:()=>handleTapTempo(),
     getDiagnostics:()=>collectAudioDiagnostics(),
     resumeAudio:()=>ensureAudio().then(()=>{if(playing)scheduleTick();return audioCtx?.state==='running';}).catch(()=>false),

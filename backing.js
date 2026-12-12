@@ -5,191 +5,18 @@
   const STORE_KEY='beatronome-backing-v1'; // Keep the existing storage key to preserve prior settings.
   const defaults={recentFiles:[],fileProfiles:{},source:'local',speed:100,key:0,volume:90,loopA:null,loopB:null,loopOn:false,trackBpm:120,metroTogether:false,localSyncOffsetMs:0,markers:{},youtube:{url:'',videoId:'',rate:1,loopA:null,loopB:null,loopOn:false,metroTogether:false,syncOffsetMs:0},trainer:{speedOn:false,speedStart:70,speedEnd:100,speedStep:5,speedLoops:2,keyOn:false,keyStart:0,keyStep:1,keyLoops:2}};
   const load=()=>{try{return {...defaults,...JSON.parse(localStorage.getItem(STORE_KEY)||'{}'),youtube:{...defaults.youtube,...(JSON.parse(localStorage.getItem(STORE_KEY)||'{}').youtube||{})},trainer:{...defaults.trainer,...(JSON.parse(localStorage.getItem(STORE_KEY)||'{}').trainer||{})}}}catch{return structuredClone(defaults)}};
-  let s=load(), localTrackKey='', ytTrackKey=s.youtube?.videoId?`yt:${s.youtube.videoId}`:'', objectUrl='', mediaSource=null, ctx=null, pitch=null, gain=null, decodedBuffer=null, ytPlayer=null, ytTimer=null, localLoopCount=0, keyLoopCount=0, keyTrainerIndex=0, metroStartedByBacking=false, ytMetroStarted=false, ytMetroStarting=null, ytLoadGeneration=0, ytMetroToken=0;
-  function save(){
-    if(localTrackKey){
-      s.fileProfiles=s.fileProfiles||{};
-      s.fileProfiles[localTrackKey]={speed:s.speed,key:s.key,volume:s.volume,loopA:s.loopA,loopB:s.loopB,loopOn:s.loopOn,trackBpm:s.trackBpm};
-    }
-    try{localStorage.setItem(STORE_KEY,JSON.stringify(s));}catch(e){console.warn('Backing preferences not saved',e);}
-  }
-  function renderRecentFiles(){
-    const box=$('backingRecentList'),wrap=$('backingRecent');if(!box||!wrap)return;
-    const list=Array.isArray(s.recentFiles)?s.recentFiles:[];
-    wrap.classList.toggle('hidden',!list.length);box.innerHTML='';
-    list.slice(0,8).forEach(item=>{
-      const b=document.createElement('button');b.type='button';b.textContent=item.name;b.title=`${item.name} · 음원은 기기에서 다시 선택해야 합니다.`;
-      b.onclick=()=>{notify(`'${item.name}' 파일을 다시 선택하세요. 마지막 Speed/Key/Loop가 복원됩니다.`);$('backingFile').click();};box.appendChild(b);
-    });
-  }
+  // v0.24: MY FILE (local audio/video player) was removed at the user's request. The storage key and any
+  // saved MY FILE fields (recentFiles, fileProfiles, speed, key, volume, loop, trainer) are kept untouched.
+  let s=load(), ytTrackKey=s.youtube?.videoId?`yt:${s.youtube.videoId}`:'', ytPlayer=null, ytTimer=null, ytMetroStarted=false, ytMetroStarting=null, ytLoadGeneration=0, ytMetroToken=0;
+  function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(s));}catch(e){console.warn('Backing preferences not saved',e);}}
   const notify=m=>window.BeatronomeAPI?.notify?.(m);
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const fmt=t=>{t=Math.max(0,Number(t)||0);const h=Math.floor(t/3600),m=Math.floor((t%3600)/60),sec=Math.floor(t%60);return h?`${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`:`${m}:${String(sec).padStart(2,'0')}`};
 
-  function setSource(source){
-    if(source==='youtube'&&!$('backingMedia').paused)$('backingMedia').pause();
-    if(source==='local'&&ytPlayer?.pauseVideo){try{ytPlayer.pauseVideo();}catch{}}
-    s.source=source;save();document.querySelectorAll('#backingSourceTabs button').forEach(b=>b.classList.toggle('active',b.dataset.source===source));$('backingLocalPane').classList.toggle('hidden',source!=='local');$('backingYoutubePane').classList.toggle('hidden',source!=='youtube');}
-  document.querySelectorAll('#backingSourceTabs button').forEach(b=>b.onclick=()=>setSource(b.dataset.source));
-
-  async function ensureAudioGraph(){
-    if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();gain=ctx.createGain();gain.gain.value=localGainValue();pitch=window.createBeatPitchShift?.(ctx);if(!pitch)throw new Error('Pitch engine unavailable');mediaSource=ctx.createMediaElementSource($('backingMedia'));mediaSource.connect(pitch.input);pitch.output.connect(gain);gain.connect(ctx.destination);}
-    if(ctx.state==='suspended'||ctx.state==='interrupted')await ctx.resume();
-    pitch.setSemitones(s.key); gain.gain.setTargetAtTime(localGainValue(),ctx.currentTime,.01);
-  }
-
-  function localGainValue(){return s.localMuted?0:clamp(Number(s.volume)||0,0,100)/100;}
-  function applyLocalSettings(){
-    const media=$('backingMedia'); media.playbackRate=s.speed/100; try{media.preservesPitch=true;media.webkitPreservesPitch=true;}catch{}
-    renderLocalVolume();
-    $('backingSpeed').value=s.speed;$('backingSpeedValue').textContent=`${s.speed}%`;$('backingKey').value=s.key;$('backingKeyValue').textContent=`${s.key>0?'+':''}${s.key} st`;$('backingVolume').value=s.volume;$('backingTrackBpm').value=s.trackBpm;$('backingMetroTogether').checked=!!s.metroTogether;
-    if(pitch)pitch.setSemitones(s.key);if(gain&&ctx)gain.gain.setTargetAtTime(localGainValue(),ctx.currentTime,.01);renderLocalLoop();renderMarkers('local');renderTrainer();
-  }
-  function setSpeed(v){s.speed=clamp(Math.round(v),50,150);save();applyLocalSettings();}
-  function setKey(v){s.key=clamp(Math.round(v),-12,12);save();applyLocalSettings();}
-
-  function drawWave(buffer){const c=$('backingWaveform'),wrap=$('backingWaveWrap'),rect=wrap.getBoundingClientRect(),dpr=window.devicePixelRatio||1,w=Math.max(300,Math.floor(rect.width||600)),h=110;c.width=w*dpr;c.height=h*dpr;c.style.width='100%';c.style.height=h+'px';const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);g.strokeStyle='rgba(227,191,115,.75)';g.lineWidth=1;const data=buffer.getChannelData(0),step=Math.max(1,Math.floor(data.length/w)),mid=h/2;g.beginPath();for(let x=0;x<w;x++){let min=1,max=-1,start=x*step,end=Math.min(data.length,start+step);for(let i=start;i<end;i++){const v=data[i];if(v<min)min=v;if(v>max)max=v;}g.moveTo(x,mid+min*mid*.82);g.lineTo(x,mid+max*mid*.82);}g.stroke();$('backingWavePlaceholder').classList.add('hidden');}
-  // v0.18: waveform memory guard. The old version decoded the whole track at the
-  // device sample rate in an extra real-time AudioContext, copied the file once
-  // more (arr.slice) and kept the PCM forever. A 30-min MP3 under the 32 MB limit
-  // became ~690 MB of PCM on iPhone. Now: decode in an OfflineAudioContext at a
-  // low rate (peaks only), skip by estimated PCM size, and drop the PCM after
-  // drawing. Playback, Seek, Speed/Key, Loop and markers never use this buffer.
-  const WAVE_PCM_BUDGET=48*1024*1024, WAVE_FILE_LIMIT=32*1024*1024;
-  let waveToken=0;
-  function waveNotice(text){$('backingWavePlaceholder').textContent=text;$('backingWavePlaceholder').classList.remove('hidden');}
-  function mediaDuration(){
-    const m=$('backingMedia');
-    if(Number.isFinite(m.duration)&&m.duration>0)return Promise.resolve(m.duration);
-    return new Promise(resolve=>{let done=false;const finish=()=>{if(done)return;done=true;m.removeEventListener('loadedmetadata',finish);m.removeEventListener('error',finish);resolve(Number.isFinite(m.duration)?m.duration:0);};m.addEventListener('loadedmetadata',finish);m.addEventListener('error',finish);setTimeout(finish,5000);});
-  }
-  function waveDecoder(){
-    const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!Offline)return null;
-    for(const rate of [8000,22050]){try{return new Offline(1,1,rate);}catch{}}
-    return null;
-  }
-  function decodeWith(context,arr){return new Promise((resolve,reject)=>{try{const p=context.decodeAudioData(arr,resolve,reject);if(p&&p.then)p.then(resolve,reject);}catch(e){reject(e);}});}
-  async function decodeWave(file){
-    const token=++waveToken;
-    try{
-      if(file.size>WAVE_FILE_LIMIT){waveNotice('큰 파일은 메모리 보호를 위해 파형 생성만 생략합니다. 재생·Seek·A–B Loop는 사용 가능합니다.');return;}
-      const decoder=waveDecoder();if(!decoder)throw new Error('OfflineAudioContext unavailable');
-      const duration=await mediaDuration();if(token!==waveToken)return;
-      // decodeAudioData keeps the file's channel count; budget for stereo.
-      if((duration>0&&duration*decoder.sampleRate*2*4>WAVE_PCM_BUDGET)||(!(duration>0)&&file.size>12*1024*1024)){waveNotice('긴 음원은 메모리 보호를 위해 파형 생성만 생략합니다. 재생·Seek·A–B Loop는 사용 가능합니다.');return;}
-      const arr=await file.arrayBuffer();if(token!==waveToken)return;
-      let buf=await decodeWith(decoder,arr);if(token!==waveToken)return;
-      drawWave(buf);buf=null;
-    }catch(e){if(token!==waveToken)return;console.warn('waveform decode',e);waveNotice('파형을 만들 수 없는 형식입니다. 재생과 Loop 기능은 그대로 사용할 수 있습니다.');}
-  }
-
-  function renderLocalLoop(){const ok=Number.isFinite(s.loopA)&&Number.isFinite(s.loopB)&&s.loopB>s.loopA+.05;$('backingLoopToggle').disabled=!ok;$('backingLoopToggle').textContent=s.loopOn&&ok?'LOOP ON':'LOOP OFF';$('backingLoopToggle').classList.toggle('active',s.loopOn&&ok);$('backingLoopText').textContent=ok?`${fmt(s.loopA)} → ${fmt(s.loopB)}`:'구간 미설정';const shade=$('backingLoopShade'),dur=$('backingMedia').duration;if(ok&&Number.isFinite(dur)&&dur>0){shade.classList.remove('hidden');shade.style.left=`${s.loopA/dur*100}%`;shade.style.width=`${(s.loopB-s.loopA)/dur*100}%`;}else shade.classList.add('hidden');}
-  function cycleTrainer(){
-    const t=s.trainer; localLoopCount++; keyLoopCount++;
-    if(t.speedOn&&localLoopCount>=Math.max(1,t.speedLoops)){localLoopCount=0;const dir=t.speedEnd>=t.speedStart?1:-1;let next=s.speed+dir*Math.abs(t.speedStep);if((dir>0&&next>t.speedEnd)||(dir<0&&next<t.speedEnd)){next=t.speedEnd;t.speedOn=false;notify('Speed Trainer 목표에 도달했습니다.');}setSpeed(next);}
-    if(t.keyOn&&keyLoopCount>=Math.max(1,t.keyLoops)){keyLoopCount=0;keyTrainerIndex++;if(keyTrainerIndex>=12){keyTrainerIndex=0;t.keyOn=false;notify('12-Key Trainer 1회전을 완료했습니다.');}let next=t.keyStart+keyTrainerIndex*Math.max(1,t.keyStep);while(next>12)next-=12;while(next<-12)next+=12;setKey(next);}
-    save();renderTrainer();
-  }
-  function renderTrainer(){const t=s.trainer;$('speedTrainerEnabled').checked=!!t.speedOn;$('speedTrainerStart').value=t.speedStart;$('speedTrainerEnd').value=t.speedEnd;$('speedTrainerStep').value=t.speedStep;$('speedTrainerLoops').value=t.speedLoops;$('keyTrainerEnabled').checked=!!t.keyOn;$('keyTrainerStart').value=t.keyStart;$('keyTrainerStep').value=t.keyStep;$('keyTrainerLoops').value=t.keyLoops;}
-
   function markersFor(key){return key?(s.markers[key]||(s.markers[key]=[])):[]}
-  function renderMarkers(mode){const key=mode==='local'?localTrackKey:ytTrackKey,box=$(mode==='local'?'backingMarkerList':'youtubeMarkerList'),arr=markersFor(key);box.innerHTML='';if(!key){box.innerHTML='<span class="backing-empty">트랙을 먼저 불러오세요.</span>';return;}if(!arr.length){box.innerHTML='<span class="backing-empty">저장된 마커가 없습니다.</span>';return;}arr.sort((a,b)=>a.time-b.time).forEach((m,i)=>{const b=document.createElement('button');b.className='backing-marker';b.innerHTML=`<b>${escapeHtml(m.name)}</b><span>${fmt(m.time)}</span><i>×</i>`;b.onclick=e=>{if(e.target.tagName==='I'){arr.splice(i,1);save();renderMarkers(mode);return;}if(mode==='local')$('backingMedia').currentTime=m.time;else ytPlayer?.seekTo?.(m.time,true);};box.appendChild(b);});}
+  function renderMarkers(){const key=ytTrackKey,box=$('youtubeMarkerList'),arr=markersFor(key);box.innerHTML='';if(!key){box.innerHTML='<span class="backing-empty">영상을 먼저 불러오세요.</span>';return;}if(!arr.length){box.innerHTML='<span class="backing-empty">저장된 마커가 없습니다.</span>';return;}arr.sort((a,b)=>a.time-b.time).forEach((m,i)=>{const b=document.createElement('button');b.className='backing-marker';b.innerHTML=`<b>${escapeHtml(m.name)}</b><span>${fmt(m.time)}</span><i>×</i>`;b.onclick=e=>{if(e.target.tagName==='I'){arr.splice(i,1);save();renderMarkers();return;}ytSeek(m.time);};box.appendChild(b);});}
   function escapeHtml(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));}
-  function addMarker(mode){const key=mode==='local'?localTrackKey:ytTrackKey,time=mode==='local'?$('backingMedia').currentTime:(ytPlayer?.getCurrentTime?.()||0);if(!key){notify('트랙을 먼저 불러오세요.');return;}const name=(prompt('마커 이름','Marker')||'').trim();if(!name)return;markersFor(key).push({name,time});save();renderMarkers(mode);}
-
-  $('backingFile').onchange=async e=>{
-    const f=e.target.files?.[0];if(!f)return;
-    save(); // Save settings for the previous file before selecting another.
-    
-    document.dispatchEvent(new CustomEvent('beatronome:local-file-change',{detail:{name:f.name}}));
-    if(objectUrl)URL.revokeObjectURL(objectUrl);
-    objectUrl=URL.createObjectURL(f);
-    localTrackKey=`file:${f.name}:${f.size}:${f.lastModified}`;
-    const profile=(s.fileProfiles||{})[localTrackKey]||{};
-    for(const key of ['speed','key','volume','loopA','loopB','loopOn','trackBpm']){
-      if(Object.prototype.hasOwnProperty.call(profile,key))s[key]=profile[key];
-      else if(['loopA','loopB'].includes(key))s[key]=null;
-      else if(key==='loopOn')s[key]=false;
-    }
-    const media=$('backingMedia');media.pause();media.src=objectUrl;
-    media.classList.toggle('hidden',!String(f.type).startsWith('video/'));
-    $('backingFileName').textContent=f.name;
-    $('backingFileMeta').textContent=`${(f.size/1024/1024).toFixed(1)} MB · ${f.type||'media'}`;
-    s.recentFiles=[{key:localTrackKey,name:f.name,at:Date.now()},...(s.recentFiles||[]).filter(x=>x.key!==localTrackKey)].slice(0,8);
-    save();applyLocalSettings();renderRecentFiles();renderMarkers('local');
-    decodeWave(f);
-    $('backingFile').value=''; // Selecting the same file again still fires change.
-  };
-  $('backingMedia').onloadedmetadata=()=>{$('backingDuration').textContent=fmt($('backingMedia').duration);renderLocalLoop();};
-  $('backingMedia').ontimeupdate=()=>{const m=$('backingMedia'),d=m.duration||0;$('backingCurrentTime').textContent=fmt(m.currentTime);$('backingSeek').value=d?Math.round(m.currentTime/d*1000):0;if(s.loopOn&&Number.isFinite(s.loopA)&&Number.isFinite(s.loopB)&&m.currentTime>=s.loopB-.025){m.currentTime=s.loopA;cycleTrainer();}};
-  $('backingMedia').onplay=()=>{$('backingPlay').textContent='Ⅱ PAUSE';};
-  $('backingMedia').onpause=()=>{$('backingPlay').textContent='▶ PLAY';if(metroStartedByBacking&&window.BeatronomeAPI?.isPlaying?.()){window.BeatronomeAPI.stop();metroStartedByBacking=false;}};
-  $('backingMedia').onended=()=>{if(s.trainer.speedOn||s.trainer.keyOn){cycleTrainer();$('backingMedia').currentTime=Number.isFinite(s.loopA)?s.loopA:0;$('backingMedia').play().catch(()=>notify('재생을 다시 눌러주세요.'));}};
-  // iOS user activation is transient. Invoke both MediaElement.play and
-  // WebAudio metronome.start BEFORE the first await, inside the click event.
-  function startLocalMedia(withMetro=false){
-    const m=$('backingMedia');if(!m.src){notify('파일을 먼저 선택하세요.');return Promise.resolve(false);}
-    let graphPromise;
-    try{graphPromise=ensureAudioGraph();}catch(err){notify('오디오 그래프 준비 실패');return Promise.resolve(false);}
-    const metro=window.BeatronomeAPI;
-    const didStart=withMetro&&!metro?.isPlaying?.();
-    const metroPromise=didStart?metro?.start?.():Promise.resolve(true);
-    const mediaPromise=m.play();
-    return Promise.all([Promise.resolve(graphPromise),Promise.resolve(metroPromise),Promise.resolve(mediaPromise)]).then(([,ok])=>{
-      if(didStart&&ok)metroStartedByBacking=true;
-      if(withMetro&&!ok)notify('영상/메트로놈 중 하나가 차단되었습니다. 소리 복구를 확인하세요.');
-      return true;
-    }).catch(err=>{
-      console.warn('Local Backing start blocked',err);
-      if(didStart&&metro?.isPlaying?.())metro.stop();
-      metroStartedByBacking=false;
-      notify('파일 재생이 차단되었습니다. 다른 음원을 멈추고 다시 눌러주세요.');return false;
-    });
-  }
-  $('backingPlay').onclick=()=>{const m=$('backingMedia');if(!m.src){notify('파일을 먼저 선택하세요.');return;}if(m.paused)startLocalMedia(s.metroTogether);else m.pause();};
-  $('backingPlayTogether').onclick=()=>{
-    s.metroTogether=true;save();applyLocalSettings();
-    $('backingMetroStatus').textContent='음원 + 메트로놈 시작 중…';
-    startLocalMedia(true).then(ok=>{
-      $('backingMetroStatus').textContent=ok&&window.BeatronomeAPI?.isPlaying?.()
-        ?'음원 + 메트로놈 재생 중 · 클릭만 끄려면 “■ 클릭 끄기”'
-        :'동시 재생 상태를 확인하세요. 메트로놈 소리가 안 나면 소리 복구를 사용하세요.';
-    });
-  };
-  $('backingMetroStop').onclick=()=>{
-    s.metroTogether=false;save();applyLocalSettings();
-    // This is a direct user request to STOP the metronome. Keep the backing
-    // track playing and stop the click even if it was started independently.
-    try{window.BeatronomeAPI?.stop?.();}catch(e){console.warn('Local metronome stop',e);}
-    metroStartedByBacking=false;
-    $('backingMetroStatus').textContent='메트로놈 OFF · 음원 재생은 유지됩니다.';
-  };
-  $('backingBack5').onclick=()=>{$('backingMedia').currentTime=Math.max(0,$('backingMedia').currentTime-5)};$('backingForward5').onclick=()=>{$('backingMedia').currentTime=Math.min($('backingMedia').duration||1e9,$('backingMedia').currentTime+5)};
-  $('backingSeek').oninput=e=>{const m=$('backingMedia');if(m.duration)m.currentTime=Number(e.target.value)/1000*m.duration;};
-  // Tap waveform to seek. Horizontal drag (>12px) selects the A–B range.
-  // Vertical finger movements are left to the browser for normal page scrolling.
-  const wave=$('backingWaveWrap');let waveGesture=null;
-  const waveTime=clientX=>{const m=$('backingMedia'),r=wave.getBoundingClientRect();return clamp((clientX-r.left)/Math.max(1,r.width),0,1)*(m.duration||0);};
-  wave.addEventListener('pointerdown',e=>{
-    if(!Number.isFinite($('backingMedia').duration)||$('backingMedia').duration<=0)return;
-    waveGesture={id:e.pointerId,x:e.clientX,time:waveTime(e.clientX)};
-  });
-  wave.addEventListener('pointerup',e=>{
-    if(!waveGesture||e.pointerId!==waveGesture.id)return;
-    const g=waveGesture;waveGesture=null;wave.classList.remove('loop-dragging');
-    if(Math.abs(e.clientX-g.x)>12){
-      s.loopA=Math.min(g.time,waveTime(e.clientX));s.loopB=Math.max(g.time,waveTime(e.clientX));
-      if(s.loopB-s.loopA>.08){s.loopOn=true;save();renderLocalLoop();notify('파형에서 Loop 구간을 설정했습니다.');}
-    }else{$('backingMedia').currentTime=g.time;}
-  });
-  wave.addEventListener('pointermove',e=>{if(waveGesture&&waveGesture.id===e.pointerId)wave.classList.toggle('loop-dragging',Math.abs(e.clientX-waveGesture.x)>12);});
-  ['pointercancel','lostpointercapture'].forEach(name=>wave.addEventListener(name,()=>{waveGesture=null;wave.classList.remove('loop-dragging');}));
-  $('backingSpeed').oninput=e=>setSpeed(e.target.value);$('backingSpeedMinus').onclick=()=>setSpeed(s.speed-5);$('backingSpeedPlus').onclick=()=>setSpeed(s.speed+5);$('backingKey').oninput=e=>setKey(e.target.value);$('backingKeyMinus').onclick=()=>setKey(s.key-1);$('backingKeyPlus').onclick=()=>setKey(s.key+1);$('backingVolume').oninput=e=>{setLocalVolume(e.target.value);};
-  $('backingSetA').onclick=()=>{s.loopA=$('backingMedia').currentTime;if(Number.isFinite(s.loopB)&&s.loopB<=s.loopA)s.loopB=null;save();renderLocalLoop();};$('backingSetB').onclick=()=>{s.loopB=$('backingMedia').currentTime;if(!Number.isFinite(s.loopA))s.loopA=0;if(s.loopB<=s.loopA+.05){notify('END는 START보다 뒤여야 합니다.');s.loopB=null;}save();renderLocalLoop();};$('backingLoopToggle').onclick=()=>{s.loopOn=!s.loopOn;save();renderLocalLoop();};$('backingLoopClear').onclick=()=>{s.loopA=s.loopB=null;s.loopOn=false;save();renderLocalLoop();};
-  $('backingMetroTogether').onchange=e=>{s.metroTogether=e.target.checked;save();};$('backingTrackBpm').onchange=e=>{s.trackBpm=clamp(Number(e.target.value)||120,30,300);save();};$('backingApplyBpm').onclick=()=>{s.trackBpm=clamp(Number($('backingTrackBpm').value)||120,30,300);save();window.BeatronomeAPI?.setBpm?.(s.trackBpm);notify(`Beatronome ${s.trackBpm} BPM`);};$('backingAddMarker').onclick=()=>addMarker('local');
-
-  ['speedTrainerStart','speedTrainerEnd','speedTrainerStep','speedTrainerLoops','keyTrainerStart','keyTrainerStep','keyTrainerLoops'].forEach(id=>{$(id).onchange=e=>{const map={speedTrainerStart:'speedStart',speedTrainerEnd:'speedEnd',speedTrainerStep:'speedStep',speedTrainerLoops:'speedLoops',keyTrainerStart:'keyStart',keyTrainerStep:'keyStep',keyTrainerLoops:'keyLoops'};s.trainer[map[id]]=Number(e.target.value);save();renderTrainer();};});
-  $('speedTrainerEnabled').onchange=e=>{s.trainer.speedOn=e.target.checked;localLoopCount=0;if(s.trainer.speedOn)setSpeed(s.trainer.speedStart);save();};$('keyTrainerEnabled').onchange=e=>{s.trainer.keyOn=e.target.checked;keyLoopCount=0;keyTrainerIndex=0;if(s.trainer.keyOn)setKey(s.trainer.keyStart);save();};$('backingTrainerReset').onclick=()=>{localLoopCount=keyLoopCount=keyTrainerIndex=0;s.trainer.speedOn=s.trainer.keyOn=false;setSpeed(100);setKey(0);save();renderTrainer();};
+  function addMarker(){const key=ytTrackKey,time=ytPlayer?.getCurrentTime?.()||0;if(!key){notify('영상을 먼저 불러오세요.');return;}const name=(prompt('마커 이름','Marker')||'').trim();if(!name)return;markersFor(key).push({name,time});save();renderMarkers();}
 
   // YouTube official IFrame API
   let ytApiPromise=null;
@@ -267,8 +94,8 @@
         if(metro.isPlaying()&&!ytMetroStarted)metro.stop();
         return false;
       }
-      ytMetroStarted=metro.isPlaying();
-      if(ytMetroStarted)youtubeMetroStatus('영상 + 메트로놈 동시 재생 중 · 자동 박자 정렬은 지원되지 않습니다.');
+      ytMetroStarted=metro.isPlaying();if(ytMetroStarted)scheduleAlign(250);
+      if(ytMetroStarted)youtubeMetroStatus(beatOneAt()===null?'영상 + 메트로놈 재생 중 · “여기가 1박”을 누르면 영상 박자에 맞춥니다.':'영상 + 메트로놈 재생 중 · 1박 기준에 맞춤');
       else youtubeMetroStatus('오디오 시작이 차단되었습니다. “영상 + 메트로놈”을 다시 누르세요.',true);
       return ytMetroStarted;
     }).catch(err=>{
@@ -344,16 +171,16 @@
             applyYoutubeVolumeToPlayer();renderYoutubeVolume();
             youtubeMetroStatus('영상 준비됨 · 함께 재생 버튼을 누르면 두 소리를 시작합니다.');$('youtubeRetry').classList.add('hidden');
           },
-          onPlaybackRateChange:()=>{if(generation===ytLoadGeneration)renderYoutubeRate();},
+          onPlaybackRateChange:()=>{if(generation===ytLoadGeneration){renderYoutubeRate();scheduleAlign(200);}},
           onError:e=>{if(generation===ytLoadGeneration){youtubeMetroStatus(`YouTube 영상 오류 (${e.data}). 영상 재생 가능 여부를 확인하세요.`,true);$('youtubeRetry').classList.remove('hidden');}},
           onStateChange:e=>{
             if(generation!==ytLoadGeneration)return;
             if(e.data===YT.PlayerState.PLAYING){
-              $('youtubePlay').textContent='Ⅱ PAUSE';
+              $('youtubePlay').textContent='Ⅱ PAUSE';scheduleAlign();
               // Embedded iframe click is outside our user activation. Best
               // effort only; the combined button is the reliable path.
               if(s.youtube.metroTogether&&!window.BeatronomeAPI?.isPlaying?.())startYoutubeMetro();
-              else if(s.youtube.metroTogether&&window.BeatronomeAPI?.isPlaying?.())youtubeMetroStatus('영상 + 메트로놈 재생 중 · 첫 박 자동 정렬은 지원되지 않습니다.');
+              else if(s.youtube.metroTogether&&window.BeatronomeAPI?.isPlaying?.())youtubeMetroStatus(beatOneAt()===null?'영상 + 메트로놈 재생 중 · “여기가 1박”을 누르면 영상 박자에 맞춥니다.':'영상 + 메트로놈 재생 중 · 1박 기준에 맞춤');
             }else if(e.data===YT.PlayerState.PAUSED||e.data===YT.PlayerState.ENDED){
               $('youtubePlay').textContent='▶ PLAY';
               stopYoutubeMetro();
@@ -367,7 +194,7 @@
       youtubeMetroStatus(`YouTube 불러오기 실패: ${err.message||'네트워크 오류'} · 다시 시도하세요.`,true);$('youtubeRetry').classList.remove('hidden');
     }
   }
-  function startYtTimer(){clearInterval(ytTimer);ytTimer=setInterval(()=>{if(!ytPlayer?.getCurrentTime)return;const cur=ytPlayer.getCurrentTime()||0,dur=ytPlayer.getDuration()||0;$('youtubeCurrentTime').textContent=fmt(cur);$('youtubeDuration').textContent=fmt(dur);$('youtubeSeek').value=dur?Math.round(cur/dur*1000):0;if(s.youtube.loopOn&&Number.isFinite(s.youtube.loopA)&&Number.isFinite(s.youtube.loopB)&&cur>=s.youtube.loopB-.08)ytPlayer.seekTo(s.youtube.loopA,true);pollYoutubeVolume();},120);}
+  function startYtTimer(){clearInterval(ytTimer);ytTimer=setInterval(()=>{if(!ytPlayer?.getCurrentTime)return;const cur=ytPlayer.getCurrentTime()||0,dur=ytPlayer.getDuration()||0;$('youtubeCurrentTime').textContent=fmt(cur);$('youtubeDuration').textContent=fmt(dur);$('youtubeSeek').value=dur?Math.round(cur/dur*1000):0;if(s.youtube.loopOn&&Number.isFinite(s.youtube.loopA)&&Number.isFinite(s.youtube.loopB)&&cur>=s.youtube.loopB-.08)ytSeek(s.youtube.loopA);pollYoutubeVolume();},120);}
   // YouTube IFrame API only promises video-specific available playback rates.
   // The 5% input is a *request*, not a guarantee that the iframe can play it.
   let youtubeRateTimer=null, youtubeRateStatusTimer=null;
@@ -414,22 +241,50 @@
   }
   // Old saved values (0.5, 1.25, etc.) continue to work after upgrading.
   s.youtube.rate=normalizeYoutubePercent((Number(s.youtube.rate)||1)*100)/100;
-  function syncOffsetValue(which){return clamp(Math.round(Number(which==='youtube'?s.youtube.syncOffsetMs:s.localSyncOffsetMs)||0),-500,500);}
-  function applySyncControls(){
-    $('localSyncOffset').value=syncOffsetValue('local');$('localSyncOffsetOut').textContent=`${syncOffsetValue('local')} ms`;
-    $('youtubeSyncOffset').value=syncOffsetValue('youtube');$('youtubeSyncOffsetOut').textContent=`${syncOffsetValue('youtube')} ms`;
+  function syncOffsetValue(){return clamp(Math.round(Number(s.youtube.syncOffsetMs)||0),-500,500);}
+  function applySyncControls(){$('youtubeSyncOffset').value=syncOffsetValue();$('youtubeSyncOffsetOut').textContent=`${syncOffsetValue()} ms`;renderBeatOne();}
+  // v0.24 '여기가 1박': the user marks one moment of the video as beat 1. While video + metronome play,
+  // every play / seek / loop jump / speed change re-places the clicks on that grid:
+  //   video seconds per beat = (60/BPM)*(4/denominator) * playbackRate
+  //   next beat k after the current video time t: T + k*beat, delay = (that - t)/rate (+ manual offset)
+  function beatOneAt(){const v=s.youtube.beatOne?.[s.youtube.videoId];return Number.isFinite(v)?v:null;}
+  function renderBeatOne(){
+    const t=beatOneAt(),box=$('youtubeBeatOneStatus');if(!box)return;
+    box.textContent=t===null?'영상에서 첫 박이 나오는 순간 “여기가 1박”을 누르세요.':`1박 기준 ${fmtPrecise(t)} · 재생·이동·LOOP 때 자동으로 맞춥니다`;
+    $('youtubeBeatOneClear').disabled=t===null;$('youtubeBeatOneCard')?.classList.toggle('has-beat-one',t!==null);
   }
-  function manualResync(which){
+  const fmtPrecise=t=>`${fmt(t)}.${String(Math.floor((t%1)*100)).padStart(2,'0')}`;
+  function youtubeRateNow(){return youtubePlaybackRate()||s.youtube.rate||1;}
+  let alignTimer=null;
+  function alignToVideo(){
+    const metro=window.BeatronomeAPI,T=beatOneAt();
+    if(T===null||!ytPlayer?.getCurrentTime||!metro?.isPlaying?.()||!metro.alignBeatAt)return false;
+    if(ytPlayer.getPlayerState?.()!==window.YT?.PlayerState?.PLAYING)return false;
+    const {beat,beats}=metro.getBeatSeconds(),rate=youtubeRateNow(),cur=Number(ytPlayer.getCurrentTime())||0,beatVideo=beat*rate,offset=syncOffsetValue()/1000;
+    let k=Math.ceil((cur-T)/beatVideo-1e-6),delay=(T+k*beatVideo-cur)/rate+offset;
+    if(delay<0){k++;delay+=beat;}
+    const idx=((k%beats)+beats)%beats;
+    return metro.alignBeatAt(delay,idx);
+  }
+  function scheduleAlign(ms=350){clearTimeout(alignTimer);if(beatOneAt()===null)return;alignTimer=setTimeout(alignToVideo,ms);}
+  function ytSeek(t){if(!ytPlayer?.seekTo)return;ytPlayer.seekTo(Math.max(0,t),true);scheduleAlign();}
+  function manualResync(){
     const metro=window.BeatronomeAPI;if(!metro)return;
-    const offset=syncOffsetValue(which);
-    Promise.resolve(metro.syncFirstBeat?.(offset)).then(ok=>notify(ok?`수동 첫 박 정렬 ${offset} ms · 실제 미디어 지연에 맞춰 조절하세요.`:'메트로놈 재생을 확인하세요.'));
+    if(beatOneAt()!==null&&metro.isPlaying?.()){notify(alignToVideo()?'영상의 1박에 다시 맞췄습니다.':'영상과 메트로놈이 모두 재생 중일 때 맞출 수 있습니다.');return;}
+    const offset=syncOffsetValue();
+    Promise.resolve(metro.syncFirstBeat?.(offset)).then(ok=>notify(ok?`첫 박 정렬 ${offset} ms`:'메트로놈 재생을 확인하세요.'));
   }
-  $('localSyncOffset').oninput=e=>{s.localSyncOffsetMs=clamp(Number(e.target.value)||0,-500,500);save();applySyncControls();};
   $('youtubeSyncOffset').oninput=e=>{s.youtube.syncOffsetMs=clamp(Number(e.target.value)||0,-500,500);save();applySyncControls();};
-  $('localResync').onclick=()=>manualResync('local');
-  $('youtubeResync').onclick=()=>manualResync('youtube');
-  $('localTapSync').onclick=() => window.BeatronomeAPI?.tapTempo?.();
+  $('youtubeSyncOffset').onchange=()=>scheduleAlign(50);
+  $('youtubeResync').onclick=manualResync;
   $('youtubeTapSync').onclick=() => window.BeatronomeAPI?.tapTempo?.();
+  $('youtubeBeatOneSet').onclick=()=>{
+    if(!ytPlayer?.getCurrentTime||!s.youtube.videoId){notify('영상을 먼저 불러오세요.');return;}
+    const t=Number(ytPlayer.getCurrentTime())||0;s.youtube.beatOne={...(s.youtube.beatOne||{}),[s.youtube.videoId]:t};save();renderBeatOne();
+    notify(`1박 기준을 ${fmtPrecise(t)}로 저장했습니다.`);scheduleAlign(30);
+  };
+  $('youtubeBeatOneClear').onclick=()=>{if(s.youtube.beatOne)delete s.youtube.beatOne[s.youtube.videoId];save();renderBeatOne();notify('1박 기준을 지웠습니다.');};
+  document.addEventListener('beatronome:bpm-change',()=>scheduleAlign(120));
   applySyncControls();
   $('youtubeSpeedMinus').addEventListener('click',()=>applyYoutubeRate(s.youtube.rate*100-5));
   $('youtubeSpeedPlus').addEventListener('click',()=>applyYoutubeRate(s.youtube.rate*100+5));
@@ -490,8 +345,7 @@
   }
   // Metronome click level rows (YouTube card + MY FILE card) share one source
   // of truth: BeatronomeAPI click volume, which is the Sound tab's volume.
-  const clickRows=[{range:'youtubeClickVolume',out:'youtubeClickVolumeOut',minus:'youtubeClickVolumeMinus',plus:'youtubeClickVolumePlus',dragging:false},
-                   {range:'localClickVolume',out:'localClickVolumeOut',minus:'localClickVolumeMinus',plus:'localClickVolumePlus',dragging:false}];
+  const clickRows=[{range:'youtubeClickVolume',out:'youtubeClickVolumeOut',minus:'youtubeClickVolumeMinus',plus:'youtubeClickVolumePlus',dragging:false}];
   function renderClickRows(){
     const c=Number(window.BeatronomeAPI?.getClickVolume?.());if(!Number.isFinite(c))return;
     for(const r of clickRows){const el=$(r.range);if(!el)continue;if(!r.dragging)el.value=String(c);$(r.out).textContent=`${c}%`;paintVolumeRange(el);}
@@ -504,22 +358,6 @@
     for(const t of ['pointerup','pointercancel','blur'])el.addEventListener(t,()=>{r.dragging=false;});
     $(r.minus).addEventListener('click',()=>stepClickVolume(-5));$(r.plus).addEventListener('click',()=>stepClickVolume(5));
   }
-  // MY FILE music level: -/+ 5%, wide slider, mute (keeps the saved level).
-  function renderLocalVolume(){
-    const v=clamp(Math.round(Number(s.volume)||0),0,100),muted=!!s.localMuted,el=$('backingVolume');
-    if(!el)return;if(document.activeElement!==el)el.value=String(v);paintVolumeRange(el);
-    $('backingVolumeValue').textContent=muted?'음소거':`${v}%`;
-    const m=$('backingMuteToggle');m.textContent=(muted||v===0)?'🔇':'🔊';m.setAttribute('aria-pressed',String(muted));m.setAttribute('aria-label',muted?'음악 음소거 해제':'음악 음소거');
-    $('localVolumeCard').classList.toggle('yt-muted',muted);
-  }
-  function setLocalVolume(v){
-    s.volume=clamp(Math.round(Number(v)||0),0,100);
-    if(s.volume>0&&s.localMuted)s.localMuted=false;
-    save();applyLocalSettings();renderLocalVolume();
-  }
-  $('backingVolumeMinus').addEventListener('click',()=>setLocalVolume((Number(s.volume)||0)-5));
-  $('backingVolumePlus').addEventListener('click',()=>setLocalVolume((Number(s.volume)||0)+5));
-  $('backingMuteToggle').addEventListener('click',()=>{s.localMuted=!s.localMuted;if(!s.localMuted&&!(Number(s.volume)>0))s.volume=50;save();applyLocalSettings();renderLocalVolume();});
   $('youtubeVolume').addEventListener('pointerdown',()=>{ytVolumeDragging=true;});
   $('youtubeVolume').addEventListener('input',e=>{ytVolumeDragging=true;paintVolumeRange(e.target);setYoutubeVolume(e.target.value,false);});
   $('youtubeVolume').addEventListener('change',e=>{ytVolumeDragging=false;setYoutubeVolume(e.target.value,true);});
@@ -528,7 +366,7 @@
   $('youtubeVolumePlus').addEventListener('click',()=>setYoutubeVolume((ytVolumeValue()??100)+5));
   $('youtubeVolumeMute').addEventListener('click',toggleYoutubeMute);
   document.addEventListener('beatronome:click-volume',()=>renderClickRows());
-  renderYoutubeVolume();renderLocalVolume();
+  renderYoutubeVolume();
   // User-facing loop timing is mm:ss or hh:mm:ss, not fractional seconds.
   const formatLoopTime=value=>{
     const n=Math.max(0,Math.floor(Number(value)||0)),h=Math.floor(n/3600),m=Math.floor(n%3600/60),sec=n%60;
@@ -574,9 +412,11 @@
     }
     s.youtube.loopA=a;
     s.youtube.loopB=b;
-    // Applying the segment is a deliberate action: enable looping immediately.
+    // Applying the segment is a deliberate action: enable looping and play from START immediately (v0.24).
     s.youtube.loopOn=true;save();renderYoutubeLoop();
-    notify(`Loop 설정: ${formatLoopTime(s.youtube.loopA)} → ${formatLoopTime(s.youtube.loopB)}`);
+    if(s.youtube.metroTogether)startYoutubeMetro(); // inside the tap, before the cross-origin play call
+    ytSeek(a);try{ytPlayer.playVideo();}catch{}
+    notify(`Loop ${formatLoopTime(s.youtube.loopA)} → ${formatLoopTime(s.youtube.loopB)} · 시작 위치부터 재생`);
     return true;
   }
   $('youtubeLoopApply').onclick=applyYoutubeLoopSeconds;
@@ -616,12 +456,12 @@
     renderYoutubeLoop();
     youtubeMetroStatus('메트로놈 OFF · 영상은 계속 재생됩니다.');
   };
-  $('youtubeBack5').onclick=()=>ytPlayer?.seekTo?.(Math.max(0,(ytPlayer.getCurrentTime?.()||0)-5),true);$('youtubeForward5').onclick=()=>ytPlayer?.seekTo?.((ytPlayer.getCurrentTime?.()||0)+5,true);$('youtubeSeek').oninput=e=>{const d=ytPlayer?.getDuration?.()||0;if(d)ytPlayer.seekTo(Number(e.target.value)/1000*d,true);};$('youtubeSetA').onclick=()=>{if(!ytPlayer)return;s.youtube.loopA=ytPlayer.getCurrentTime();if(Number.isFinite(s.youtube.loopB)&&s.youtube.loopB<=s.youtube.loopA)s.youtube.loopB=null;save();renderYoutubeLoop();};$('youtubeSetB').onclick=()=>{if(!ytPlayer)return;s.youtube.loopB=ytPlayer.getCurrentTime();if(!Number.isFinite(s.youtube.loopA))s.youtube.loopA=0;if(s.youtube.loopB<=s.youtube.loopA+.05){notify('END는 START보다 뒤여야 합니다.');s.youtube.loopB=null;}save();renderYoutubeLoop();};$('youtubeLoopToggle').onclick=()=>{s.youtube.loopOn=!s.youtube.loopOn;save();renderYoutubeLoop();};$('youtubeLoopClear').onclick=()=>{s.youtube.loopA=s.youtube.loopB=null;s.youtube.loopOn=false;save();renderYoutubeLoop();};$('youtubeMetroTogether').onchange=e=>{
+  $('youtubeBack5').onclick=()=>ytSeek((ytPlayer?.getCurrentTime?.()||0)-5);$('youtubeForward5').onclick=()=>ytSeek((ytPlayer?.getCurrentTime?.()||0)+5);$('youtubeSeek').oninput=e=>{const d=ytPlayer?.getDuration?.()||0;if(d)ytSeek(Number(e.target.value)/1000*d);};$('youtubeSetA').onclick=()=>{if(!ytPlayer)return;s.youtube.loopA=ytPlayer.getCurrentTime();if(Number.isFinite(s.youtube.loopB)&&s.youtube.loopB<=s.youtube.loopA)s.youtube.loopB=null;save();renderYoutubeLoop();};$('youtubeSetB').onclick=()=>{if(!ytPlayer)return;s.youtube.loopB=ytPlayer.getCurrentTime();if(!Number.isFinite(s.youtube.loopA))s.youtube.loopA=0;if(s.youtube.loopB<=s.youtube.loopA+.05){notify('END는 START보다 뒤여야 합니다.');s.youtube.loopB=null;}save();renderYoutubeLoop();};$('youtubeLoopToggle').onclick=()=>{s.youtube.loopOn=!s.youtube.loopOn;save();renderYoutubeLoop();};$('youtubeLoopClear').onclick=()=>{s.youtube.loopA=s.youtube.loopB=null;s.youtube.loopOn=false;save();renderYoutubeLoop();};$('youtubeMetroTogether').onchange=e=>{
     s.youtube.metroTogether=e.target.checked;save();
     if(!s.youtube.metroTogether)stopYoutubeMetro();
     else if(ytPlayer?.getPlayerState?.()===YT.PlayerState.PLAYING)startYoutubeMetro();
     else youtubeMetroStatus('ON · “영상 + 메트로놈”을 누르면 두 소리를 시작합니다.');
-  };$('youtubeAddMarker').onclick=()=>addMarker('youtube');
+  };$('youtubeAddMarker').onclick=addMarker;
 
   function validateBackup(data){
     if(!data||typeof data!=='object'||Array.isArray(data))return false;
@@ -633,12 +473,8 @@
   }
   window.BeatronomeBackingAPI={
     // v0.20: tells the auto-updater why a reload would interrupt the user.
-    // A selected local file cannot be restored after a reload (no file access),
-    // so it blocks the automatic reload even while paused.
     getUpdateBlocker:()=>{
       try{
-        if(!$('backingMedia').paused)return 'MY FILE 재생 중';
-        if(objectUrl)return 'MY FILE 음원이 열려 있음';
         // (both sides are undefined before a player exists — compare only a real state)
         const yState=ytPlayer&&typeof ytPlayer.getPlayerState==='function'?ytPlayer.getPlayerState():null;
         if(yState!==null&&yState===window.YT?.PlayerState?.PLAYING)return 'YouTube 재생 중';
@@ -651,22 +487,20 @@
       if(!validateBackup(data))throw new Error('잘못된 Backing 데이터');
       s={...structuredClone(defaults),...JSON.parse(JSON.stringify(data)),
         youtube:{...defaults.youtube,...data.youtube},trainer:{...defaults.trainer,...data.trainer}};
-      // Native selected media cannot survive a JSON import: never keep an old object URL.
-      $('backingMedia').pause();
-      if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl='';}
-      $('backingMedia').removeAttribute('src');$('backingMedia').load();localTrackKey='';
       stopYoutubeMetro();clearInterval(ytTimer);ytTimer=null;
       try{ytPlayer?.destroy?.();}catch{}ytPlayer=null;createYouTubeTarget();
       // Preserve YouTube URL metadata, but loading requires a fresh explicit user action.
       $('youtubeUrl').value=s.youtube.url||'';
       ytTrackKey=s.youtube.videoId?`yt:${s.youtube.videoId}`:'';
       $('youtubePlaceholder').classList.remove('hidden');
-      $('backingFileName').textContent='파일을 다시 선택해 주세요';
-      save();setSource(s.source||'local');applyLocalSettings();renderRecentFiles();renderMarkers('youtube');renderYoutubeLoop();renderYoutubeRate();applySyncControls();syncYouTubeClearButton();
+      save();renderMarkers();renderYoutubeLoop();renderYoutubeRate();applySyncControls();syncYouTubeClearButton();
       return true;
-    }
+    },
+    // QA hooks (no network): exercise the beat-1 grid maths with a stub player.
+    qaAlign:(player)=>{const saved=ytPlayer;ytPlayer=player;try{return alignToVideo();}finally{ytPlayer=saved;}},
+    qaSetBeatOne:(videoId,t)=>{s.youtube.videoId=videoId;s.youtube.beatOne={...(s.youtube.beatOne||{}),[videoId]:t};renderBeatOne();}
   };
   // initialize
-  setSource(s.source||'local');applyLocalSettings();renderRecentFiles();renderMarkers('local');renderYoutubeLoop();renderMarkers('youtube');syncYouTubeClearButton();
-  window.addEventListener('beforeunload',()=>{stopYoutubeMetro();clearInterval(ytTimer);clearTimeout(youtubeRateTimer);clearTimeout(youtubeRateStatusTimer);if(objectUrl)URL.revokeObjectURL(objectUrl);try{ctx?.close();}catch{}});
+  renderYoutubeLoop();renderMarkers();syncYouTubeClearButton();
+  window.addEventListener('beforeunload',()=>{stopYoutubeMetro();clearInterval(ytTimer);clearTimeout(youtubeRateTimer);clearTimeout(youtubeRateStatusTimer);});
 })();

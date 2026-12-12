@@ -1,3 +1,9 @@
+# Historical QA harnesses — v0.24 (2026-12-12)
+
+- v0.23 현행 4종 보관 → 루트 `QA_V024_*`. MY FILE 삭제로 `QA_V0174_AUDIO.py`, `QA_V018_WAVEFORM.py`, `QA_V020_PRACTICE_UI.py` 보관. 신규 `QA_V024_GROOVE_TIMING.py`, `QA_V024_YOUTUBE_BEAT1.py`.
+
+---
+
 # Historical QA harnesses — v0.23 (2026-12-12)
 
 - v0.22 현행 4종 보관 → 루트 `QA_V023_*`. `QA_V022_LAYOUT.py`(팝업 섹션 검사 추가)·`QA_V022_CLICK_SOUNDS.py`는 루트 유지.

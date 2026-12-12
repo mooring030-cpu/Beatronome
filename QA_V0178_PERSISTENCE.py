@@ -8,7 +8,7 @@ s=BeautifulSoup((root/'index.html').read_text(encoding='utf-8'),'html.parser')
 for el in s.select('script[src],link[href],img[src]'):el.decompose()
 st=s.new_tag('style');st.string=(root/'beatronome.bundle.css').read_text(encoding='utf-8');s.head.append(st)
 html=str(s)
-files=['cloud-config.js','app.js','pitch-shifter.js','backing.js','knowledge.js','quality.js','ux-v016.js']
+files=['cloud-config.js','app.js','backing.js','knowledge.js','quality.js','ux-v016.js']
 with sync_playwright() as p:
  browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  context=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)

@@ -18,7 +18,7 @@ with sync_playwright() as pw:
  pg.on('pageerror',lambda e:errors.append(str(e)[:260]))
  pg.set_content(str(s))
  pg.evaluate('''()=>{let m=new Map();const st={getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),clear:()=>m.clear()};Object.defineProperty(window,'localStorage',{configurable:true,value:st});Object.defineProperty(window,'sessionStorage',{configurable:true,value:st});st.setItem('beatronome-onboarding-done','1')}''')
- for file in ['cloud-config.js','app.js','pitch-shifter.js','backing.js','knowledge.js','quality.js','ux-v016.js']:pg.add_script_tag(content=(p/file).read_text())
+ for file in ['cloud-config.js','app.js','backing.js','knowledge.js','quality.js','ux-v016.js']:pg.add_script_tag(content=(p/file).read_text())
  pg.locator('#playButton').click()
  pg.wait_for_timeout(400)
  running=pg.evaluate('window.BeatronomeAPI.isPlaying()');checks.append(('START sets playing',running))

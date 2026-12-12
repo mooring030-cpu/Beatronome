@@ -111,29 +111,29 @@ def main():
             return check
         results.append(scenario(b, base, new_dir, playing, 'metronome playing'))
 
-        def local_file(pg):
+        # v0.24: MY FILE was removed; the third case is now typing in a text field (also an update blocker).
+        def typing(pg):
             pg.evaluate("window.BeatronomeAPI.switchTab('practice')")
-            pg.evaluate("document.getElementById('backingSourceTabs').querySelector('[data-source=local]').click()")
-            pg.set_input_files('#backingFile', str(song)); pg.wait_for_timeout(600)
+            pg.click('#youtubeUrl'); pg.keyboard.type('https://youtu.be/'); pg.wait_for_timeout(300)
             def check(pg):
                 pg.wait_for_timeout(9000)
                 held = version(pg) == BASE_VER
                 banner = pg.evaluate("(()=>{const b=document.getElementById('appUpdateBanner');return b&&!b.classList.contains('hidden')?b.textContent:''})()")
-                diag = pg.evaluate("({blocker:window.BeatronomeBackingAPI?.getUpdateBlocker?.(),ctrl:!!navigator.serviceWorker.controller,ver:window.BeatronomeAPI?.getVersion?.()})")
+                diag = pg.evaluate("({active:document.activeElement?.id,ctrl:!!navigator.serviceWorker.controller,ver:window.BeatronomeAPI?.getVersion?.()})")
                 if banner: pg.click('#appUpdateNow')
                 after = wait_version(pg, NEW_VER, 15000)
-                return {'kept_open_file_no_reload': held, 'banner': banner, 'updated_on_button': after, 'diag': diag}
+                return {'kept_typing_no_reload': held, 'banner': banner, 'updated_on_button': after, 'diag': diag}
             return check
-        results.append(scenario(b, base, new_dir, local_file, 'MY FILE open'))
+        results.append(scenario(b, base, new_dir, typing, 'typing in a field'))
         b.close()
     srv.shutdown()
     print(json.dumps(results, ensure_ascii=False, indent=1))
     r0, r1, r2 = results
     assert r0['updated_without_manual_refresh'] and r0['final_version'] == NEW_VER, r0
     assert r1['kept_playing_no_reload'] and '메트로놈 재생 중' in r1['banner'] and r1['updated_after_stop'], r1
-    assert r2['kept_open_file_no_reload'] and 'MY FILE' in r2['banner'] and r2['updated_on_button'], r2
+    assert r2['kept_typing_no_reload'] and '입력 중' in r2['banner'] and r2['updated_on_button'], r2
     for r in results: assert not r['errors'], r
-    print(f'QA_V020_AUTO_UPDATE: 3/3 PASS ({BASE_VER} -> {NEW_VER}: idle auto-reload, deferred while playing, deferred with open file + button)')
+    print(f'QA_V020_AUTO_UPDATE: 3/3 PASS ({BASE_VER} -> {NEW_VER}: idle auto-reload, deferred while playing, deferred while typing + button)')
 
 if __name__ == '__main__':
     main()

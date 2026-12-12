@@ -48,7 +48,7 @@ def open_youtube(browser, width, ua=None):
     pg.evaluate(STORAGE); pg.set_content(MARKUP, wait_until='domcontentloaded'); pg.wait_for_timeout(500)
     pg.evaluate("()=>{const o=document.getElementById('onboardingOverlay');if(o)o.style.setProperty('display','none','important');}")
     pg.evaluate("()=>window.BeatronomeAPI.switchTab('practice')")
-    pg.evaluate("document.getElementById('backingSourceTabs').querySelector('[data-source=youtube]').click()")
+    pass  # v0.24: practice tab is YouTube-only (no source tabs)
     pg.evaluate("document.getElementById('youtubeUrl').value='https://www.youtube.com/watch?v=dQw4w9WgXcQ';document.getElementById('youtubeLoad').click()")
     pg.wait_for_timeout(200)
     return ctx, pg, errs
