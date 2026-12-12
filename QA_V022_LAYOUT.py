@@ -68,6 +68,15 @@ def main():
                 if box['y'] < -1 or box['y'] + box['height'] > h + 1: fails.append(f'{name}: {sheet} exceeds viewport {box}')
                 if not pg.locator(f'{sheet} [data-m22-play]').is_visible(): fails.append(f'{name}: {sheet} START hidden')
                 pg.click(f'{sheet} [data-m22-close]')
+            # v0.23 hotfix: with 고급 기능 open, sheet sections keep full height (body scrolls, nothing squeezed)
+            pg.click('#openQuickSetupSheet'); pg.wait_for_timeout(100)
+            if pg.evaluate('document.body.classList.contains("simple-ui")'): pg.click('#toggleSimpleMode'); pg.wait_for_timeout(200)
+            sq = pg.evaluate("""()=>[...document.querySelectorAll('#quickSetupSheet .m22-sheet-body>*')].filter(e=>e.offsetParent).map(e=>({c:e.className.split(' ')[0],h:e.clientHeight,sh:e.scrollHeight}))""")
+            for e in sq:
+                if e['sh'] > e['h'] + 2: fails.append(f'{name}: quick setup section squeezed {e}')
+            strip = pg.locator('#quickSetupSheet .core-setting-strip').bounding_box(); sel = pg.locator('#quickSoundSelect').bounding_box()
+            if sel['x'] < strip['x'] or sel['y'] < strip['y'] or sel['y'] + sel['height'] > strip['y'] + strip['height'] + 1: fails.append(f'{name}: sound select outside its card')
+            pg.click('#toggleSimpleMode'); pg.click('#quickSetupSheet [data-m22-close]')
             if errs: fails.append(f'{name}: errors {errs[:2]}')
             report[name] = r
             if name in ('i15', 'laptop'):

@@ -1,3 +1,9 @@
+# Historical QA harnesses — v0.23 (2026-12-12)
+
+- v0.22 현행 4종 보관 → 루트 `QA_V023_*`. `QA_V022_LAYOUT.py`(팝업 섹션 검사 추가)·`QA_V022_CLICK_SOUNDS.py`는 루트 유지.
+
+---
+
 # Historical QA harnesses — v0.22 (2026-12-12)
 
 - v0.21 현행 `QA_V021_TESTS.js`, `QA_V021_REGRESSION.js`, `QA_V021_MENU_TESTS.js`, `QA_V021_BROWSER.py` 보관 → 루트 `QA_V022_*`. 신규 `QA_V022_LAYOUT.py`, `QA_V022_CLICK_SOUNDS.py`. `QA_V021_VISUAL_SYNC.py`·`QA_V018_FIRST_CLICK_AUDIO.py`는 삭제된 Classic 대신 Wood로 측정.

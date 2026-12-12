@@ -117,6 +117,13 @@ body.chain-on #tabMetronome.metro22 .m22-meter-top{display:inline}
 .m22-sheet-close{flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(216,182,107,.2);background:#0e1823;color:#e7c77f;font-size:24px;line-height:1}
 .m22-sheet-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 12px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 .m22-sheet-body>section,.m22-sheet-body>.live-change-row{margin:0!important}
+/* v0.23 hotfix: sections inside a sheet must keep their height (the body scrolls instead of squeezing them) */
+.m22-sheet-body>*{flex:0 0 auto!important;min-height:auto!important;max-height:none!important}
+.m22-sheet-body .inline-core-grid{display:grid!important;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.7fr);gap:8px;align-items:end}
+.m22-sheet-body .core-setting-strip{padding:12px 14px!important;overflow:visible!important;border-radius:18px!important;display:block!important}
+.m22-sheet-body .inline-core-grid{margin:0!important;width:100%!important}
+.m22-sheet-body .inline-core-grid>*{min-width:0!important;width:100%!important;margin:0!important}
+.m22-sheet-body .inline-sound-picker{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:800;color:#9fb0bd}
 .m22-sheet-body .inline-core-caption{display:none!important}
 .m22-sheet-body .live-change-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:18px;border:1px solid rgba(216,182,107,.12);background:#0e1823}
 .m22-sheet-body .live-change-row label{font-size:13px;font-weight:800;color:#d9cdb5}
