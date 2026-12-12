@@ -1,3 +1,13 @@
+## v0.21 (2026-12-12) — Groove voice cleanup, audible-time visuals, tuner reference tones
+
+- **Fix (사용자 보고):** Groove 장시간 무음 위험 — 클릭/드럼/기준음 한 타의 노드를 끝나면 disconnect(`releaseWhenDone`). 64초 테스트에서 생성 3,257개 중 동시 연결 최대 163개.
+- **Fix (사용자 보고):** 템포 감소 시 시각 불일치 — `audibleAudioTime()`(getOutputTimestamp/outputLatency)로 박 표시를 들리는 시각에 맞춤(v0.20은 30~50ms 앞섬), Auto Tempo BPM 숫자는 해당 마디(새 템포 간격) 시작 시 표시, STOP 시 대기열 비움, 숨김 중 시각 대기열 정리.
+- **Fix (사용자 보고):** 튜너 기준음 '둥'만 남 — 순수 사인 → PeriodicWave 정확 배음 플럭(저음 2~8배음 강조, 감쇠 필터), 재터치 시 이전 음 정리. 93개 기준음 0.27센트 이내, 250Hz 하이패스 후에도 음정 검출.
+- QA 추가: `QA_V021_GROOVE_NODES.py`, `QA_V021_VISUAL_SYNC.py`, `QA_V021_TUNER_TONES.py`. 테스트 API 추가.
+
+
+---
+
 ## v0.20 (2026-12-08) — Auto-apply updates + practice tab UI/UX
 
 - **Fix (사용자 보고):** 수동 새로고침 전까지 구버전 유지 → `controllerchange` 시 새 버전 확인, 유휴(재생·튜너·MY FILE 열림·YouTube 재생·입력 없음)이면 자동 reload, 아니면 배너+4초 재시도+복귀 시 재시도, [지금 업데이트]. 루프 방지 키는 실제 reload 직전에만 기록.

@@ -463,14 +463,14 @@
     clearTimeout(bpmPersistTimer);bpmPersistTimer=null;persist();
   }
   function persistBpmSoon(){clearTimeout(bpmPersistTimer);bpmPersistTimer=setTimeout(()=>{bpmPersistTimer=null;persist();},180);}
-  function updateBpmUiOnly(){
+  function updateBpmUiOnly(shown=state.bpm){
     const meter=getSelectedMeter();
-    if($('bpmValue'))$('bpmValue').textContent=state.bpm;
-    if($('tempoName'))$('tempoName').textContent=tempoName(state.bpm);
-    if($('mobileDockBpm'))$('mobileDockBpm').textContent=state.bpm;
-    if($('miniBpm'))$('miniBpm').textContent=state.bpm;
-    if($('focusBpm'))$('focusBpm').textContent=state.bpm;
-    if(stageMode&&$('stageBpm'))$('stageBpm').textContent=state.bpm;
+    if($('bpmValue'))$('bpmValue').textContent=shown;
+    if($('tempoName'))$('tempoName').textContent=tempoName(shown);
+    if($('mobileDockBpm'))$('mobileDockBpm').textContent=shown;
+    if($('miniBpm'))$('miniBpm').textContent=shown;
+    if($('focusBpm'))$('focusBpm').textContent=shown;
+    if(stageMode&&$('stageBpm'))$('stageBpm').textContent=shown;
     if($('meterTop')&&!state.meterChainEnabled)$('meterTop').textContent=`${meter.beats}/${meter.denominator}`;
   }
   function liveChangeBoundary(){
@@ -544,9 +544,13 @@
     }
     scheduleTick();
   }
-  function setBpm(v,{userEdit=false}={}){
+  function setBpm(v,{userEdit=false,visualAt=null}={}){
     const next=clamp(Math.round(Number(v)||state.bpm),BPM_MIN,BPM_MAX);
     if(next===state.bpm)return;
+    // Auto Tempo is decided while scheduling ahead (up to 1 s in the background):
+    // show the new number when that bar is actually heard, not early.
+    if(visualAt!==null&&playing&&!userEdit){state.bpm=next;persistBpmSoon();bpmVisualQueue.push({time:visualAt,bpm:next});return;}
+    if(userEdit)bpmVisualQueue=[];
     // Preserve phase on user BPM edits; repeated +/- holds must not retrigger
     // a click every key-repeat interval or stack a second click over the first.
     const boundary=userEdit?stableBpmChangeBoundary():null;
@@ -734,7 +738,46 @@
     $('customTuningCard').classList.toggle('hidden',state.tuner.instrument==='chromatic'||state.tuner.tuning!=='custom');const custom=$('customTuningList');custom.innerHTML='';
     if(state.tuner.instrument!=='chromatic'&&state.tuner.tuning==='custom')notes.forEach((m,i)=>{const row=document.createElement('div');row.className='custom-tune-row';row.innerHTML=`<span>${notes.length-i}현</span><div class="custom-tune-step"><button data-d="-1">−</button><strong>${noteName(m)}</strong><button data-d="1">＋</button></div>`;row.querySelectorAll('button').forEach(b=>b.onclick=()=>{state.tuner.custom[state.tuner.instrument][i]=clamp(m+Number(b.dataset.d),12,84);persist();renderTuner();});custom.appendChild(row);});
   }
-  async function playReferenceTone(midi,index=-1){await ensureAudio();const when=audioCtx.currentTime+.02,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=midiFreq(midi,state.tuner.referenceA);g.gain.setValueAtTime(.0001,when);g.gain.exponentialRampToValueAtTime(.28,when+.02);g.gain.exponentialRampToValueAtTime(.0001,when+1.25);o.connect(g).connect(master);o.start(when);o.stop(when+1.3);tunerActiveString=index;renderTuner();setTimeout(()=>{if(!tunerStream){tunerActiveString=-1;renderTuner();}},850);}
+  // v0.21: tuner reference tones. A pure sine at the fundamental was inaudible
+  // on phone/tablet speakers for bass strings (B0 31 Hz, E1 41 Hz, even E2
+  // 82 Hz is weak) — only the attack "thump" was heard. A plucked-string tone
+  // made of exact harmonics (PeriodicWave, so the period stays exactly 1/f for
+  // tuning) lets small speakers carry the pitch through its overtones.
+  let referenceVoice=null;
+  function scheduleReferencePluck(ctx,dest,when,freq,low){
+    const nyq=ctx.sampleRate/2,maxN=Math.max(1,Math.min(low?32:24,Math.floor(nyq*.9/freq)));
+    const real=new Float32Array(maxN+1),imag=new Float32Array(maxN+1),pick=low?.2:.13;
+    for(let n=1;n<=maxN;n++){
+      // bass: strong 2nd-8th partials carry pitch on small speakers; guitar: brighter 1/n^0.9
+      const base=low?(n===1?1:.95/Math.pow(n,.55)):1/Math.pow(n,.9);
+      imag[n]=base*(Math.abs(Math.sin(Math.PI*n*pick))*.85+.15); // pluck position
+    }
+    const osc=ctx.createOscillator(),lp=ctx.createBiquadFilter(),g=ctx.createGain();
+    osc.setPeriodicWave(ctx.createPeriodicWave(real,imag));osc.frequency.value=freq;
+    const dur=low?2.6:2.0,peak=low?.5:.4;
+    lp.type='lowpass';lp.Q.value=.5;
+    lp.frequency.setValueAtTime(Math.min(nyq*.9,Math.max(low?1400:2600,freq*(low?30:16))),when);
+    lp.frequency.exponentialRampToValueAtTime(Math.min(nyq*.9,Math.max(low?450:600,freq*(low?9:5))),when+dur*.8);
+    g.gain.setValueAtTime(.0001,when);g.gain.linearRampToValueAtTime(peak,when+.006);
+    g.gain.exponentialRampToValueAtTime(peak*.42,when+.35);g.gain.exponentialRampToValueAtTime(.0001,when+dur);
+    osc.connect(lp).connect(g).connect(dest);osc.start(when);osc.stop(when+dur+.03);
+    return {osc,nodes:[lp,g],gain:g};
+  }
+  function referenceToneIsLow(midi){return midi<48||String(state.tuner.instrument||'').startsWith('bass');}
+  async function playReferenceTone(midi,index=-1){
+    await ensureAudio();const when=audioCtx.currentTime+.02;
+    // A new tap replaces the ringing previous note instead of stacking on it.
+    if(referenceVoice){try{referenceVoice.gain.gain.cancelScheduledValues(when);referenceVoice.gain.gain.setTargetAtTime(.0001,when,.012);referenceVoice.osc.stop(when+.08);}catch{}}
+    const v=scheduleReferencePluck(audioCtx,master,when,midiFreq(midi,state.tuner.referenceA),referenceToneIsLow(midi));
+    referenceVoice=v;releaseWhenDone([v.osc],v.nodes);v.osc.addEventListener('ended',()=>{if(referenceVoice===v)referenceVoice=null;});
+    tunerActiveString=index;renderTuner();setTimeout(()=>{if(!tunerStream){tunerActiveString=-1;renderTuner();}},850);
+  }
+  // QA hook: render a reference tone offline (no speaker) for automated checks.
+  async function renderReferenceToneForQa(midi,sampleRate=48000,secs=1.2){
+    const ctx=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,Math.round(sampleRate*secs),sampleRate);
+    scheduleReferencePluck(ctx,ctx.destination,0,midiFreq(midi,state.tuner.referenceA),referenceToneIsLow(midi));
+    return Array.from((await ctx.startRendering()).getChannelData(0));
+  }
   function detectPitch(buffer,sampleRate){
     let rms=0;for(let i=0;i<buffer.length;i++)rms+=buffer[i]*buffer[i];rms=Math.sqrt(rms/buffer.length);const gate=(state.tuner.noiseGate||8)/1000;if(rms<gate)return null;
     const ds=2,n=Math.floor(buffer.length/ds),x=new Float32Array(n);for(let i=0;i<n;i++)x[i]=buffer[i*ds];const sr=sampleRate/ds;
@@ -922,6 +965,23 @@
     basicLoading=loading;
     return loading;
   }
+  // v0.21: every click/drum hit builds a small node graph (sources, gains,
+  // filters) that was never disconnected. Grooves create ~50 nodes/second;
+  // WebKit (iPhone/iPad Safari) does not reliably collect nodes that are still
+  // connected, so long Groove sessions could choke the audio thread until the
+  // sound dropped out. Disconnect the whole hit once all its sources ended
+  // (also fires for hits cancelled with stop()).
+  let liveVoiceNodes=0;
+  function releaseWhenDone(sources,nodes){
+    liveVoiceNodes+=nodes.length+sources.length;
+    if(!sources.length){for(const n of nodes){try{n.disconnect();}catch{}}liveVoiceNodes-=nodes.length;return;}
+    let left=sources.length,released=false;
+    const done=()=>{if(--left>0||released)return;released=true;
+      for(const n of sources){try{n.onended=null;n.disconnect();}catch{}}
+      for(const n of nodes){try{n.disconnect();}catch{}}
+      liveVoiceNodes-=nodes.length+sources.length;};
+    for(const src of sources)src.onended=done;
+  }
   function noiseBuffer(){if(noiseCache)return noiseCache;const len=Math.max(1,Math.floor(audioCtx.sampleRate*.5)),buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate),data=buf.getChannelData(0);for(let i=0;i<len;i++)data[i]=Math.random()*2-1;noiseCache=buf;return noiseCache;}
   function synthClick(when,sound,accent=false,volume=.8,role=null,bank=1){
     if(!audioCtx||!master)return [];
@@ -932,12 +992,13 @@
       // Only subdivision (weak) clicks use their subdivision-specific sample bank.
       const sampleBank=r==='weak'?bank:1;
       const buf=basicBuffers[`${sampleBank}:${r}`]||basicBuffers[`1:${r}`];
-      if(buf){const src=audioCtx.createBufferSource(),g=audioCtx.createGain();src.buffer=buf;g.gain.value=Math.max(.001,volume);src.connect(g).connect(master);src.start(when);sources.push(src);return sources;}
+      if(buf){const src=audioCtx.createBufferSource(),g=audioCtx.createGain();src.buffer=buf;g.gain.value=Math.max(.001,volume);src.connect(g).connect(master);src.start(when);sources.push(src);releaseWhenDone(sources,[g]);return sources;}
     }
-    const out=audioCtx.createGain();out.gain.setValueAtTime(.0001,when);out.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.002);out.gain.exponentialRampToValueAtTime(.0001,when+(sound==='cowbell'?.13:.07));out.connect(master);
-    const osc=(type,f0,f1,end,gain=1)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(f0,when);if(f1)o.frequency.exponentialRampToValueAtTime(f1,when+end);g.gain.setValueAtTime(gain,when);g.gain.exponentialRampToValueAtTime(.0001,when+end);o.connect(g).connect(out);o.start(when);o.stop(when+end+.02);sources.push(o);};
-    const noise=(end,gain=.25,hp=1200)=>{const src=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),g=audioCtx.createGain();src.buffer=noiseBuffer(end);f.type='highpass';f.frequency.value=hp;g.gain.setValueAtTime(gain,when);g.gain.exponentialRampToValueAtTime(.0001,when+end);src.connect(f).connect(g).connect(out);src.start(when);sources.push(src);};
+    const out=audioCtx.createGain(),nodes=[out];out.gain.setValueAtTime(.0001,when);out.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.002);out.gain.exponentialRampToValueAtTime(.0001,when+(sound==='cowbell'?.13:.07));out.connect(master);
+    const osc=(type,f0,f1,end,gain=1)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();nodes.push(g);o.type=type;o.frequency.setValueAtTime(f0,when);if(f1)o.frequency.exponentialRampToValueAtTime(f1,when+end);g.gain.setValueAtTime(gain,when);g.gain.exponentialRampToValueAtTime(.0001,when+end);o.connect(g).connect(out);o.start(when);o.stop(when+end+.02);sources.push(o);};
+    const noise=(end,gain=.25,hp=1200)=>{const src=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),g=audioCtx.createGain();nodes.push(f,g);src.buffer=noiseBuffer(end);f.type='highpass';f.frequency.value=hp;g.gain.setValueAtTime(gain,when);g.gain.exponentialRampToValueAtTime(.0001,when+end);src.connect(f).connect(g).connect(out);src.start(when);sources.push(src);};
     const hi=accent?1.22:1;switch(sound){case'wood':osc('sine',880*hi,360*hi,.06,.95);osc('sine',1320*hi,550*hi,.045,.35);break;case'digital':osc('square',1700*hi,1000*hi,.035,.45);noise(.025,.14,2800);break;case'clave':osc('sine',2200*hi,1700*hi,.04,.8);osc('sine',3300*hi,2500*hi,.025,.25);break;case'cowbell':osc('square',560*hi,null,.12,.35);osc('square',845*hi,null,.10,.25);break;case'rim':noise(.035,.45,1800);osc('triangle',1250*hi,800*hi,.035,.4);break;case'beep':osc('sine',accent?1320:880,null,.055,.85);break;default:osc('triangle',1900*hi,800*hi,.045,.75);noise(.025,.18,2200);}
+    releaseWhenDone(sources,nodes);
     return sources;
   }
 
@@ -966,9 +1027,9 @@
   function synthDrum(type,when,velocity=1){
     if(!audioCtx||!master)return [];
     const sources=[];const kit=state.groove.kit,h=state.groove.humanize/100;velocity=clamp(velocity*(1+(Math.random()-.5)*.28*h),.15,1.2);const kg=kit==='lofi'?.76:kit==='electronic'?1.02:kit==='brush'?.62:1;
-    const out=audioCtx.createGain();out.gain.setValueAtTime(Math.max(.0001,state.groove.volume*velocity*kg),when);out.connect(master);
-    const osc=(wave,f0,f1,dur,gain=1)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=wave;o.frequency.setValueAtTime(f0,when);if(f1)o.frequency.exponentialRampToValueAtTime(Math.max(1,f1),when+dur);g.gain.setValueAtTime(gain,when);g.gain.exponentialRampToValueAtTime(.0001,when+dur);o.connect(g).connect(out);o.start(when);o.stop(when+dur+.03);sources.push(o);};
-    const noise=(dur,gain=.5,hp=1000,lp=18000)=>{const src=audioCtx.createBufferSource(),hpF=audioCtx.createBiquadFilter(),lpF=audioCtx.createBiquadFilter(),g=audioCtx.createGain();src.buffer=noiseBuffer(dur);hpF.type='highpass';hpF.frequency.value=hp;lpF.type='lowpass';lpF.frequency.value=kit==='lofi'?Math.min(lp,6500):lp;g.gain.setValueAtTime(gain,when);g.gain.exponentialRampToValueAtTime(.0001,when+dur);src.connect(hpF).connect(lpF).connect(g).connect(out);src.start(when);sources.push(src);};
+    const out=audioCtx.createGain(),nodes=[out];out.gain.setValueAtTime(Math.max(.0001,state.groove.volume*velocity*kg),when);out.connect(master);
+    const osc=(wave,f0,f1,dur,gain=1)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();nodes.push(g);o.type=wave;o.frequency.setValueAtTime(f0,when);if(f1)o.frequency.exponentialRampToValueAtTime(Math.max(1,f1),when+dur);g.gain.setValueAtTime(gain,when);g.gain.exponentialRampToValueAtTime(.0001,when+dur);o.connect(g).connect(out);o.start(when);o.stop(when+dur+.03);sources.push(o);};
+    const noise=(dur,gain=.5,hp=1000,lp=18000)=>{const src=audioCtx.createBufferSource(),hpF=audioCtx.createBiquadFilter(),lpF=audioCtx.createBiquadFilter(),g=audioCtx.createGain();nodes.push(hpF,lpF,g);src.buffer=noiseBuffer(dur);hpF.type='highpass';hpF.frequency.value=hp;lpF.type='lowpass';lpF.frequency.value=kit==='lofi'?Math.min(lp,6500):lp;g.gain.setValueAtTime(gain,when);g.gain.exponentialRampToValueAtTime(.0001,when+dur);src.connect(hpF).connect(lpF).connect(g).connect(out);src.start(when);sources.push(src);};
     const decayMul=kit==='vintage'?1.18:kit==='electronic'?.82:kit==='brush'?1.35:1;
     if(type==='kick'){const start=kit==='electronic'?165:kit==='jazz'?105:135;const end=kit==='electronic'?52:42;osc('sine',start,end,.16*decayMul,.95);if(kit==='studio'||kit==='funk')noise(.018,.12,1200,6500);}
     else if(type==='snare'){noise((kit==='brush'?.22:.13)*decayMul,kit==='brush'?.55:.72,kit==='brush'?900:1200,kit==='lofi'?5200:12000);osc('triangle',kit==='electronic'?220:185,120,.08,.24);}
@@ -978,6 +1039,7 @@
     else if(type==='rim'){noise(.04,.36,1800,11000);osc('triangle',1250,780,.04,.28);}
     else if(type==='clap'){noise(.09,.46,900,11000);}
     else if(type==='cowbell'){osc('square',560,null,.13,.28);osc('square',845,null,.11,.20);}
+    releaseWhenDone(sources,nodes);
     return sources;
   }
 
@@ -1021,7 +1083,7 @@
     if(isMain)visualQueue.push({time,beat,chainIndex,chainBar});stepIndex++;const perBar=meter.beats*count;
     if(stepIndex>=perBar){stepIndex=0;barIndex++;
       if(state.meterChainEnabled&&state.meterChain.length){playbackChainBarCount++;const repeat=Math.max(1,Number(meter.repeatBars)||1);if(playbackChainBarCount>=repeat){playbackChainBarCount=0;playbackChainIndex=(playbackChainIndex+1)%state.meterChain.length;}}
-      if(t.autoTempoEnabled&&barIndex%Math.max(1,t.everyBars)===0){let next=state.bpm;if(t.tempoMode==='down')next=Math.max(t.targetBpm,state.bpm-Math.abs(t.tempoStep));else if(t.tempoMode==='pyramid'){next=state.bpm+t.tempoStep*tempoDir;if(tempoDir>0&&next>=t.targetBpm){next=t.targetBpm;tempoDir=-1;}else if(tempoDir<0&&next<=sessionBaseBpm){next=sessionBaseBpm;tempoDir=1;}}else next=Math.min(t.targetBpm,state.bpm+Math.abs(t.tempoStep));setBpm(next);}
+      if(t.autoTempoEnabled&&barIndex%Math.max(1,t.everyBars)===0){let next=state.bpm;if(t.tempoMode==='down')next=Math.max(t.targetBpm,state.bpm-Math.abs(t.tempoStep));else if(t.tempoMode==='pyramid'){next=state.bpm+t.tempoStep*tempoDir;if(tempoDir>0&&next>=t.targetBpm){next=t.targetBpm;tempoDir=-1;}else if(tempoDir<0&&next<=sessionBaseBpm){next=sessionBaseBpm;tempoDir=1;}}else next=Math.min(t.targetBpm,state.bpm+Math.abs(t.tempoStep));setBpm(next,{visualAt:time+(60/clamp(Math.round(next),BPM_MIN,BPM_MAX))*(4/meter.denominator)/count});} // the scheduler advances to the next bar with the NEW tempo
     }
     return meter;
   }
@@ -1033,7 +1095,7 @@
     // thread to prepare future audio nodes; actual clicks remain Web Audio.
     if(!clockWorkletNode&&!clockWorkletLoading&&audioCtx.audioWorklet&&window.AudioWorkletNode){
       const workletContext=audioCtx;
-      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.20')
+      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.21')
         .then(()=>{
           if(audioCtx!==workletContext||clockWorkletNode)return;
           clockWorkletNode=new AudioWorkletNode(audioCtx,'beatronome-audio-clock');
@@ -1047,7 +1109,7 @@
         .finally(()=>{if(audioCtx===workletContext)clockWorkletLoading=null;});
     }
     if(!clockWorker&&typeof Worker!=='undefined'){
-      try{clockWorker=new Worker('./clock-worker.js?v=0.20');
+      try{clockWorker=new Worker('./clock-worker.js?v=0.21');
         clockWorker.onmessage=()=>{if(playing){if(clockDriver!=='audio-worklet')clockDriver='worker';scheduleTick();}};
         clockWorker.onerror=e=>{console.warn('Scheduler worker unavailable',e.message);clockWorker?.terminate();clockWorker=null;};
       }catch(e){console.warn('Scheduler worker unavailable',e);}
@@ -1087,6 +1149,10 @@
     scheduleBusy=true;
     try{
       const now=audioCtx.currentTime;
+      // v0.21: no animation frames run while hidden, so drain stale visual
+      // events here (they used to pile up for the whole background session).
+      if(document.hidden){const cut=now-.5;if(visualQueue.length>64)visualQueue=visualQueue.filter(e=>e.time>cut);if(drumVisualQueue.length>128)drumVisualQueue=drumVisualQueue.filter(e=>e.time>cut);
+        if(bpmVisualQueue.length&&bpmVisualQueue[0].time<=now){const due=bpmVisualQueue.filter(e=>e.time<=now);bpmVisualQueue=bpmVisualQueue.filter(e=>e.time>now);updateBpmUiOnly(due[due.length-1].bpm);}}
       // An inactive window may only receive a timer once a second. Pre-buffer
       // complete metronome beats into the audio timeline before that occurs.
       // Auto Tempo uses a shorter horizon to avoid showing a future BPM early.
@@ -1183,7 +1249,7 @@
     rescheduleLiveRhythm(boundary);
     return Promise.resolve(true);
   }
-  function stop(){
+  function stop(){bpmVisualQueue=[];
     ++startAttemptId; // cancel a pending iOS unlock/first-start operation
     startPending=null; // a new user tap must not reuse a cancelled unlock
     stopPracticeLog();playing=false;normalizeNextMainClick=false;practiceTimerEndsAt=0;routineDeadlineWallAt=0;
@@ -1246,12 +1312,34 @@
       notify('연습 시간이 끝났습니다.');stop();
     }
   }
+  // v0.21: visuals follow the moment a click is HEARD, not the moment it is
+  // rendered. audioCtx.currentTime runs ahead of the speaker by the device
+  // output latency (phones: tens of ms, Bluetooth: 150-300 ms), so the beat
+  // flash/lamp fired early — most noticeable at slow tempos. Use the browser's
+  // output timestamp (or outputLatency) when available; the manual calibration
+  // slider still adds on top.
+  let bpmVisualQueue=[];
+  function audibleAudioTime(){
+    const ctx=audioCtx,now=ctx.currentTime;
+    try{
+      if(typeof ctx.getOutputTimestamp==='function'){
+        const ts=ctx.getOutputTimestamp();
+        if(ts&&ts.contextTime>0&&ts.performanceTime>0){
+          const t=ts.contextTime+(performance.now()-ts.performanceTime)/1000;
+          if(t<=now+.02&&t>=now-.6)return t;
+        }
+      }
+    }catch{}
+    const lat=(Number(ctx.outputLatency)||0)+(Number(ctx.baseLatency)||0);
+    return lat>0&&lat<.6?now-lat:now;
+  }
   function startVisualLoop(){
     cancelAnimationFrame(rafId);
     if(document.hidden)return;
-    let lastUi=0;const draw=()=>{if(!playing||!audioCtx)return;const now=audioCtx.currentTime;const visualNow=now-(state.ui.audioLatencyMs||0)/1000;elapsed=Math.max(0,now-startTime);let beatChanged=false,chainChanged=false,drumChanged=false;
+    let lastUi=0;const draw=()=>{if(!playing||!audioCtx)return;const now=audioCtx.currentTime;const visualNow=audibleAudioTime()-(state.ui.audioLatencyMs||0)/1000;elapsed=Math.max(0,now-startTime);let beatChanged=false,chainChanged=false,drumChanged=false;
       while(visualQueue.length&&visualQueue[0].time<=visualNow+.012){const e=visualQueue.shift();currentBeat=e.beat;beatChanged=true;if(state.meterChainEnabled){const mc=e.chainIndex!==visualChainIndex,rc=e.chainBar!==visualChainBarCount;visualChainIndex=e.chainIndex;visualChainBarCount=e.chainBar||0;if(mc){selectedChainIndex=clamp(e.chainIndex,0,state.meterChain.length-1);chainChanged=true;}else if(rc)renderMeterChain();}}
       while(drumVisualQueue.length&&drumVisualQueue[0].time<=visualNow+.012){currentDrumStep=drumVisualQueue.shift().step;drumChanged=true;}
+      while(bpmVisualQueue.length&&bpmVisualQueue[0].time<=visualNow+.012){updateBpmUiOnly(bpmVisualQueue.shift().bpm);}
       if(chainChanged)renderCore();else if(beatChanged){updateActiveBeat();if(state.meterChainEnabled&&currentBeat===0)renderMeterChain();pulseBeat();}if(drumChanged)updateDrumStepVisual();visualQueue=visualQueue.filter(e=>e.time>now-.3);drumVisualQueue=drumVisualQueue.filter(e=>e.time>now-.3);
       settleDeadlines();if(!playing)return;if(performance.now()-lastUi>100){updateSessionStatus();lastUi=performance.now();}rafId=requestAnimationFrame(draw);
     };rafId=requestAnimationFrame(draw);
@@ -1386,7 +1474,7 @@
   function knowledgePractice(item){captureUndo('Knowledge 연습 시작');state.groove.genreEnabled=false;state.playbackMode='metro';state.bpm=item?.bpm||100;state.subdivision=item?.type==='scale'?2:1;state.practice.countInBars=1;persist();renderAll();switchTab('metronome');notify(`${item?.label||'이론'} · ${state.bpm} BPM 연습`);}
   window.BeatronomeBridge={recordKnowledge:knowledgeRecord,toggleKnowledgeFavorite:knowledgeToggleFavorite,startKnowledgePractice:knowledgePractice,isKnowledgeFavorite:id=>(state.library.knowledgeFavorites||[]).some(x=>x.id===id),refreshKnowledgeMemory:renderKnowledgeMemory};
 
-  const APP_VERSION='0.20';
+  const APP_VERSION='0.21';
   let swRegistration=null;
   let offlinePreparing=false;
   let updateWorker=null;
@@ -1687,6 +1775,8 @@
     state.volume=pct/100;persist();renderSound();announceClickVolume();return pct;
   }
   window.BeatronomeAPI={
+    getAudioNodeStats:()=>({liveVoiceNodes}),
+    qaRenderReferenceTone:(midi,sr,secs)=>renderReferenceToneForQa(midi,sr,secs),qaDetectPitch:(arr,sr)=>detectPitch(Float32Array.from(arr),sr),qaTuningTable:()=>JSON.parse(JSON.stringify(TUNINGS)),
     getClickVolume:()=>clickVolumePercent(),setClickVolume:(v)=>setClickVolumePercent(v),
     isPlaying:()=>playing,
     start:()=>start(),

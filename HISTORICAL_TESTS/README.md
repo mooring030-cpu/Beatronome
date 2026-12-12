@@ -1,3 +1,10 @@
+# Historical QA harnesses — v0.21 (2026-12-12)
+
+- v0.20 현행 `QA_V020_TESTS.js`, `QA_V020_REGRESSION.js`, `QA_V020_MENU_TESTS.js`, `QA_V020_BROWSER.py` 보관 → 루트 `QA_V021_*`. 신규 `QA_V021_GROOVE_NODES.py`, `QA_V021_VISUAL_SYNC.py`, `QA_V021_TUNER_TONES.py`.
+
+
+---
+
 # Historical QA harnesses — v0.20 (2026-12-08)
 
 - v0.19 현행 `QA_V019_TESTS.js`, `QA_V019_REGRESSION.js`, `QA_V019_MENU_TESTS.js`, `QA_V019_BROWSER.py` 보관 → 루트 `QA_V020_*` 승계. 기능 검사 `QA_V019_YT_VOLUME.py`, `QA_V018_*` 3종은 루트에서 계속 사용. 신규: `QA_V020_AUTO_UPDATE.py`, `QA_V020_PRACTICE_UI.py`.
