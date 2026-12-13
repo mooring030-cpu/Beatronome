@@ -3331,3 +3331,27 @@ body[data-tab="tuner"] main{padding:var(--m22-top) 12px calc(var(--m22-nav-h) + 
 /* Beatronome v0.25 — Auto Tempo direction warning */
 .auto-tempo-warning{display:block;margin:0 0 10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(224,181,98,.45);background:rgba(224,181,98,.10);color:#f0d18d;font-size:12px;font-weight:700;line-height:1.5}
 .auto-tempo-warning.hidden{display:none}
+
+/* v0.27 Tuner (user report, real iPhone): the string buttons were cut off under the bottom menu.
+   The centre display now shrinks to whatever height is left (container query units), and on phones the
+   page title and the strings heading give their space back. */
+#tabTuner.tuner24 .tuner-display{flex:1 1 0!important;min-height:0!important;overflow:hidden!important;container-type:size;gap:clamp(2px,2cqh,12px)!important;padding:10px 12px!important;justify-content:space-evenly!important}
+#tabTuner.tuner24 .tuner-note{font-size:clamp(34px,24cqh,170px)!important}
+#tabTuner.tuner24 .tuner-frequency strong{font-size:clamp(18px,9cqh,34px)!important}
+#tabTuner.tuner24 .tuner-scale{font-size:10px}
+#tabTuner.tuner24 .tuner-track{height:clamp(26px,13cqh,64px)!important}
+#tabTuner.tuner24 .tuner-mic-button{min-height:clamp(42px,14cqh,56px)!important;padding-top:0!important;padding-bottom:0!important}
+#tabTuner.tuner24 .tuner-cents{font-size:clamp(14px,6cqh,22px)!important}
+#tabTuner.tuner24 .tuner-status-row{min-height:0}
+@media (max-width:620px){
+  #tabTuner.tuner24>.page-title{display:none!important}
+  #tabTuner.tuner24.active{gap:8px!important}
+  #tabTuner.tuner24 .tuner-hero{padding:8px 10px!important}
+  #tabTuner.tuner24 .tuner-select-grid label{font-size:0!important;gap:0!important}
+  #tabTuner.tuner24 .tuner-select-grid select{min-height:42px;font-size:15px}
+  #tabTuner.tuner24 .tuner-settings-toggle{min-height:36px;margin-top:6px}
+  #tabTuner.tuner24 .tuner-strings-card{padding:8px 10px!important}
+  #tabTuner.tuner24 .tuner-strings-card .section-heading{display:none!important}
+  #tabTuner.tuner24 .tuner-strings>*{min-height:58px!important;padding:4px 2px!important}
+  #tabTuner.tuner24 .tuner-string strong{font-size:26px!important;line-height:1.05}
+}
