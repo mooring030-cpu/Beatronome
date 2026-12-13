@@ -706,6 +706,7 @@
   function renderQuickPresets(){const wrap=$('quickPresetList');if(!wrap)return;const strip=wrap.closest('.quick-preset-strip');wrap.innerHTML='';strip?.classList.toggle('empty',!presets.length);if(!presets.length){wrap.innerHTML='<span class="quick-preset-empty">저장된 프리셋 없음</span>';return;}presets.slice(0,3).forEach((p,i)=>{const b=document.createElement('button');b.dataset.presetId=p.id;b.textContent=`${i+1}. ${p.name}`;b.onclick=()=>loadPreset(p);wrap.appendChild(b);});}
   function renderUiExtras(){document.body.classList.toggle('simple-ui',state.practice.simpleMode);document.body.classList.toggle('one-hand-mode',state.ui.oneHand);document.body.dataset.theme=state.ui.theme;document.body.classList.toggle('performance-ui',state.ui.performanceMode);document.body.classList.remove('ui-compact','ui-large');if(state.ui.interfaceSize==='compact')document.body.classList.add('ui-compact');if(state.ui.interfaceSize==='large')document.body.classList.add('ui-large');if($('toggleSimpleMode')){$('toggleSimpleMode').textContent=state.practice.simpleMode?'고급 기능 펼치기':'고급 기능 접기';$('toggleSimpleMode').setAttribute('aria-pressed',String(!state.practice.simpleMode));}if($('countInBars'))$('countInBars').value=state.practice.countInBars;if($('flashToggle')){$('flashToggle').classList.toggle('on',state.practice.flash);$('flashToggle').setAttribute('aria-pressed',String(state.practice.flash));}if($('vibrateToggle')){$('vibrateToggle').classList.toggle('on',state.practice.vibrate);$('vibrateToggle').setAttribute('aria-pressed',String(state.practice.vibrate));}if($('focusBpm'))$('focusBpm').textContent=state.bpm;if($('focusPlay'))$('focusPlay').textContent=playing?'Ⅱ STOP':'▶ START';if($('focusOverlay'))$('focusOverlay').classList.toggle('playing',playing);if($('bpmLock')){$('bpmLock').textContent=state.ui.bpmLocked?'LOCKED':'UNLOCKED';$('bpmLock').classList.toggle('locked',state.ui.bpmLocked);}if($('interfaceSize'))$('interfaceSize').value=state.ui.interfaceSize;if($('themeSelect'))$('themeSelect').value=state.ui.theme;if($('performanceToggle'))$('performanceToggle').classList.toggle('on',state.ui.performanceMode);renderQuickActions();renderCoreSettingSummary();if($('oneHandToggle'))$('oneHandToggle').classList.toggle('on',state.ui.oneHand);if($('stageTapToggle'))$('stageTapToggle').classList.toggle('on',state.ui.stageTapPlay);if($('oneHandDock'))$('oneHandDock').classList.toggle('hidden',!state.ui.oneHand);if($('oneHandPlay'))$('oneHandPlay').textContent=playing?'Ⅱ':'▶';if($('oneHandLock'))$('oneHandLock').classList.toggle('locked',state.ui.bpmLocked);if($('liveChangeApply'))$('liveChangeApply').value=state.ui.changeApply||'now';if($('latencyCalibration')){$('latencyCalibration').value=state.ui.audioLatencyMs;$('latencyCalibrationOut').textContent=`${state.ui.audioLatencyMs>0?'+':''}${state.ui.audioLatencyMs} ms`;}if(stageMode)renderStage();renderVisualBeat();renderQuickPresets();if($('quickSoundSelect')){$('quickSoundSelect').value=state.sound;}if($('vibrateToggle')){const supported=typeof navigator.vibrate==='function';$('vibrateToggle').disabled=!supported;$('vibrateToggle').setAttribute('aria-label',supported?'진동 켜기 또는 끄기':'이 기기에서 진동 미지원');if($('vibrateAvailability'))$('vibrateAvailability').textContent=supported?'':'이 브라우저는 웹 진동을 지원하지 않습니다.';}$$('[data-core-tab]').forEach(b=>b.classList.toggle('selected',document.querySelector(`#tab${b.dataset.coreTab[0].toUpperCase()+b.dataset.coreTab.slice(1)}`)?.classList.contains('active')));renderM22Extras();}
   function renderTraining(){
+    {const w=autoTempoWarning(),el=$('autoTempoWarning');if(el){el.textContent=w;el.classList.toggle('hidden',!w);}}
     const t=state.training;$$('[data-toggle]').forEach(btn=>{const k=btn.dataset.toggle;btn.classList.toggle('on',!!t[k]);btn.setAttribute('aria-pressed',String(!!t[k]));btn.setAttribute('aria-label',`${btn.closest('.training-row')?.querySelector('.training-row-copy strong')?.textContent||k} ${t[k]?'켜짐':'꺼짐'}`);const body=document.querySelector(`[data-body="${k}"]`);if(body)body.classList.toggle('hidden',!t[k]);btn.closest('.training-row')?.classList.toggle('enabled',!!t[k]);});
     $('randomMute').value=t.randomMute;$('randomMuteOut').textContent=`${t.randomMute}%`;setRangeStyle($('randomMute'),0,90,t.randomMute);
     $('gradualTarget').value=t.gradualTarget;$('gradualTargetOut').textContent=`${t.gradualTarget}% 목표`;setRangeStyle($('gradualTarget'),10,100,t.gradualTarget);
@@ -1152,7 +1153,7 @@
     if(isMain)visualQueue.push({time,beat,chainIndex,chainBar});stepIndex++;const perBar=meter.beats*count;
     if(stepIndex>=perBar){stepIndex=0;barIndex++;
       if(state.meterChainEnabled&&state.meterChain.length){playbackChainBarCount++;const repeat=Math.max(1,Number(meter.repeatBars)||1);if(playbackChainBarCount>=repeat){playbackChainBarCount=0;playbackChainIndex=(playbackChainIndex+1)%state.meterChain.length;}}
-      if(t.autoTempoEnabled&&barIndex%Math.max(1,t.everyBars)===0){let next=state.bpm;if(t.tempoMode==='down')next=Math.max(t.targetBpm,state.bpm-Math.abs(t.tempoStep));else if(t.tempoMode==='pyramid'){next=state.bpm+t.tempoStep*tempoDir;if(tempoDir>0&&next>=t.targetBpm){next=t.targetBpm;tempoDir=-1;}else if(tempoDir<0&&next<=sessionBaseBpm){next=sessionBaseBpm;tempoDir=1;}}else next=Math.min(t.targetBpm,state.bpm+Math.abs(t.tempoStep));setBpm(next,{visualAt:time+(60/clamp(Math.round(next),BPM_MIN,BPM_MAX))*(4/meter.denominator)/count});} // the scheduler advances to the next bar with the NEW tempo
+      if(t.autoTempoEnabled&&barIndex%Math.max(1,t.everyBars)===0){const next=nextAutoTempoBpm();if(next!==state.bpm)setBpm(next,{visualAt:time+(60/clamp(Math.round(next),BPM_MIN,BPM_MAX))*(4/meter.denominator)/count});} // the scheduler advances to the next bar with the NEW tempo
     }
     return meter;
   }
@@ -1164,7 +1165,7 @@
     // thread to prepare future audio nodes; actual clicks remain Web Audio.
     if(!clockWorkletNode&&!clockWorkletLoading&&audioCtx.audioWorklet&&window.AudioWorkletNode){
       const workletContext=audioCtx;
-      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.24')
+      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.25')
         .then(()=>{
           if(audioCtx!==workletContext||clockWorkletNode)return;
           clockWorkletNode=new AudioWorkletNode(audioCtx,'beatronome-audio-clock');
@@ -1178,7 +1179,7 @@
         .finally(()=>{if(audioCtx===workletContext)clockWorkletLoading=null;});
     }
     if(!clockWorker&&typeof Worker!=='undefined'){
-      try{clockWorker=new Worker('./clock-worker.js?v=0.24');
+      try{clockWorker=new Worker('./clock-worker.js?v=0.25');
         clockWorker.onmessage=()=>{if(playing){if(clockDriver!=='audio-worklet')clockDriver='worker';scheduleTick();}};
         clockWorker.onerror=e=>{console.warn('Scheduler worker unavailable',e.message);clockWorker?.terminate();clockWorker=null;};
       }catch(e){console.warn('Scheduler worker unavailable',e);}
@@ -1186,6 +1187,26 @@
     if(clockWorkletNode&&clockWorkletGain){try{clockWorkletNode.disconnect();}catch{}clockWorkletNode.connect(clockWorkletGain);}
     clockWorkletNode?.port.postMessage({type:'start'});
     clockWorker?.postMessage({type:'start'});
+  }
+  // v0.25 Auto Tempo: one rule for both scheduler paths. It only ever moves ONE step toward the target.
+  // v0.24 and earlier used min(target, bpm+step) for '증가': with a target BELOW the current tempo
+  // (e.g. 110 → target 60) the first change jumped straight down to the target, so '증가' made it slower.
+  function nextAutoTempoBpm(){
+    const t=state.training,step=Math.max(1,Math.abs(Number(t.tempoStep)||1)),bpm=state.bpm,target=clamp(Math.round(Number(t.targetBpm)||bpm),BPM_MIN,BPM_MAX);
+    if(t.tempoMode==='down')return bpm>target?Math.max(target,bpm-step):bpm;
+    if(t.tempoMode==='pyramid'){
+      const lo=Math.min(sessionBaseBpm,target),hi=Math.max(sessionBaseBpm,target);if(lo===hi)return bpm;
+      let next=bpm+step*tempoDir;
+      if(next>=hi){next=hi;tempoDir=-1;}else if(next<=lo){next=lo;tempoDir=1;}
+      return next;
+    }
+    return bpm<target?Math.min(target,bpm+step):bpm;
+  }
+  function autoTempoWarning(){
+    const t=state.training;if(!t.autoTempoEnabled)return '';
+    if(t.tempoMode==='up'&&t.targetBpm<=state.bpm)return `목표 ${t.targetBpm} BPM이 현재 ${state.bpm} BPM보다 낮아 '증가'가 진행되지 않습니다. 목표를 올리거나 '감소'를 고르세요.`;
+    if(t.tempoMode==='down'&&t.targetBpm>=state.bpm)return `목표 ${t.targetBpm} BPM이 현재 ${state.bpm} BPM보다 높아 '감소'가 진행되지 않습니다. 목표를 내리거나 '증가'를 고르세요.`;
+    return '';
   }
   function advanceMissedStep(){
     const meter=getPlaybackMeter(),sub=(SUBDIVISIONS[state.subdivision]||SUBDIVISIONS[1]);
@@ -1200,14 +1221,7 @@
       }
       const t=state.training;
       if(t.autoTempoEnabled&&barIndex%Math.max(1,t.everyBars)===0){
-        let next=state.bpm;
-        if(t.tempoMode==='down')next=Math.max(t.targetBpm,state.bpm-Math.abs(t.tempoStep));
-        else if(t.tempoMode==='pyramid'){
-          next=state.bpm+t.tempoStep*tempoDir;
-          if(tempoDir>0&&next>=t.targetBpm){next=t.targetBpm;tempoDir=-1;}
-          else if(tempoDir<0&&next<=sessionBaseBpm){next=sessionBaseBpm;tempoDir=1;}
-        }else next=Math.min(t.targetBpm,state.bpm+Math.abs(t.tempoStep));
-        setBpm(next);
+        const next=nextAutoTempoBpm();if(next!==state.bpm)setBpm(next);
       }
     }
     return (60/state.bpm)*(4/meter.denominator)/sub.count;
@@ -1266,7 +1280,7 @@
     stepIndex=0;barIndex=0;normalizeNextMainClick=false;playbackChainIndex=0;playbackChainBarCount=0;
     visualChainIndex=state.meterChainEnabled?0:-1;visualChainBarCount=0;
     selectedChainIndex=state.meterChainEnabled?0:selectedChainIndex;
-    sessionBaseBpm=state.bpm;tempoDir=state.training.tempoMode==='down'?-1:1;
+    sessionBaseBpm=state.bpm;tempoDir=state.training.tempoMode==='down'||(state.training.tempoMode==='pyramid'&&state.training.targetBpm<state.bpm)?-1:1;{const w=autoTempoWarning();if(w)setTimeout(()=>notify(w),400);}
     const firstTime=audioCtx.currentTime+.07,firstMeter=getPlaybackMeter();
     const firstBeatDur=(60/state.bpm)*(4/firstMeter.denominator),ci=state.practice.countInBars||0;
     visualQueue=[];drumVisualQueue=[];
@@ -1557,7 +1571,7 @@
   function knowledgePractice(item){captureUndo('Knowledge 연습 시작');state.groove.genreEnabled=false;state.playbackMode='metro';state.bpm=item?.bpm||100;state.subdivision=item?.type==='scale'?2:1;state.practice.countInBars=1;persist();renderAll();switchTab('metronome');notify(`${item?.label||'이론'} · ${state.bpm} BPM 연습`);}
   window.BeatronomeBridge={recordKnowledge:knowledgeRecord,toggleKnowledgeFavorite:knowledgeToggleFavorite,startKnowledgePractice:knowledgePractice,isKnowledgeFavorite:id=>(state.library.knowledgeFavorites||[]).some(x=>x.id===id),refreshKnowledgeMemory:renderKnowledgeMemory};
 
-  const APP_VERSION='0.24';
+  const APP_VERSION='0.25';
   let swRegistration=null;
   let offlinePreparing=false;
   let updateWorker=null;

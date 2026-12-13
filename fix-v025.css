@@ -1,0 +1,3 @@
+/* Beatronome v0.25 — Auto Tempo direction warning */
+.auto-tempo-warning{display:block;margin:0 0 10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(224,181,98,.45);background:rgba(224,181,98,.10);color:#f0d18d;font-size:12px;font-weight:700;line-height:1.5}
+.auto-tempo-warning.hidden{display:none}
