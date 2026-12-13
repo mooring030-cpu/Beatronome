@@ -157,9 +157,9 @@
     return Array.from({length:beats},(_,i)=>['accent','normal','mute'].includes(pattern?.[i])?pattern[i]:(i===0?'accent':'normal'));
   }
   function normalizeMeter(m){
-    const beats=clamp(Number(m?.beats)||4,1,16);
+    const beats=clamp(Math.round(Number(m?.beats))||4,1,16);
     const denominator=[2,4,8,16].includes(Number(m?.denominator))?Number(m.denominator):4;
-    return {id:m?.id||uid(),beats,denominator,repeatBars:clamp(Number(m?.repeatBars)||1,1,32),pattern:normalizePattern(m?.pattern,beats)};
+    return {id:m?.id||uid(),beats,denominator,repeatBars:clamp(Math.round(Number(m?.repeatBars))||1,1,32),pattern:normalizePattern(m?.pattern,beats)};
   }
   function normalizeDrumInstrument(v, fallback){
     return {
@@ -170,7 +170,7 @@
   }
   function deepMerge(base,obj){
     const merged={...base,...(obj||{}),training:{...base.training,...(obj?.training||{})},groove:{...base.groove,...(obj?.groove||{})},tuner:{...base.tuner,...(obj?.tuner||{}),custom:{...base.tuner.custom,...(obj?.tuner?.custom||{})}},practice:{...base.practice,...(obj?.practice||{})},ui:{...base.ui,...(obj?.ui||{})},library:{routines:Array.isArray(obj?.library?.routines)?obj.library.routines:[],setlists:Array.isArray(obj?.library?.setlists)?obj.library.setlists:[],meterChainPresets:Array.isArray(obj?.library?.meterChainPresets)?obj.library.meterChainPresets:[],knowledgeFavorites:Array.isArray(obj?.library?.knowledgeFavorites)?obj.library.knowledgeFavorites:[],knowledgeRecent:Array.isArray(obj?.library?.knowledgeRecent)?obj.library.knowledgeRecent:[],practiceLogs:(obj?.library?.practiceLogs&&typeof obj.library.practiceLogs==='object')?obj.library.practiceLogs:{}}};
-    merged.beatsPerBar=clamp(Number(merged.beatsPerBar)||4,1,16);
+    merged.beatsPerBar=clamp(Math.round(Number(merged.beatsPerBar))||4,1,16);
     merged.denominator=[2,4,8,16].includes(Number(merged.denominator))?Number(merged.denominator):4;
     merged.pattern=normalizePattern(obj?.pattern||base.pattern,merged.beatsPerBar);
     merged.meterChain=Array.isArray(obj?.meterChain)?obj.meterChain.map(normalizeMeter):[];
@@ -194,6 +194,14 @@
     // Normalize old saved states, imported presets and cloud-synced settings alike.
     const training=merged.training;
     for(const key of ['randomMuteEnabled','internalEnabled','autoTempoEnabled','timerEnabled','gradualEnabled'])training[key]=training[key]===true;
+    // v0.25: every numeric/enum training value is validated here too, so presets, set lists, routines,
+    // backups and cloud data can never feed NaN/0/out-of-range values into the scheduler.
+    const num=(v,def,lo,hi)=>{const n=Math.round(Number(v));return clamp(Number.isFinite(n)?n:def,lo,hi);};
+    training.tempoStep=num(training.tempoStep,5,1,20);training.everyBars=num(training.everyBars,4,1,16);training.targetBpm=num(training.targetBpm,160,BPM_MIN,BPM_MAX);
+    training.tempoMode=['up','down','pyramid'].includes(training.tempoMode)?training.tempoMode:'up';
+    training.randomMute=num(training.randomMute,25,0,90);training.gradualTarget=num(training.gradualTarget,70,10,100);training.gradualSeconds=num(training.gradualSeconds,120,10,3600);training.timerMinutes=num(training.timerMinutes,10,1,180);
+    merged.bpm=num(merged.bpm,120,BPM_MIN,BPM_MAX);merged.volume=clamp(Number.isFinite(Number(merged.volume))?Number(merged.volume):.8,0,1);
+    merged.ui.changeApply=['now','nextBeat','nextBar'].includes(merged.ui.changeApply)?merged.ui.changeApply:'now';
     training.soundBars=clamp(Math.round(Number(training.soundBars)||4),1,16);
     training.muteBars=clamp(Math.round(Number(training.muteBars)||2),1,16);
     if(merged.practice.simpleMode||!merged.practice.trainingExpanded)training.internalEnabled=false;
@@ -561,7 +569,10 @@
     // Auto Tempo is decided while scheduling ahead (up to 1 s in the background):
     // show the new number when that bar is actually heard, not early.
     if(visualAt!==null&&playing&&!userEdit){state.bpm=next;persistBpmSoon();bpmVisualQueue.push({time:visualAt,bpm:next});return;}
-    if(userEdit)bpmVisualQueue=[];
+    if(userEdit){bpmVisualQueue=[];
+      // v0.26: a manual BPM change during Auto Tempo becomes the new starting point (Pyramid used to snap back
+      // to the old start BPM, e.g. 150 → 180 in one bar).
+      if(playing){sessionBaseBpm=next;const t=state.training;tempoDir=t.tempoMode==='down'||(t.tempoMode==='pyramid'&&t.targetBpm<next)?-1:1;}}
     // Preserve phase on user BPM edits; repeated +/- holds must not retrigger
     // a click every key-repeat interval or stack a second click over the first.
     const boundary=userEdit?stableBpmChangeBoundary():null;
@@ -1068,9 +1079,11 @@
     const cutoff=(audioCtx?.currentTime||0)-.5;
     if(scheduledMetroSources.length>96)scheduledMetroSources=scheduledMetroSources.filter(x=>x.time>cutoff);
   }
+  // QA only: when a test page sets window.__beatronomeQaLog = [], the scheduler records what it plays.
+  function qaLog(entry){const log=window.__beatronomeQaLog;if(Array.isArray(log)&&log.length<20000)log.push(entry);}
   function cancelFutureMetroSources(fromTime=null){
     if(!audioCtx){scheduledMetroSources=[];return;}
-    const now=fromTime===null?audioCtx.currentTime+.006:fromTime-.002;
+    const now=fromTime===null?audioCtx.currentTime+.006:fromTime-.002;qaLog({k:'cancel',t:now});
     scheduledMetroSources.forEach(entry=>{
       if(entry.time>now)entry.sources.forEach(node=>{try{node.stop();}catch{}});
     });
@@ -1150,6 +1163,7 @@
       const roleGain=role==='strong'?1.18:role==='normal'?.86:.38;
       rememberMetroSources(time,synthClick(time,state.sound,role==='strong',state.volume*roleGain,role,subInfo.bank));
     }
+    qaLog({k:'step',t:time,beat,sub,main:isMain,aud:audible&&['metro','both'].includes(state.playbackMode),pat,bpm:state.bpm,den:meter.denominator,beats:meter.beats,count,mask:subInfo.mask.join(''),bar:barIndex,chain:chainIndex,tm:trainingMuted});
     if(isMain)visualQueue.push({time,beat,chainIndex,chainBar});stepIndex++;const perBar=meter.beats*count;
     if(stepIndex>=perBar){stepIndex=0;barIndex++;
       if(state.meterChainEnabled&&state.meterChain.length){playbackChainBarCount++;const repeat=Math.max(1,Number(meter.repeatBars)||1);if(playbackChainBarCount>=repeat){playbackChainBarCount=0;playbackChainIndex=(playbackChainIndex+1)%state.meterChain.length;}}
@@ -1165,7 +1179,7 @@
     // thread to prepare future audio nodes; actual clicks remain Web Audio.
     if(!clockWorkletNode&&!clockWorkletLoading&&audioCtx.audioWorklet&&window.AudioWorkletNode){
       const workletContext=audioCtx;
-      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.25')
+      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.26')
         .then(()=>{
           if(audioCtx!==workletContext||clockWorkletNode)return;
           clockWorkletNode=new AudioWorkletNode(audioCtx,'beatronome-audio-clock');
@@ -1179,7 +1193,7 @@
         .finally(()=>{if(audioCtx===workletContext)clockWorkletLoading=null;});
     }
     if(!clockWorker&&typeof Worker!=='undefined'){
-      try{clockWorker=new Worker('./clock-worker.js?v=0.25');
+      try{clockWorker=new Worker('./clock-worker.js?v=0.26');
         clockWorker.onmessage=()=>{if(playing){if(clockDriver!=='audio-worklet')clockDriver='worker';scheduleTick();}};
         clockWorker.onerror=e=>{console.warn('Scheduler worker unavailable',e.message);clockWorker?.terminate();clockWorker=null;};
       }catch(e){console.warn('Scheduler worker unavailable',e);}
@@ -1288,7 +1302,7 @@
       for(let b=0;b<ci;b++)for(let beat=0;beat<firstMeter.beats;beat++){
         const time=firstTime+(b*firstMeter.beats+beat)*firstBeatDur;
         rememberMetroSources(time,synthClick(time,state.sound,beat===0,state.volume,beat===0?'strong':'normal',1));
-        visualQueue.push({time,beat,chainIndex:-1,chainBar:0,countIn:true});
+        visualQueue.push({time,beat,chainIndex:-1,chainBar:0,countIn:true});qaLog({k:'countin',t:time,beat,beats:firstMeter.beats,bpm:state.bpm,den:firstMeter.denominator});
       }
     }
     nextNoteTime=firstTime+ci*firstMeter.beats*firstBeatDur;
@@ -1358,6 +1372,8 @@
     cancelFutureMetroSources();cancelFutureDrumSources();scheduledMetroSources=[];scheduledDrumSources=[];cancelAnimationFrame(rafId);
     stepIndex=0;barIndex=0;normalizeNextMainClick=false;playbackChainIndex=0;playbackChainBarCount=0;
     visualChainIndex=-1;visualChainBarCount=0;visualQueue=[];drumVisualQueue=[];
+    // v0.26: START always begins at the first chain item, so STOP shows that item again (it kept showing the last played one).
+    if(state.meterChainEnabled)selectedChainIndex=0;
     currentBeat=-1;currentDrumStep=-1;elapsed=0;countInEndTime=0;
     renderCore();updateDrumStepVisual();
   }
@@ -1571,7 +1587,7 @@
   function knowledgePractice(item){captureUndo('Knowledge 연습 시작');state.groove.genreEnabled=false;state.playbackMode='metro';state.bpm=item?.bpm||100;state.subdivision=item?.type==='scale'?2:1;state.practice.countInBars=1;persist();renderAll();switchTab('metronome');notify(`${item?.label||'이론'} · ${state.bpm} BPM 연습`);}
   window.BeatronomeBridge={recordKnowledge:knowledgeRecord,toggleKnowledgeFavorite:knowledgeToggleFavorite,startKnowledgePractice:knowledgePractice,isKnowledgeFavorite:id=>(state.library.knowledgeFavorites||[]).some(x=>x.id===id),refreshKnowledgeMemory:renderKnowledgeMemory};
 
-  const APP_VERSION='0.25';
+  const APP_VERSION='0.26';
   let swRegistration=null;
   let offlinePreparing=false;
   let updateWorker=null;

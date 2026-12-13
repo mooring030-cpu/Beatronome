@@ -1,3 +1,9 @@
+# Historical QA harnesses — v0.26 (2026-12-13)
+
+- v0.25 현행 4종 보관 → 루트 `QA_V026_*`. 신규 `QA_V026_SIMULATION.py`.
+
+---
+
 # Historical QA harnesses — v0.25 (2026-12-13)
 
 - v0.24 현행 4종 보관 → 루트 `QA_V025_*`. 신규 `QA_V025_TEMPO_AUDIT.py`.
