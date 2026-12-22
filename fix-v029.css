@@ -1,0 +1,61 @@
+/* Beatronome v0.29 — 2·4 backbeat click + chord progression practice */
+#tabMetronome.metro22 .m22-actions{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#tabMetronome.metro22 .m22-action[data-backbeat] i{font-size:13px;font-weight:900;letter-spacing:-.5px}
+@media (max-width:620px){
+  #tabMetronome.metro22 .m22-actions{gap:6px}
+  #tabMetronome.metro22 .m22-action{justify-content:center;text-align:center;padding:0 4px}
+  #tabMetronome.metro22 .m22-action i{display:none}
+  #tabMetronome.metro22 .m22-action span{align-items:center;max-width:100%}
+  #tabMetronome.metro22 .m22-action b,#tabMetronome.metro22 .m22-action small{max-width:100%}
+}
+@media (max-width:360px){#tabMetronome.metro22 .m22-action b{font-size:11px;letter-spacing:-.4px}#tabMetronome.metro22 .m22-action small{font-size:9.5px;letter-spacing:-.3px}}
+body.backbeat-on #beatGrid .beat-dot:nth-child(odd),body.backbeat-on #grooveMetroLamps>*:nth-child(odd){opacity:.42}
+body.backbeat-on #beatGrid .beat-dot:nth-child(odd).active{opacity:.8}
+
+.chords-page.active{display:flex!important;flex-direction:column;gap:12px}
+.chords-page>.card{margin:0!important}
+.chord-stage{padding:16px!important;display:flex;flex-direction:column;gap:12px}
+.chord-place{font-size:13px;font-weight:700;color:#9fb0bd;text-align:center}
+.chord-now-row{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:12px;align-items:end}
+.chord-now-row small{display:block;font-size:12px;font-weight:700;color:#8d9caa;margin-bottom:2px}
+.chord-now strong{display:block;font-size:clamp(44px,15vw,104px);line-height:1.08;font-weight:900;letter-spacing:-.03em;color:#f3d9a4;white-space:nowrap}
+.chord-now strong.long{font-size:clamp(30px,10vw,78px)}
+.chord-next strong{display:block;font-size:clamp(20px,6vw,40px);line-height:1.2;font-weight:800;color:#b9c5cf;white-space:nowrap}
+.chord-tones{display:flex;gap:6px}
+.chord-tones span{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 2px;border-radius:12px;background:#0e1823;border:1px solid rgba(216,182,107,.14)}
+.chord-tones .root{border-color:rgba(216,182,107,.6);background:rgba(216,182,107,.12)}
+.chord-tones b{font-size:19px;color:#f2e6cc}.chord-tones small{font-size:11px;font-weight:700;color:#8d9caa}
+.chord-lamps{display:flex;gap:6px}
+.chord-lamps i{flex:1 1 0;height:8px;border-radius:99px;background:#1b2936}.chord-lamps i.on{background:#e0b562}
+.chord-transport{display:grid;grid-template-columns:48px minmax(0,1fr) 48px minmax(0,1.6fr);gap:8px;align-items:center}
+.chord-step{width:48px;height:48px;border-radius:50%;border:1px solid rgba(216,182,107,.25);background:#101b27;color:#f2e6cc;font-size:22px;font-weight:800}
+.chord-bpm{text-align:center;line-height:1.05}.chord-bpm strong{display:block;font-size:26px;font-weight:900;color:#f2e6cc}.chord-bpm small{font-size:11px;font-weight:700;color:#8d9caa}
+.chord-transport .m22-sheet-play{height:52px;width:100%}
+.chord-chart-card{padding:10px!important}
+.chord-chart{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-height:286px;overflow-y:auto;overscroll-behavior:auto;position:relative}
+.chord-bar{position:relative;min-height:58px;min-width:0;padding:18px 4px 6px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 6px;border-radius:10px;background:#0e1823;border:1px solid rgba(216,182,107,.10)}
+.chord-bar small{position:absolute;left:7px;top:4px;font-size:10px;font-weight:700;color:#72818f}
+.chord-bar b{font-size:clamp(13px,4vw,20px);font-weight:800;color:#d9cdb5;white-space:nowrap}
+.chord-bar[data-count="2"] b{font-size:clamp(11px,3.1vw,17px)}
+.chord-bar[data-count="3"] b,.chord-bar[data-count="4"] b{font-size:clamp(10px,2.7vw,14px)}
+.chord-bar.now{background:linear-gradient(145deg,#e0b562,#c99643);border-color:#f0d18d}.chord-bar.now b{color:#1a1206}.chord-bar.now small{color:#4a3512}
+.chord-settings{padding:14px!important;display:flex;flex-direction:column;gap:12px}
+.chord-selects{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chord-selects label:first-child{grid-column:1/-1}
+.chord-selects label,.chord-editor label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:#9fb0bd}
+.chord-selects select,.chord-editor input,.chord-editor textarea{width:100%;min-width:0;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid rgba(216,182,107,.2);background:#0b141d;color:#f2e6cc;font:700 16px/1.5 inherit;font-family:inherit}
+.chord-editor textarea{padding:10px 12px;resize:vertical}
+.chord-toggles{display:flex;flex-wrap:wrap;gap:8px}.chord-toggles button{flex:1 1 auto;min-height:44px}
+.chord-toggles .on{border-color:rgba(216,182,107,.65)!important;background:rgba(216,182,107,.16)!important;color:#f0d18d!important}
+.chord-editor{display:flex;flex-direction:column;gap:10px}
+.chord-help{margin:0;font-size:12px;line-height:1.5;color:#8d9caa}.chord-error{margin:0;font-size:13px;font-weight:700;color:#ff9c8f}.chord-error:empty{display:none}
+.chord-tones.hidden,.chord-editor.hidden,.chord-toggles .hidden{display:none!important}
+@media (min-width:900px){
+  .chords-page.active{display:grid!important;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}
+  .chords-page>.page-title{grid-column:1/-1}.chord-stage{grid-row:2/span 2}
+  .chord-now strong{font-size:clamp(56px,6vw,104px)}.chord-now strong.long{font-size:clamp(42px,4.4vw,78px)}.chord-next strong{font-size:clamp(24px,2.6vw,40px)}
+  .chord-bar b{font-size:18px}.chord-bar[data-count="2"] b{font-size:14px}.chord-bar[data-count="3"] b,.chord-bar[data-count="4"] b{font-size:11px}
+}
+.chords-page .acc{font-style:normal;font-size:.82em;margin:0 -.13em}
+/* The undo button inherited a white browser background under gold text and was unreadable. */
+.undo-bar button{background:#1b2936!important;color:#f0d18d!important;border:1px solid rgba(216,182,107,.4)!important;border-radius:12px!important}

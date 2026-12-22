@@ -1,3 +1,9 @@
+# Historical QA harnesses — v0.29 (2026-12-22)
+
+- v0.28 현행 4종 보관 → 루트 `QA_V029_*`. `QA_V028_FEATURE_AUDIT.py`는 루트 유지(신규 검사가 불러 씀), 신규 `QA_V029_CHORDS_BACKBEAT.py`.
+
+---
+
 # Historical QA harnesses — v0.28 (2026-12-22)
 
 - v0.27 현행 4종 보관 → 루트 `QA_V028_*`. `QA_V027_TUNER_FIT.py`는 루트 유지, 신규 `QA_V028_FEATURE_AUDIT.py`.

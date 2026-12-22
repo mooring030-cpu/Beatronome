@@ -1,3 +1,9 @@
+# Beatronome 프로젝트 현황 — v0.29 (2026-12-22)
+
+- v0.29 = 2·4박 클릭, 코드 진행 연습. 릴리스마다 `QA_V026_SIMULATION.py`, `QA_V028_FEATURE_AUDIT.py`, `QA_V029_CHORDS_BACKBEAT.py` 실행.
+
+---
+
 # Beatronome 프로젝트 현황 — v0.28 (2026-12-22)
 
 - v0.28 = 전체 기능 점검, 버그 12종 수정. `QA_V026_SIMULATION.py`(템포)와 `QA_V028_FEATURE_AUDIT.py`(기능)를 이후 릴리스마다 실행.

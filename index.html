@@ -8,10 +8,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Beatronome" />
   <title>Beatronome</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.28" />
+  <link rel="manifest" href="./manifest.webmanifest?v=0.29" />
   <link rel="icon" href="./favicon.png" type="image/png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./beatronome.bundle.css?v=0.28" />
+  <link rel="stylesheet" href="./beatronome.bundle.css?v=0.29" />
 </head>
 <body>
 <div id="app">
@@ -26,7 +26,7 @@
           <span class="m22-head-hint">박자 탭 = A · • · ×</span>
           <button class="m22-lock" id="bpmLock" title="BPM 잠금">UNLOCKED</button>
           <span class="m22-status" id="sessionStatus">READY</span>
-          <span class="hero-version">v0.28</span>
+          <span class="hero-version">v0.29</span>
         </header>
         <div class="beat-grid m22-beat-grid" id="beatGrid" aria-label="박자 패턴 (눌러서 강박·일반·무음 변경)"></div>
         <div class="m22-tempo">
@@ -66,6 +66,7 @@
           </div>
         </div>
         <div class="m22-actions">
+          <button type="button" class="m22-action" data-backbeat aria-pressed="false" aria-label="2박과 4박에서만 클릭"><i aria-hidden="true">2·4</i><span><b>2·4박</b><small>모든 박</small></span></button>
           <button type="button" class="m22-action" id="openMeterChainSheet" aria-haspopup="dialog"><i aria-hidden="true">⛓</i><span><b>Meter Chain</b><small id="meterChainActionState">OFF</small></span></button>
           <button type="button" class="m22-action" id="openQuickSetupSheet" aria-haspopup="dialog"><i aria-hidden="true">⚙</i><span><b>빠른 설정</b><small id="quickSetupActionState">Basic · 즉시</small></span></button>
           <button type="button" class="m22-action" id="openStageMode"><i aria-hidden="true">◉</i><span><b>Stage</b><small>공연 화면</small></span></button>
@@ -296,6 +297,7 @@
         <button class="more-launch card" id="openGlobalSearch"><span>⌕</span><strong>전체 검색</strong><small>기능·프리셋·지식 빠른 검색</small></button>
         <button class="more-launch card" id="moreStageMode"><span>▶</span><strong>Stage Mode</strong><small>공연·합주용 대형 화면</small></button>
         <button class="more-launch card" id="morePracticeTools"><span>◫</span><strong>Practice Tools</strong><small>루틴 · 세트리스트 · 연습 기록</small></button>
+        <button class="more-launch card" data-open-tab="chords"><span>▦</span><strong>코드 진행 연습</strong><small>ii–V–I·블루스·직접 입력</small></button>
         <button class="more-launch card" data-open-tab="sound"><span>♪</span><strong>클릭 사운드</strong><small>Basic·Digital·볼륨·Boost</small></button>
         <button class="more-launch card" data-open-tab="presets"><span>☆</span><strong>프리셋</strong><small>저장·불러오기·백업</small></button>
         <button class="more-launch card knowledge-launch" data-open-tab="knowledge"><span>♯</span><strong>뮤직 지식</strong><small>코드·스케일·다이아토닉·재즈 레퍼런스</small></button>
@@ -373,7 +375,7 @@
         <section class="reference-card card" data-knowledge-search="전위 inversion slash chord root position first second third inversion"><div class="ref-head"><span>02</span><div><h3>Chord Inversion</h3><p>같은 코드, 다른 bass note</p></div></div><div class="ref-lines"><p><b>Root Position</b> Root가 가장 낮은 음. Cmaj7 = C–E–G–B.</p><p><b>1st Inversion</b> 3rd가 bass. C/E처럼 slash chord로 자주 표기.</p><p><b>2nd Inversion</b> 5th가 bass. C/G.</p><p><b>3rd Inversion</b> 7th chord에서 7th가 bass. Cmaj7/B.</p><p><b>실전</b> 전위는 voice-leading을 부드럽게 하고 bass line을 설계하는 데 중요합니다.</p></div></section>
         <section class="reference-card card" data-knowledge-search="functional harmony tonic predominant dominant 기능화성 tonic subdominant dominant"><div class="ref-head"><span>03</span><div><h3>Functional Harmony Map</h3><p>Major key의 기본 기능</p></div></div><div class="tension-grid"><div><b>TONIC</b><span>Imaj7 · iii7 · vi7 — 안정과 귀착</span></div><div><b>PRE-DOMINANT</b><span>ii7 · IVmaj7 — dominant로 진행하는 준비</span></div><div><b>DOMINANT</b><span>V7 · viiø/° — tonic으로 향하는 긴장</span></div><div><b>TURNAROUND</b><span>I–VI–ii–V 등 기능을 연결해 다음 구간으로 회귀</span></div></div></section>
         <section class="reference-card card" data-knowledge-search="모드 ionian dorian phrygian lydian mixolydian aeolian locrian scale"><div class="ref-head"><span>04</span><div><h3>Major Scale의 7 Modes</h3><p>모드 공식과 대표 화성 성격</p></div></div><div id="modeTable" class="mode-table"></div></section>
-        <section class="reference-card card" data-knowledge-search="ii v i 251 jazz harmony guide tones 3 7 voice leading"><div class="ref-head"><span>05</span><div><h3>ii–V–I & Guide Tones</h3><p>재즈 화성의 핵심 연결</p></div></div><div class="ii-v-i"><div><b>ii7</b><span>Dorian이 흔한 출발점</span><small>3rd·7th를 다음 코드로 반음/온음 최소 이동</small></div><i>→</i><div><b>V7</b><span>Mixolydian / Altered 등</span><small>3rd와 ♭7이 dominant 성격을 결정</small></div><i>→</i><div><b>Imaj7</b><span>Ionian / Lydian</span><small>Guide tone voice-leading을 해결</small></div></div><p class="theory-footnote">Chord–Scale은 ‘정답 하나’가 아니라 문맥·멜로디·기능에 따라 선택하는 도구입니다. 아래 표는 자주 쓰는 출발점입니다.</p></section>
+        <section class="reference-card card" data-knowledge-search="ii v i 251 jazz harmony guide tones 3 7 voice leading"><div class="ref-head"><span>05</span><div><h3>ii–V–I & Guide Tones</h3><p>재즈 화성의 핵심 연결</p></div></div><div class="ii-v-i"><div><b>ii7</b><span>Dorian이 흔한 출발점</span><small>3rd·7th를 다음 코드로 반음/온음 최소 이동</small></div><i>→</i><div><b>V7</b><span>Mixolydian / Altered 등</span><small>3rd와 ♭7이 dominant 성격을 결정</small></div><i>→</i><div><b>Imaj7</b><span>Ionian / Lydian</span><small>Guide tone voice-leading을 해결</small></div></div><p class="theory-footnote">Chord–Scale은 ‘정답 하나’가 아니라 문맥·멜로디·기능에 따라 선택하는 도구입니다. 아래 표는 자주 쓰는 출발점입니다.</p><button type="button" class="outline-small" data-chord-form="major251">이 진행으로 연습 →</button></section>
         <section class="reference-card card" data-knowledge-search="chord scale 재즈 스케일 altered diminished lydian dominant locrian sharp2"><div class="ref-head"><span>06</span><div><h3>Chord–Scale 빠른 매칭</h3><p>자주 쓰는 선택지</p></div></div><div id="chordScaleTable" class="formula-list"></div></section>
         <section class="reference-card card" data-knowledge-search="tension 텐션 9 11 13 altered b9 #9 #11 b13"><div class="ref-head"><span>07</span><div><h3>Tensions</h3><p>7th chord 위의 확장음</p></div></div><div class="tension-grid"><div><b>9</b><span>2도를 한 옥타브 올린 개념</span></div><div><b>11</b><span>4도를 한 옥타브 올린 개념</span></div><div><b>13</b><span>6도를 한 옥타브 올린 개념</span></div><div><b>Altered</b><span>♭9 · ♯9 · ♯11/♭5 · ♭13 등 dominant tension</span></div></div></section>
       </div>
@@ -385,6 +387,29 @@
         <div class="knowledge-source card"><strong>REFERENCE NOTE</strong><p>이 지식 탭은 표준 음악이론과 재즈 교육에서 널리 쓰이는 개념을 요약한 레퍼런스입니다. 역사 파트는 Smithsonian의 재즈 역사 자료, 이론 구조는 Berklee Online 및 Open Music Theory의 공개 교육 자료를 참고해 자체 문장으로 정리했습니다.</p></div>
       </div>
       <div class="knowledge-empty hidden" id="knowledgeEmpty">검색 결과가 없습니다. 다른 키워드로 검색해보세요.</div>
+    </section>
+
+    <section id="tabChords" class="tab-page chords-page">
+      <div class="page-title"><div><span class="eyebrow">CHORDS</span><h2>코드 진행 연습</h2></div><button aria-label="더보기 메뉴로 돌아가기" class="more-subview-close" data-return-more="" type="button">✕ <span>닫기</span></button></div>
+      <section class="card chord-stage" aria-label="현재 코드">
+        <div class="chord-place" id="chordPlace"></div>
+        <div class="chord-now-row"><div class="chord-now"><small>지금</small><strong id="chordNowName">—</strong></div><div class="chord-next"><small>다음</small><strong id="chordNextName">—</strong></div></div>
+        <div class="chord-tones" id="chordTones" aria-label="구성음"></div>
+        <div class="chord-lamps" id="chordLamps" aria-hidden="true"></div>
+        <div class="chord-transport"><button type="button" class="chord-step" id="chordBpmMinus" aria-label="BPM 감소">−</button><div class="chord-bpm"><strong id="chordBpmValue">120</strong><small>BPM</small></div><button type="button" class="chord-step" id="chordBpmPlus" aria-label="BPM 증가">＋</button><button type="button" class="m22-sheet-play" data-m22-play>▶ START</button></div>
+      </section>
+      <section class="card chord-chart-card" aria-label="코드 차트"><div class="chord-chart" id="chordChart"></div></section>
+      <section class="card chord-settings">
+        <div class="chord-selects"><label>진행<select id="chordForm"></select></label><label>키<select id="chordKey"></select></label><label>키 이동<select id="chordMove"></select></label></div>
+        <div class="chord-toggles"><button type="button" class="outline-small" data-backbeat aria-pressed="false">2·4박 클릭</button><button type="button" class="outline-small" id="chordTonesToggle" aria-pressed="true">구성음 표시</button><button type="button" class="outline-small" id="chordEdit">＋ 직접 입력</button></div>
+        <div class="chord-editor hidden" id="chordEditor">
+          <label>이름<input id="chordChartName" maxlength="60" placeholder="예: 합주곡 A파트"></label>
+          <label>코드 진행<textarea id="chordText" rows="4" maxlength="2000" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Dm7 | G7 | Cmaj7 | %"></textarea></label>
+          <p class="chord-help">마디는 | 로 나누고, 한 마디에 여러 코드는 띄어 씁니다. %는 앞 마디 반복입니다.</p>
+          <p class="chord-error" id="chordError" role="alert"></p>
+          <div class="chord-toggles"><button type="button" class="outline-small" id="chordCancel">취소</button><button type="button" class="outline-small danger hidden" id="chordDelete">삭제</button><button type="button" class="outline-small on" id="chordSave">저장</button></div>
+        </div>
+      </section>
     </section>
 
     <section id="tabManual" class="tab-page">
@@ -404,6 +429,8 @@
         <article class="manual-card card" data-manual="focus fullscreen 전체화면"><h3>Focus Mode</h3><p>BPM, 박자, START/STOP만 크게 보여주는 연습 화면입니다. F 키 또는 FOCUS 버튼으로 켜고 끌 수 있습니다.</p></article>
         <article class="manual-card card" data-manual="mini pdf 악보 팝업"><h3>Mini Mode / PDF 악보</h3><p>▣ 버튼으로 작은 컨트롤 화면을 켭니다. 갤럭시의 ‘팝업 화면으로 보기’와 함께 사용하면 PDF 악보 위에 Beatronome을 둘 수 있습니다.</p></article>
         <article class="manual-card card" data-manual="offline 오프라인 비행기모드"><h3>오프라인</h3><p>설정의 ‘오프라인 사용 준비’를 완료하면 앱·Basic 음원을 기기에 저장하여 데이터나 Wi-Fi가 없어도 사용할 수 있습니다.</p></article>
+        <article class="manual-card card" data-manual="chord progression 코드 진행 ii v i 블루스 재즈 키 이동"><h3>코드 진행 연습</h3><p>더보기 → 코드 진행 연습에서 ii–V–I·블루스·리듬 체인지 등을 고르고 START를 누르면 마디에 맞춰 코드가 넘어갑니다. 다음 코드와 구성음을 함께 보여주고, 코러스마다 키를 자동으로 옮길 수 있습니다. ‘직접 입력’에 Dm7 | G7 | Cmaj7 | % 처럼 적으면 내 진행을 저장합니다.</p></article>
+        <article class="manual-card card" data-manual="2 4 backbeat 백비트 재즈 클릭"><h3>2·4박 클릭</h3><p>메트로놈 화면의 ‘2·4박’을 켜면 2박과 4박에서만 클릭이 납니다. 박자 표시와 드럼은 그대로이고, 카운트인은 모든 박을 들려줍니다. 3/4은 2박, 5/4는 2·4박에서 납니다.</p></article>
         <article class="manual-card card" data-manual="knowledge 지식 코드 스케일 다이아토닉 재즈 역사 즐겨찾기 최근 연습"><h3>뮤직 지식</h3><p>코드 구성음, 스케일, 다이아토닉, 조표 순서, 기보법, 재즈 화성과 역사·뮤지션을 확인합니다. 자주 보는 항목은 ☆ 즐겨찾기에 저장하고 최근 항목에서 다시 열 수 있습니다. 코드/스케일의 ‘이 설정으로 연습’을 누르면 메트로놈 연습으로 바로 연결됩니다.</p></article>
         <article class="manual-card card" data-manual="stage performance 공연 bpm lock"><h3>Stage / Performance Mode</h3><p>공연·합주 중 BPM, 박자, START/STOP, PREV/NEXT만 크게 표시합니다. BPM Lock을 켜면 실수로 속도가 바뀌는 것을 막습니다. 설정에서 Stage 화면 탭 재생을 켜면 버튼이 아닌 빈 공간을 탭해 START/STOP 할 수도 있습니다.</p></article>
         <article class="manual-card card" data-manual="strobe tuner noise gate low b"><h3>Strobe Tuner</h3><p>튜너 DISPLAY를 Strobe로 바꾸면 음이 낮거나 높을 때 줄무늬가 움직이고 정확해지면 멈춥니다. 베이스 Low B에서는 High 감도와 낮은 Noise Gate가 유용합니다.</p></article>
@@ -590,15 +617,16 @@
   </div>
   <div class="modal-backdrop hidden" id="settingsModal"><div class="settings-sheet"><div class="sheet-handle"></div><div class="page-title"><div><span class="eyebrow">SETTINGS</span><h2>앱 설정</h2></div><button type="button" class="icon-button settings-close-button" id="closeSettings" aria-label="앱 설정 닫기">✕ <span>닫기</span></button></div><div class="settings-item"><span class="settings-icon">⌂</span><div><strong>PWA 홈 화면 설치</strong><span>브라우저 메뉴에서 ‘홈 화면에 추가’를 선택하면 앱처럼 사용할 수 있습니다.</span></div></div><div class="settings-item"><span class="settings-icon">☀</span><div><strong>화면 자동 꺼짐 방지</strong><span>Beatronome이 화면에 열려 있는 동안 Screen Wake Lock을 유지합니다. 튜너·그루브·연습·지식 화면에서도 화면이 자동으로 꺼지지 않습니다.</span></div></div><div class="settings-item offline-settings"><span class="settings-icon">⇩</span><div><strong id="offlineReadyTitle">오프라인 사용 준비</strong><span id="offlineStatusText">상태를 확인하는 중입니다.</span><div class="offline-progress"><i id="offlineProgressBar"></i></div><small id="offlineConnectionText">네트워크 상태 확인 중</small></div><button class="outline-small" id="prepareOffline">준비하기</button></div><div class="settings-item"><span class="settings-icon">↻</span><div><strong id="appUpdateTitle">앱 업데이트</strong><span id="appUpdateText">새 버전을 자동 확인합니다.</span><small id="appUpdateHint">사용 중에는 화면을 바꾸지 않습니다.</small></div></div><div class="settings-item"><span class="settings-icon">▣</span><div><strong>악보 연습 Mini Mode</strong><span>Beatronome을 작은 컨트롤 화면으로 바꿉니다. 갤럭시에서는 최근 앱 → Beatronome 아이콘 → ‘팝업 화면으로 보기’를 함께 사용하면 PDF 악보 위에 작은 창으로 둘 수 있습니다.</span></div><button class="outline-small" id="settingsMiniMode">열기</button></div><div class="settings-item cloud-settings-item"><span class="settings-icon">☁</span><div class="cloud-settings-copy"><strong>Cloud Sync</strong><span id="cloudStatusText">로그인하면 폰·Mac·태블릿에서 설정과 프리셋을 동기화합니다.</span><small id="cloudLastSync">로컬 저장만 사용 중</small><div id="cloudSignedOut" class="cloud-auth-panel"><input id="cloudEmail" type="email" inputmode="email" autocomplete="email" placeholder="이메일"><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="비밀번호 (6자 이상)"><div class="cloud-auth-actions"><button class="outline-small" id="cloudLogin">로그인</button><button class="outline-small" id="cloudSignup">회원가입</button></div></div><div id="cloudSignedIn" class="cloud-account-panel hidden"><div class="cloud-account-line"><b id="cloudUserEmail">—</b><span id="cloudStateBadge">SYNCED</span></div><label class="cloud-auto-row"><span>자동 동기화</span><input id="cloudAutoSync" type="checkbox" checked></label><div class="cloud-auth-actions"><button class="outline-small" id="cloudSyncNow">지금 동기화</button><button class="outline-small" id="cloudLogout">로그아웃</button></div></div><div id="cloudSetupHint" class="cloud-setup-hint hidden">Supabase에 Beatronome 테이블이 아직 없습니다. ZIP의 <b>supabase_setup.sql</b>을 SQL Editor에서 한 번 실행하세요.</div></div></div><div class="settings-item"><span class="settings-icon">⟲</span><div><strong>동기화 충돌 백업</strong><span>다른 기기와 동시에 수정했을 때 보존한 이전 설정을 JSON으로 내려받습니다. 프리셋 화면의 가져오기에서 선택 복원할 수 있습니다.</span></div><button class="outline-small" type="button" id="exportCloudRecovery">백업 저장</button></div><div class="settings-item ui-redundant"><span class="settings-icon">?</span><div><strong>사용 매뉴얼</strong><span>각 기능의 사용법과 추천 연습 방법을 확인합니다.</span></div><button class="outline-small" id="settingsManual">열기</button></div><div class="settings-item pro-settings"><span class="settings-icon">◐</span><div><strong>Theme</strong><span>무대와 연습실에 맞는 다크 테마를 선택합니다.</span></div><select id="themeSelect"><option value="jazz">Jazz Club</option><option value="studio">Studio Dark</option></select></div>
 <div class="settings-item pro-settings"><span class="settings-icon">⚡</span><div><strong>저사양 성능 모드</strong><span>애니메이션·그림자·블러를 줄여 오래된 기기에서 반응성을 우선합니다.</span></div><button class="switch" id="performanceToggle"><i></i></button></div>
-<div class="settings-item pro-settings"><span class="settings-icon">Aa</span><div><strong>Interface Size</strong><span>화면과 글자 크기를 선택합니다.</span></div><select id="interfaceSize"><option value="compact">Compact</option><option value="normal">Normal</option><option value="large">Large</option></select></div><div class="settings-item pro-settings"><span class="settings-icon">☝</span><div><strong>One Hand Mode</strong><span>START·TAP·BPM 조작을 엄지 위치에 고정합니다.</span></div><button class="switch" id="oneHandToggle"><i></i></button></div><div class="settings-item pro-settings"><span class="settings-icon">▶</span><div><strong>Stage 화면 탭 재생</strong><span>Stage Mode의 빈 공간을 탭해 START/STOP 합니다. 공연 중 오조작이 걱정되면 OFF로 두세요.</span></div><button class="switch" id="stageTapToggle"><i></i></button></div><div class="settings-item pro-settings"><span class="settings-icon">◷</span><div><strong>Audio Latency Calibration</strong><span>Bluetooth 사용 시 Visual Beat 표시를 소리에 맞춥니다.</span><div class="latency-setting"><input id="latencyCalibration" type="range" min="-250" max="250" step="5"><output id="latencyCalibrationOut">0 ms</output></div></div></div><div class="settings-item pro-settings"><span class="settings-icon">◎</span><div><strong>처음 사용 안내</strong><span>20초 핵심 안내를 다시 볼 수 있습니다.</span></div><button class="outline-small" id="replayOnboarding">다시 보기</button></div><div class="settings-item audio-diagnostics"><span class="settings-icon">♩</span><div><strong>오디오 상태 진단</strong><span>실시간 Web Audio 상태 · 타이머 드라이버 · 복구 횟수 (기기에서 재생된 소리를 직접 측정하지는 않습니다)</span><div class="audio-diagnostics-values"><span>오디오 <b id="audioStatusValue">확인 중</b></span><span>Clock <b id="audioClockValue">—</b></span><span>복구 횟수 <b id="audioRecoveryCounter">0</b></span></div><div class="audio-diagnostics-actions"><button class="outline-small" id="audioDiagnoseRefresh" type="button">상태 갱신</button><button class="outline-small" id="audioDebugExport" type="button">진단 JSON 저장</button></div></div></div><div class="settings-item"><span class="settings-icon">↺</span><div><strong>현재 설정 초기화</strong><span>프리셋은 유지하고 메트로놈/훈련 설정만 기본값으로 되돌립니다.</span></div><button class="outline-small" id="resetSettings">초기화</button></div><div class="version-note">Beatronome v0.28 Design · Interaction · Performance<br>Pure Metronome Mode · Offline-first PWA · 400% Output Boost · Mac Quick Boost · iPhone Playback<br>Basic Sample Click · Guitar/Bass Tuner · Mini Mode<br>Groove Engine · Meter Chain · Training · Jazz UI</div></div></div>
+<div class="settings-item pro-settings"><span class="settings-icon">Aa</span><div><strong>Interface Size</strong><span>화면과 글자 크기를 선택합니다.</span></div><select id="interfaceSize"><option value="compact">Compact</option><option value="normal">Normal</option><option value="large">Large</option></select></div><div class="settings-item pro-settings"><span class="settings-icon">☝</span><div><strong>One Hand Mode</strong><span>START·TAP·BPM 조작을 엄지 위치에 고정합니다.</span></div><button class="switch" id="oneHandToggle"><i></i></button></div><div class="settings-item pro-settings"><span class="settings-icon">▶</span><div><strong>Stage 화면 탭 재생</strong><span>Stage Mode의 빈 공간을 탭해 START/STOP 합니다. 공연 중 오조작이 걱정되면 OFF로 두세요.</span></div><button class="switch" id="stageTapToggle"><i></i></button></div><div class="settings-item pro-settings"><span class="settings-icon">◷</span><div><strong>Audio Latency Calibration</strong><span>Bluetooth 사용 시 Visual Beat 표시를 소리에 맞춥니다.</span><div class="latency-setting"><input id="latencyCalibration" type="range" min="-250" max="250" step="5"><output id="latencyCalibrationOut">0 ms</output></div></div></div><div class="settings-item pro-settings"><span class="settings-icon">◎</span><div><strong>처음 사용 안내</strong><span>20초 핵심 안내를 다시 볼 수 있습니다.</span></div><button class="outline-small" id="replayOnboarding">다시 보기</button></div><div class="settings-item audio-diagnostics"><span class="settings-icon">♩</span><div><strong>오디오 상태 진단</strong><span>실시간 Web Audio 상태 · 타이머 드라이버 · 복구 횟수 (기기에서 재생된 소리를 직접 측정하지는 않습니다)</span><div class="audio-diagnostics-values"><span>오디오 <b id="audioStatusValue">확인 중</b></span><span>Clock <b id="audioClockValue">—</b></span><span>복구 횟수 <b id="audioRecoveryCounter">0</b></span></div><div class="audio-diagnostics-actions"><button class="outline-small" id="audioDiagnoseRefresh" type="button">상태 갱신</button><button class="outline-small" id="audioDebugExport" type="button">진단 JSON 저장</button></div></div></div><div class="settings-item"><span class="settings-icon">↺</span><div><strong>현재 설정 초기화</strong><span>프리셋은 유지하고 메트로놈/훈련 설정만 기본값으로 되돌립니다.</span></div><button class="outline-small" id="resetSettings">초기화</button></div><div class="version-note">Beatronome v0.29 Design · Interaction · Performance<br>Pure Metronome Mode · Offline-first PWA · 400% Output Boost · Mac Quick Boost · iPhone Playback<br>Basic Sample Click · Guitar/Bass Tuner · Mini Mode<br>Groove Engine · Meter Chain · Training · Jazz UI</div></div></div>
   <div class="app-update-banner hidden" id="appUpdateBanner" role="status" aria-live="polite"><span id="appUpdateBannerText">새 버전 준비됨</span><button type="button" id="appUpdateNow">지금 업데이트</button></div>
 <div class="toast hidden" id="toast"></div>
 </div>
-<script src="./cloud-config.js?v=0.28"></script>
-<script src="./app.js?v=0.28"></script>
-<script src="./backing.js?v=0.28"></script>
-<script src="./knowledge.js?v=0.28"></script>
-<script src="./quality.js?v=0.28"></script>
-<script src="./ux-v016.js?v=0.28"></script>
+<script src="./cloud-config.js?v=0.29"></script>
+<script src="./app.js?v=0.29"></script>
+<script src="./backing.js?v=0.29"></script>
+<script src="./knowledge.js?v=0.29"></script>
+<script src="./chords.js?v=0.29"></script>
+<script src="./quality.js?v=0.29"></script>
+<script src="./ux-v016.js?v=0.29"></script>
 </body>
 </html>

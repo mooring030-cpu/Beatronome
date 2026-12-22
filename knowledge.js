@@ -148,4 +148,5 @@
       card.addEventListener('click',()=>window.BeatronomeBridge?.recordKnowledge(item));});window.BeatronomeBridge?.refreshKnowledgeMemory?.();
   }
   init();
+  window.BeatronomeTheory={CHORDS,notesForDef,spellDegree}; // shared with chords.js (v0.29)
 })();

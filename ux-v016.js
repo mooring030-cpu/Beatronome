@@ -13,12 +13,13 @@
     tools:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     sound:'<path d="M8 5v11a3 3 0 1 1-2-2.8V7l10-2v9a3 3 0 1 1-2-2.8V3"/>',
     presets:'<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.3-6.2 3.3L7 14.2l-5-4.9 6.9-1z"/>',
+    chords:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/>',
     knowledge:'<path d="M9 3 6 21M18 3l-3 18M4 9h17M3 16h17"/>',
     manual:'<path d="M4 4.5a2 2 0 0 1 2-2H20v18H6a2 2 0 0 0-2 2zM4 5v14a2 2 0 0 1 2-2h14"/>',
     settings:'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="17" r="2"/>',
     diagnosis:'<circle cx="12" cy="12" r="9"/><path d="M12 6v7M12 17h.01"/>'
   };
-  const typeFor=(el)=>el.id==='openGlobalSearch'?'search':el.id==='moreStageMode'?'stage':el.id==='morePracticeTools'?'tools':el.id==='moreSettings'?'settings':el.dataset.openTab==='sound'?'sound':el.dataset.openTab==='presets'?'presets':el.dataset.openTab==='knowledge'?'knowledge':el.dataset.openTab==='manual'?'manual':el.textContent.includes('상태 진단')?'diagnosis':null;
+  const typeFor=(el)=>el.id==='openGlobalSearch'?'search':el.id==='moreStageMode'?'stage':el.id==='morePracticeTools'?'tools':el.id==='moreSettings'?'settings':el.dataset.openTab==='chords'?'chords':el.dataset.openTab==='sound'?'sound':el.dataset.openTab==='presets'?'presets':el.dataset.openTab==='knowledge'?'knowledge':el.dataset.openTab==='manual'?'manual':el.textContent.includes('상태 진단')?'diagnosis':null;
   document.querySelectorAll('#tabMore .more-launch').forEach(el=>{
     const key=typeFor(el),target=el.querySelector(':scope > span');
     if(!key||!target)return;
@@ -43,7 +44,7 @@
   // 2. Lightweight fade-through for bottom tab navigation; subtle directional
   // entrance for More -> deep pages, no forced scroll or history manipulation.
   let activeId = document.querySelector('.tab-page.active')?.id || 'tabMetronome';
-  const childPages = new Set(['tabKnowledge','tabManual','tabPresets','tabSound','tabPracticeTools']);
+  const childPages = new Set(['tabKnowledge','tabManual','tabPresets','tabSound','tabPracticeTools','tabChords']);
   const pages = document.querySelectorAll('.tab-page');
   const navObserver = new MutationObserver(() => {
     const node = document.querySelector('.tab-page.active');
