@@ -85,6 +85,18 @@
     catch { return fallback; }
   };
 
+  // v0.28: damaged entries (null, missing name/steps/songs) in saved, imported or synced data used to stop the app from starting.
+  const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+  const finite=(v,def)=>v!==null&&v!==''&&Number.isFinite(Number(v))?Number(v):def;
+  const cleanPresets=list=>(Array.isArray(list)?list:[]).filter(isObj).map((p,i)=>p.id&&typeof p.name==='string'&&p.name?p:{...p,id:p.id||uid(),name:String(p.name||`Preset ${i+1}`)});
+  const cleanList=(list,items,label)=>(Array.isArray(list)?list:[]).filter(isObj).map((x,i)=>{
+    const kept=(Array.isArray(x[items])?x[items]:[]).filter(e=>isObj(e)&&(items==='meters'||isObj(e.snapshot)))
+      .map(e=>items==='songs'&&typeof e.name!=='string'?{...e,name:'Song'}:items==='steps'&&!(Number(e.durationMin)>0)?{...e,durationMin:1}:e);
+    const same=x.id&&typeof x.name==='string'&&Array.isArray(x[items])&&kept.length===x[items].length&&kept.every((e,j)=>e===x[items][j]);
+    return same?x:{...x,id:x.id||uid(),name:String(x.name||`${label} ${i+1}`),[items]:kept};
+  });
+  const cleanItems=list=>(Array.isArray(list)?list:[]).filter(x=>isObj(x)&&x.id);
+
   const makePattern = beats => Array.from({length:beats},(_,i)=>i===0?'accent':'normal');
   const makeMeter = (beats=4, denominator=4, pattern, repeatBars=1) => ({
     id: uid(), beats, denominator, repeatBars: clamp(Number(repeatBars)||1,1,32),
@@ -169,7 +181,7 @@
     };
   }
   function deepMerge(base,obj){
-    const merged={...base,...(obj||{}),training:{...base.training,...(obj?.training||{})},groove:{...base.groove,...(obj?.groove||{})},tuner:{...base.tuner,...(obj?.tuner||{}),custom:{...base.tuner.custom,...(obj?.tuner?.custom||{})}},practice:{...base.practice,...(obj?.practice||{})},ui:{...base.ui,...(obj?.ui||{})},library:{routines:Array.isArray(obj?.library?.routines)?obj.library.routines:[],setlists:Array.isArray(obj?.library?.setlists)?obj.library.setlists:[],meterChainPresets:Array.isArray(obj?.library?.meterChainPresets)?obj.library.meterChainPresets:[],knowledgeFavorites:Array.isArray(obj?.library?.knowledgeFavorites)?obj.library.knowledgeFavorites:[],knowledgeRecent:Array.isArray(obj?.library?.knowledgeRecent)?obj.library.knowledgeRecent:[],practiceLogs:(obj?.library?.practiceLogs&&typeof obj.library.practiceLogs==='object')?obj.library.practiceLogs:{}}};
+    const merged={...base,...(obj||{}),training:{...base.training,...(obj?.training||{})},groove:{...base.groove,...(obj?.groove||{})},tuner:{...base.tuner,...(obj?.tuner||{}),custom:{...base.tuner.custom,...(obj?.tuner?.custom||{})}},practice:{...base.practice,...(obj?.practice||{})},ui:{...base.ui,...(obj?.ui||{})},library:{routines:cleanList(obj?.library?.routines,'steps','Routine'),setlists:cleanList(obj?.library?.setlists,'songs','Set List'),meterChainPresets:cleanList(obj?.library?.meterChainPresets,'meters','Chain'),knowledgeFavorites:cleanItems(obj?.library?.knowledgeFavorites),knowledgeRecent:cleanItems(obj?.library?.knowledgeRecent),practiceLogs:isObj(obj?.library?.practiceLogs)?obj.library.practiceLogs:{}}};
     merged.beatsPerBar=clamp(Math.round(Number(merged.beatsPerBar))||4,1,16);
     merged.denominator=[2,4,8,16].includes(Number(merged.denominator))?Number(merged.denominator):4;
     merged.pattern=normalizePattern(obj?.pattern||base.pattern,merged.beatsPerBar);
@@ -177,10 +189,11 @@
     merged.meterChainEnabled=!!obj?.meterChainEnabled;
     if(merged.meterChainEnabled&&!merged.meterChain.length) merged.meterChain=[normalizeMeter({beats:merged.beatsPerBar,denominator:merged.denominator,pattern:merged.pattern})];
     merged.playbackMode=['metro','drum','both'].includes(merged.playbackMode)?merged.playbackMode:'both';
-    merged.outputBoost=clamp(Number(merged.outputBoost ?? 1),.5,4);
+    merged.outputBoost=clamp(finite(merged.outputBoost,base.outputBoost??1),.5,4);
     merged.groove.genreEnabled=merged.groove.genreEnabled!==false;
     if(!merged.groove.genreEnabled) merged.playbackMode='metro';
-    merged.groove.volume=clamp(Number(merged.groove.volume ?? .82),0,1);
+    merged.groove.volume=clamp(finite(merged.groove.volume,.82),0,1);
+    if(typeof merged.groove.genre!=='string')merged.groove.genre=base.groove.genre;
     merged.groove.swing=clamp(Number(merged.groove.swing)||0,0,75);
     merged.groove.humanize=clamp(Number(merged.groove.humanize)||0,0,100);
     merged.groove.dropout=clamp(Number(merged.groove.dropout)||0,0,80);
@@ -200,7 +213,7 @@
     training.tempoStep=num(training.tempoStep,5,1,20);training.everyBars=num(training.everyBars,4,1,16);training.targetBpm=num(training.targetBpm,160,BPM_MIN,BPM_MAX);
     training.tempoMode=['up','down','pyramid'].includes(training.tempoMode)?training.tempoMode:'up';
     training.randomMute=num(training.randomMute,25,0,90);training.gradualTarget=num(training.gradualTarget,70,10,100);training.gradualSeconds=num(training.gradualSeconds,120,10,3600);training.timerMinutes=num(training.timerMinutes,10,1,180);
-    merged.bpm=num(merged.bpm,120,BPM_MIN,BPM_MAX);merged.volume=clamp(Number.isFinite(Number(merged.volume))?Number(merged.volume):.8,0,1);
+    merged.bpm=num(merged.bpm,120,BPM_MIN,BPM_MAX);merged.volume=clamp(finite(merged.volume,.8),0,1);
     merged.ui.changeApply=['now','nextBeat','nextBar'].includes(merged.ui.changeApply)?merged.ui.changeApply:'now';
     training.soundBars=clamp(Math.round(Number(training.soundBars)||4),1,16);
     training.muteBars=clamp(Math.round(Number(training.muteBars)||2),1,16);
@@ -223,8 +236,10 @@
   let presets=[];
   if(localStorage.getItem(PRESETS_KEY)) presets=load(PRESETS_KEY,[]);
   else { for(const k of OLD_PRESETS_KEYS){ if(localStorage.getItem(k)){presets=load(k,[]);break;} } }
+  presets=cleanPresets(presets);
 
   let cloudMeta=load(CLOUD_META_KEY,{session:null,lastSyncedAt:0,lastRemoteUpdatedAt:0,localChangedAt:0,dirty:false,autoSync:true});
+  if(!isObj(cloudMeta))cloudMeta={session:null,lastSyncedAt:0,lastRemoteUpdatedAt:0,localChangedAt:0,dirty:false,autoSync:true};
   let cloudSyncTimer=null,cloudBusy=false,cloudApplyingRemote=false,cloudLastError='',localRevision=0;
 
   let playing=false,currentBeat=-1,currentDrumStep=-1,elapsed=0,trainingExpanded=state.practice.trainingExpanded,selectedChainIndex=0;
@@ -252,7 +267,7 @@
   let selectedGenre=state.groove.genre||'Rock';
   let basicBuffers={},basicLoading=null,miniMuted=false;
   let tunerStream=null,tunerSource=null,tunerAnalyser=null,tunerRaf=null,tunerActiveString=-1;
-  let countInEndTime=0,routineDraft=[],setlistDraft=[],activePractice=null,routineDeadline=0,routineDeadlineWallAt=0,practiceTimerEndsAt=0,deadlineWatchdog=null,deadlineBusy=false,focusMode=false,stageMode=false;
+  let countInEndTime=0,routineDraft=[],setlistDraft=[],activePractice=null,routineDeadline=0,routineDeadlineWallAt=0,routineRemainMs=null,practiceTimerEndsAt=0,deadlineWatchdog=null,deadlineBusy=false,focusMode=false,stageMode=false;
   let undoState=null,undoTimer=null,setlistEditingId=null,draggedDraftIndex=-1,practiceLogStart=0,practiceLogMode='metronome',tunerLogStart=0,onboardingIndex=0;
 
   function persist(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(state));}catch(e){console.warn('Settings not saved',e);notify('기기 저장공간을 확인해주세요.');}if(!cloudApplyingRemote)cloudMarkLocalChange();}
@@ -286,7 +301,7 @@
     return {presets:merged,tombstones};
   }
   function cloudSaveMerged(remote,chooseLocalSettings){
-    const before=JSON.stringify({state,presets});
+    const before=JSON.stringify({state,presets}),boundary=chooseLocalSettings?null:liveChangeBoundary();
     cloudSafetyBackup('클라우드 데이터 병합 전 자동 백업');
     const remoteSettings=remote?.settings||{};
     const merged=mergeCloudPresets(presets,remote?.presets,state.cloudDeletedPresetIds,remoteSettings.cloudDeletedPresetIds);
@@ -297,11 +312,11 @@
       state=deepMerge(defaults,chooseLocalSettings?state:remoteSettings);
       trainingExpanded=state.practice.trainingExpanded;
       state.cloudDeletedPresetIds=merged.tombstones;
-      presets=merged.presets;
+      presets=cleanPresets(merged.presets);
       localStorage.setItem(SETTINGS_KEY,JSON.stringify(state));
       localStorage.setItem(PRESETS_KEY,JSON.stringify(presets));
     }finally{cloudApplyingRemote=false;}
-    if(before!==JSON.stringify({state,presets})){selectedChainIndex=0;selectedGenre=state.groove.genre||'Rock';ensureNormalPattern();if(state.meterChainEnabled)ensureChain();renderAll();}
+    if(before!==JSON.stringify({state,presets})){selectedChainIndex=0;selectedGenre=state.groove.genre||'Rock';ensureNormalPattern();if(state.meterChainEnabled)ensureChain();renderAll();if(boundary)rescheduleLiveRhythm(boundary,{normalizeFirstClick:true});}
     return before!==JSON.stringify({state,presets});
   }
   function cloudSafetyBackupRemote(remote,reason){
@@ -333,7 +348,7 @@
     if(!confirm('이 기기에 남은 최신 동기화 전 백업을 복원할까요? 현재 설정은 별도로 백업됩니다.'))return false;
     cloudSafetyBackup('백업 복원 직전');
     cloudApplyingRemote=true;
-    try{state=deepMerge(defaults,item.settings);trainingExpanded=state.practice.trainingExpanded;presets=Array.isArray(item.presets)?item.presets:[];
+    try{state=deepMerge(defaults,item.settings);trainingExpanded=state.practice.trainingExpanded;presets=cleanPresets(item.presets);
       localStorage.setItem(SETTINGS_KEY,JSON.stringify(state));localStorage.setItem(PRESETS_KEY,JSON.stringify(presets));
     }catch(e){console.warn('Recovery restore not saved',e);notify('기기 저장공간을 확인해주세요.');}
     finally{cloudApplyingRemote=false;}
@@ -352,7 +367,7 @@
   async function cloudLogout(){clearTimeout(cloudSyncTimer);try{if(cloudSessionValid()&&navigator.onLine)await cloudApi('/auth/v1/logout',{method:'POST'});}catch{}cloudSetSession(null);cloudMeta.lastSyncedAt=0;cloudMeta.lastRemoteUpdatedAt=0;cloudMeta.dirty=false;persistCloudMeta();cloudLastError='';renderCloudUi();notify('로그아웃했습니다. 로컬 설정은 그대로 유지됩니다.');}
   async function cloudFetchRemote(){const uid=cloudMeta.session.user.id;const q=`/rest/v1/beatronome_sync?user_id=eq.${encodeURIComponent(uid)}&select=user_id,settings,presets,updated_at&limit=1`;const rows=await cloudApi(q);return Array.isArray(rows)&&rows.length?rows[0]:null;}
   async function cloudUploadLocal(){const uid=cloudMeta.session.user.id;const rows=await cloudApi('/rest/v1/beatronome_sync?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:{user_id:uid,settings:state,presets}});return Array.isArray(rows)?rows[0]:rows;}
-  function applyCloudRemote(remote){cloudApplyingRemote=true;try{state=deepMerge(defaults,remote?.settings||{});trainingExpanded=state.practice.trainingExpanded;presets=Array.isArray(remote?.presets)?remote.presets:[];localStorage.setItem(SETTINGS_KEY,JSON.stringify(state));localStorage.setItem(PRESETS_KEY,JSON.stringify(presets));}finally{cloudApplyingRemote=false;}selectedChainIndex=0;selectedGenre=state.groove.genre||'Rock';ensureNormalPattern();if(state.meterChainEnabled)ensureChain();renderAll();}
+  function applyCloudRemote(remote){cloudApplyingRemote=true;try{state=deepMerge(defaults,remote?.settings||{});trainingExpanded=state.practice.trainingExpanded;presets=cleanPresets(remote?.presets);localStorage.setItem(SETTINGS_KEY,JSON.stringify(state));localStorage.setItem(PRESETS_KEY,JSON.stringify(presets));}finally{cloudApplyingRemote=false;}selectedChainIndex=0;selectedGenre=state.groove.genre||'Rock';ensureNormalPattern();if(state.meterChainEnabled)ensureChain();renderAll();}
   async function syncCloud(initial=false){
     if(cloudBusy||!cloudSessionValid())return;
     if(!navigator.onLine){cloudLastError='오프라인 · 변경사항은 기기에 저장됨';renderCloudUi();return;}
@@ -437,7 +452,7 @@
     undoTimer=setTimeout(()=>{undoState=null;bar.classList.add('hidden');},5000);
   }
   function captureUndo(label='설정 변경',includeBacking=false){
-    undoState={state:JSON.parse(JSON.stringify(state)),presets:JSON.parse(JSON.stringify(presets)),selectedChainIndex};
+    undoState={state:JSON.parse(JSON.stringify(state)),presets:JSON.parse(JSON.stringify(presets)),selectedChainIndex,restoreLogs:includeBacking||label==='연습 기록 삭제'};
     // Only capture Backing for operations that replace Backing. A simple BPM
     // undo must not interrupt a user's local audio/video playback.
     if(includeBacking)undoState.backing=window.BeatronomeBackingAPI?.getBackupData?.()||null;
@@ -447,8 +462,12 @@
     if(!undoState)return false;
     const old=undoState;undoState=null;clearTimeout(undoTimer);$('undoBar')?.classList.add('hidden');
     if(playing)stop();
+    // v0.28: minutes practised since the change are kept (undoing a BPM edit used to erase them), and a preset brought
+    // back by undo is newer than its delete mark, so a cloud merge cannot delete it again.
+    const logs=state.library?.practiceLogs,alive=new Set(presets.map(p=>p.id));
     state=deepMerge(defaults,old.state);trainingExpanded=state.practice.trainingExpanded;
-    presets=old.presets;selectedChainIndex=old.selectedChainIndex;
+    if(!old.restoreLogs&&logs&&state.library)state.library.practiceLogs=logs;
+    presets=old.presets.map(p=>alive.has(p.id)?p:{...p,updatedAt:Date.now()});selectedChainIndex=old.selectedChainIndex;
     selectedGenre=state.groove.genre||'Rock';ensureNormalPattern();if(state.meterChainEnabled)ensureChain();
     if(old.backing)try{window.BeatronomeBackingAPI?.restoreBackup?.(old.backing);}catch(err){console.warn('Backing Undo failed',err);}
     persist();persistPresets();renderAll();notify('이전 상태로 되돌렸습니다.');return true;
@@ -457,7 +476,11 @@
   function setRangeStyle(el,min,max,val){const pct=(val-min)/(max-min)*100;el.style.setProperty('--pct',`${pct}%`);}
   function snapshotState(){const copy=JSON.parse(JSON.stringify(state));delete copy.library;delete copy.cloudDeletedPresetIds;return copy;}
 
-  function applySnapshot(snapshot,{capture=false,label='설정 불러오기'}={}){if(capture)captureUndo(label);const library=state.library,cloudDeletedPresetIds=state.cloudDeletedPresetIds,uiPractice={...state.practice},ui={...state.ui};state=deepMerge(defaults,{...snapshot,library});state.sound=normalizeSound(state.sound);state.library=library;state.cloudDeletedPresetIds=cloudDeletedPresetIds;state.practice.simpleMode=uiPractice.simpleMode;state.practice.trainingExpanded=trainingExpanded;state.training.internalEnabled=state.training.internalEnabled&&!state.practice.simpleMode&&trainingExpanded;state.practice.resumeSession=uiPractice.resumeSession||null;state.ui={...state.ui,interfaceSize:ui.interfaceSize,oneHand:ui.oneHand,stageTapPlay:ui.stageTapPlay,audioLatencyMs:ui.audioLatencyMs,lastTab:ui.lastTab,bpmLocked:ui.bpmLocked};persist();selectedChainIndex=0;selectedGenre=state.groove.genre||'Rock';ensureNormalPattern();if(state.meterChainEnabled)ensureChain();renderAll();}
+  function applySnapshot(snapshot,{capture=false,label='설정 불러오기'}={}){if(capture)captureUndo(label);const library=state.library,cloudDeletedPresetIds=state.cloudDeletedPresetIds,uiPractice={...state.practice},ui={...state.ui},tuner={...state.tuner,custom:{...state.tuner.custom}};state=deepMerge(defaults,{...snapshot,library});state.sound=normalizeSound(state.sound);state.library=library;state.cloudDeletedPresetIds=cloudDeletedPresetIds;state.practice.simpleMode=uiPractice.simpleMode;state.practice.trainingExpanded=trainingExpanded;state.training.internalEnabled=state.training.internalEnabled&&!state.practice.simpleMode&&trainingExpanded;state.practice.resumeSession=uiPractice.resumeSession||null;
+    // v0.28: screen preferences and tuner calibration belong to the device, not to a song. A preset brings only its
+    // instrument/tuning; its own custom notes are used only when it was saved with the custom tuning selected.
+    state.ui=ui;{const own=state.tuner.tuning==='custom'?state.tuner.custom?.[state.tuner.instrument]:null;state.tuner={...tuner,instrument:state.tuner.instrument,tuning:state.tuner.tuning,custom:{...state.tuner.custom,...tuner.custom,...(Array.isArray(own)?{[state.tuner.instrument]:own}:{})}};}
+    persist();selectedChainIndex=0;selectedGenre=state.groove.genre||'Rock';ensureNormalPattern();if(state.meterChainEnabled)ensureChain();renderAll();}
   function saveCurrentPreset(name){const clean=(name||'').trim()||`Preset ${presets.length+1}`;presets.unshift({id:uid(),name:clean,...snapshotState(),savedAt:Date.now(),updatedAt:Date.now()});persistPresets();renderPresets();renderQuickPresets();notify('프리셋을 저장했습니다.');return presets[0];}
   function quickSaveCurrent(){const suggested=`${state.bpm} BPM · ${getSelectedMeter().beats}/${getSelectedMeter().denominator}`;const name=window.prompt('프리셋 이름을 입력하세요.',suggested);if(name!==null)saveCurrentPreset(name);}
   const STAGE_SUB_ORDER=[1,2,3,5,4,6],STAGE_SUB_LABEL={1:'♩ 4분',2:'♫ 8분',3:'³ 셋잇',5:'³ 1·3',4:'♬ 16분',6:'♬ 1·4'};
@@ -707,10 +730,12 @@
     persist();renderChainPresets();notify('저장된 패턴을 삭제했습니다.');
   }
   function addMeter(beats,den){if(playing)stop();captureUndo('Meter Chain 변경');ensureChain();state.meterChain.push(makeMeter(beats,den));selectedChainIndex=state.meterChain.length-1;persist();renderCore();notify(`${beats}/${den} 박자를 추가했습니다.`);}
-  function duplicateSelectedMeter(){if(playing)stop();captureUndo('Meter Chain 변경');ensureChain();const s=state.meterChain[selectedChainIndex],c=makeMeter(s.beats,s.denominator,s.pattern,s.repeatBars);state.meterChain.splice(selectedChainIndex+1,0,c);selectedChainIndex++;persist();renderCore();}
-  function moveSelectedMeter(dir){if(playing)stop();captureUndo('Meter Chain 순서 변경');ensureChain();const n=selectedChainIndex+dir;if(n<0||n>=state.meterChain.length)return;const[item]=state.meterChain.splice(selectedChainIndex,1);state.meterChain.splice(n,0,item);selectedChainIndex=n;persist();renderCore();}
-  function deleteSelectedMeter(){if(playing)stop();captureUndo('Meter Chain 변경');ensureChain();if(state.meterChain.length<=1){notify('Meter Chain에는 최소 1개의 박자가 필요합니다.');return;}state.meterChain.splice(selectedChainIndex,1);selectedChainIndex=clamp(selectedChainIndex,0,state.meterChain.length-1);persist();renderCore();}
-  function changeSelectedRepeat(delta){if(playing)stop();captureUndo('Meter 반복 변경');ensureChain();const m=state.meterChain[selectedChainIndex];m.repeatBars=clamp((Number(m.repeatBars)||1)+delta,1,32);persist();renderCore();}
+  // v0.28: STOP shows the first chain item again (v0.26), so remember which item was being edited.
+  function stopForChainEdit(){if(!playing)return;const i=selectedChainIndex;stop();selectedChainIndex=i;}
+  function duplicateSelectedMeter(){stopForChainEdit();captureUndo('Meter Chain 변경');ensureChain();const s=state.meterChain[selectedChainIndex],c=makeMeter(s.beats,s.denominator,s.pattern,s.repeatBars);state.meterChain.splice(selectedChainIndex+1,0,c);selectedChainIndex++;persist();renderCore();}
+  function moveSelectedMeter(dir){stopForChainEdit();captureUndo('Meter Chain 순서 변경');ensureChain();const n=selectedChainIndex+dir;if(n<0||n>=state.meterChain.length)return;const[item]=state.meterChain.splice(selectedChainIndex,1);state.meterChain.splice(n,0,item);selectedChainIndex=n;persist();renderCore();}
+  function deleteSelectedMeter(){stopForChainEdit();captureUndo('Meter Chain 변경');ensureChain();if(state.meterChain.length<=1){notify('Meter Chain에는 최소 1개의 박자가 필요합니다.');return;}state.meterChain.splice(selectedChainIndex,1);selectedChainIndex=clamp(selectedChainIndex,0,state.meterChain.length-1);persist();renderCore();}
+  function changeSelectedRepeat(delta){stopForChainEdit();captureUndo('Meter 반복 변경');ensureChain();const m=state.meterChain[selectedChainIndex];m.repeatBars=clamp((Number(m.repeatBars)||1)+delta,1,32);persist();renderCore();}
 
   function renderVisualBeat(){const meter=getSelectedMeter(),containers=[$('visualBeatLamps'),$('focusLamps')].filter(Boolean),subInfo=SUBDIVISIONS[state.subdivision]||SUBDIVISIONS[1];if($('visualMeterLabel'))$('visualMeterLabel').textContent=`${meter.beats}/${meter.denominator}`;if($('heroSubdivisionLabel'))$('heroSubdivisionLabel').textContent=subInfo.label;if($('focusMeter'))$('focusMeter').textContent=`${meter.beats}/${meter.denominator}`;containers.forEach(c=>{c.innerHTML='';c.style.setProperty('--hero-columns',String(Math.min(meter.beats,8)));for(let i=0;i<meter.beats;i++){const x=document.createElement('i');x.className=`visual-lamp ${i===0?'accent':'normal'}${playing&&currentBeat===i?' on':''}`;x.textContent=String(i+1);x.setAttribute('aria-label',`${i+1}박`);c.appendChild(x);}});}
   function renderVisualBeatActive(){[$('visualBeatLamps'),$('focusLamps')].filter(Boolean).forEach(c=>Array.from(c.children).forEach((x,i)=>x.classList.toggle('on',playing&&currentBeat===i)));}
@@ -734,10 +759,17 @@
   }
 
   function applyGroovePreset(preset){
-    captureUndo('Groove 프리셋');state.groove.genreEnabled=true;state.playbackMode='both';state.bpm=preset.bpm;state.groove.genre=preset.genre;selectedGenre=preset.genre;state.groove.selectedName=preset.name;state.groove.kit=preset.kit;state.groove.swing=preset.swing;
+    captureUndo('Groove 프리셋');
+    // v0.28: while playing, switch click and drums together at one beat (the queued drums used to go on at the old tempo).
+    const boundary=liveChangeBoundary(),bpmChanged=!state.ui.bpmLocked&&state.bpm!==preset.bpm,meterChanged=!state.meterChainEnabled&&(state.beatsPerBar!==4||state.denominator!==4);
+    if(bpmChanged){state.bpm=preset.bpm;bpmVisualQueue=[];if(playing){const t=state.training;sessionBaseBpm=preset.bpm;tempoDir=t.tempoMode==='down'||(t.tempoMode==='pyramid'&&t.targetBpm<preset.bpm)?-1:1;}}
+    state.groove.genreEnabled=true;state.playbackMode='both';state.groove.genre=preset.genre;selectedGenre=preset.genre;state.groove.selectedName=preset.name;state.groove.kit=preset.kit;state.groove.swing=preset.swing;
     const base=makeDefaultDrums();DRUM_INSTRUMENTS.forEach(([key])=>{base[key].pattern=steps(...(preset.p[key]||[]));base[key].muted=false;});state.groove.instruments=base;
-    let meterNote='';if(!state.meterChainEnabled&&(state.beatsPerBar!==4||state.denominator!==4)){state.beatsPerBar=4;state.denominator=4;state.pattern=normalizePattern(state.pattern,4);meterNote=' · 4/4 패턴이라 박자를 4/4로 맞췄습니다';}
-    persist();renderAll();notify(`${preset.genre} · ${preset.name} 적용${meterNote}`);
+    let meterNote='';if(meterChanged){state.beatsPerBar=4;state.denominator=4;state.pattern=normalizePattern(state.pattern,4);meterNote=' · 4/4 패턴이라 박자를 4/4로 맞췄습니다';}
+    if(state.ui.bpmLocked&&state.bpm!==preset.bpm)meterNote+=` · BPM 잠금으로 ${state.bpm} 유지`;
+    persist();if(boundary)rescheduleLiveRhythm(meterChanged?{...boundary,beat:0}:boundary,{normalizeFirstClick:!meterChanged});
+    if(bpmChanged)try{document.dispatchEvent(new CustomEvent('beatronome:bpm-change',{detail:{bpm:state.bpm}}));}catch{}
+    renderAll();notify(`${preset.genre} · ${preset.name} 적용${meterNote}`);
   }
   function renderGroove(){
     const enabled=state.groove.genreEnabled!==false;
@@ -902,13 +934,32 @@
     renderTunerStringsOnly();
   }
   function renderTunerStringsOnly(){if(state.tuner.instrument==='chromatic')return;$$('#tunerStrings .tuner-string').forEach((b,i)=>b.classList.toggle('active',i===tunerActiveString));}
+  // v0.28: one request at a time. Leaving the tuner, START or a second tap while the permission prompt is open cancels
+  // the request, and a microphone granted too late is closed at once (it used to stay on without any control).
+  let tunerMicToken=0,tunerMicPending=false;
+  const tunerFftSize=()=>state.tuner.instrument.startsWith('bass')?16384:8192;
   async function startTunerMic(){
-    if(tunerStream)return;if(playing)stop();tunerLogStart=Date.now();if(!navigator.mediaDevices?.getUserMedia){notify('이 브라우저는 마이크 튜너를 지원하지 않습니다.');return;}try{await ensureAudio();configureIOSAudioSession('play-and-record');tunerStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});tunerSource=audioCtx.createMediaStreamSource(tunerStream);tunerAnalyser=audioCtx.createAnalyser();tunerAnalyser.fftSize=state.tuner.instrument.startsWith('bass')?16384:8192;tunerAnalyser.smoothingTimeConstant=.1;tunerSource.connect(tunerAnalyser);$('tunerMicState').textContent='MIC ON';$('tunerMicState').classList.add('on');$('toggleTunerMic').textContent='튜너 정지';$('toggleTunerMic').classList.add('on');const buf=new Float32Array(tunerAnalyser.fftSize);let last=0;const loop=ts=>{if(!tunerStream)return;if(ts-last>(state.tuner.instrument.startsWith('bass')?115:95)){tunerAnalyser.getFloatTimeDomainData(buf);updateTunerDisplay(stabilizeTunerFrequency(detectPitch(buf,audioCtx.sampleRate)));last=ts;}tunerRaf=requestAnimationFrame(loop);};tunerRaf=requestAnimationFrame(loop);}catch(e){console.warn(e);notify('마이크 권한을 허용해주세요.');stopTunerMic();}
+    if(tunerStream||tunerMicPending)return;if(playing)stop();
+    if(!navigator.mediaDevices?.getUserMedia){notify('이 브라우저는 마이크 튜너를 지원하지 않습니다.');return;}
+    const token=++tunerMicToken;tunerMicPending=true;
+    try{
+      await ensureAudio();if(token!==tunerMicToken)return;
+      configureIOSAudioSession('play-and-record');
+      const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+      if(token!==tunerMicToken){stream.getTracks().forEach(t=>t.stop());return;}
+      tunerStream=stream;tunerMicPending=false;tunerLogStart=Date.now();
+      stream.getTracks().forEach(t=>t.addEventListener('ended',()=>{if(tunerStream===stream){stopTunerMic();notify('마이크 연결이 끊겨 튜너를 정지했습니다.');}}));
+      tunerSource=audioCtx.createMediaStreamSource(stream);tunerAnalyser=audioCtx.createAnalyser();tunerAnalyser.fftSize=tunerFftSize();tunerAnalyser.smoothingTimeConstant=.1;tunerSource.connect(tunerAnalyser);
+      $('tunerMicState').textContent='MIC ON';$('tunerMicState').classList.add('on');$('toggleTunerMic').textContent='튜너 정지';$('toggleTunerMic').classList.add('on');
+      let buf=new Float32Array(tunerAnalyser.fftSize),last=0;
+      const loop=ts=>{if(!tunerStream)return;if(ts-last>(state.tuner.instrument.startsWith('bass')?115:95)){if(buf.length!==tunerFftSize()){tunerAnalyser.fftSize=tunerFftSize();buf=new Float32Array(tunerAnalyser.fftSize);}tunerAnalyser.getFloatTimeDomainData(buf);updateTunerDisplay(stabilizeTunerFrequency(detectPitch(buf,audioCtx.sampleRate)));last=ts;}tunerRaf=requestAnimationFrame(loop);};
+      tunerRaf=requestAnimationFrame(loop);
+    }catch(e){if(token!==tunerMicToken)return;console.warn(e);notify('마이크 권한을 허용해주세요.');stopTunerMic();}
   }
-  function stopTunerMic(){if(tunerLogStart){addPracticeSeconds('tuner',Math.round((Date.now()-tunerLogStart)/1000));tunerLogStart=0;}configureIOSAudioSession('playback');if(tunerRaf)cancelAnimationFrame(tunerRaf);tunerRaf=null;tunerPitchHistory=[];try{tunerSource?.disconnect();}catch{}tunerSource=null;tunerAnalyser=null;if(tunerStream)tunerStream.getTracks().forEach(t=>t.stop());tunerStream=null;tunerActiveString=-1;if($('tunerMicState')){$('tunerMicState').textContent='MIC OFF';$('tunerMicState').classList.remove('on');$('toggleTunerMic').textContent='마이크로 튜닝 시작';$('toggleTunerMic').classList.remove('on');$('tunerTargetText').textContent='목표음을 선택하거나 마이크를 시작하세요';$('tunerNeedle').style.left='50%';$('tunerNeedle').classList.remove('in-tune');$('tunerCents').textContent='0 cents';renderTunerStringsOnly();}}
+  function stopTunerMic(){tunerMicToken++;tunerMicPending=false;if(tunerLogStart){addPracticeSeconds('tuner',Math.round((Date.now()-tunerLogStart)/1000));tunerLogStart=0;}configureIOSAudioSession('playback');if(tunerRaf)cancelAnimationFrame(tunerRaf);tunerRaf=null;tunerPitchHistory=[];try{tunerSource?.disconnect();}catch{}tunerSource=null;tunerAnalyser=null;if(tunerStream)tunerStream.getTracks().forEach(t=>t.stop());tunerStream=null;tunerActiveString=-1;if($('tunerMicState')){$('tunerMicState').textContent='MIC OFF';$('tunerMicState').classList.remove('on');$('toggleTunerMic').textContent='마이크로 튜닝 시작';$('toggleTunerMic').classList.remove('on');$('tunerTargetText').textContent='목표음을 선택하거나 마이크를 시작하세요';$('tunerNeedle').style.left='50%';$('tunerNeedle').classList.remove('in-tune');$('tunerCents').textContent='0 cents';renderTunerStringsOnly();}}
 
-  function setMiniMode(on){document.body.classList.toggle('mini-mode',!!on);$('settingsModal')?.classList.add('hidden');renderCore();}
-  function toggleMiniMute(){miniMuted=!miniMuted;if(master&&audioCtx)master.gain.setTargetAtTime(miniMuted?0:state.outputBoost,audioCtx.currentTime,.015);renderCore();}
+  function setMiniMode(on){if(!on&&miniMuted)toggleMiniMute();document.body.classList.toggle('mini-mode',!!on);$('settingsModal')?.classList.add('hidden');renderCore();}
+  function toggleMiniMute(){miniMuted=!miniMuted;if(master&&audioCtx)master.gain.setTargetAtTime(miniMuted?0:state.outputBoost,audioCtx.currentTime,.015);renderCore();notify(miniMuted?'음소거 · 다시 누르면 소리가 켜집니다.':'음소거를 해제했습니다.');}
 
   function renderPresets(){
     renderQuickPresets();const list=$('presetList');list.innerHTML='';if(!presets.length){list.innerHTML='<div class="empty-state"><div class="big">☆</div><strong>아직 저장된 프리셋이 없습니다.</strong><span>Meter Chain · Training · Groove 패턴까지 함께 저장됩니다.</span></div>';return;}
@@ -988,7 +1039,7 @@
     return settled&&context===audioCtx&&context.state==='running';
   }
   async function ensureAudio(){
-    configureIOSAudioSession('playback');
+    configureIOSAudioSession(tunerStream?'play-and-record':'playback'); // v0.28: a reference tone must not switch the tuner mic off on iOS
     // A newly tapped PLAY is allowed to replace an iOS context that never
     // recovered from an external interruption (rather than only testing
     // for "suspended" as in v0.16.7).
@@ -997,7 +1048,7 @@
     const context=audioCtx;
     if(!await resumeAudioContext(context))throw new Error(`AudioContext not running (${context.state})`);
     applyOutputBoost();
-    configureIOSAudioSession('playback');
+    configureIOSAudioSession(tunerStream?'play-and-record':'playback'); // v0.28: a reference tone must not switch the tuner mic off on iOS
     // Don't block first playback on 18 sequential WAV fetches, which can
     // outlast a Safari user-activation window. synthClick has a fallback.
     if(state.sound==='basic')void loadBasicSamples();
@@ -1179,7 +1230,7 @@
     // thread to prepare future audio nodes; actual clicks remain Web Audio.
     if(!clockWorkletNode&&!clockWorkletLoading&&audioCtx.audioWorklet&&window.AudioWorkletNode){
       const workletContext=audioCtx;
-      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.27')
+      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.28')
         .then(()=>{
           if(audioCtx!==workletContext||clockWorkletNode)return;
           clockWorkletNode=new AudioWorkletNode(audioCtx,'beatronome-audio-clock');
@@ -1193,7 +1244,7 @@
         .finally(()=>{if(audioCtx===workletContext)clockWorkletLoading=null;});
     }
     if(!clockWorker&&typeof Worker!=='undefined'){
-      try{clockWorker=new Worker('./clock-worker.js?v=0.27');
+      try{clockWorker=new Worker('./clock-worker.js?v=0.28');
         clockWorker.onmessage=()=>{if(playing){if(clockDriver!=='audio-worklet')clockDriver='worker';scheduleTick();}};
         clockWorker.onerror=e=>{console.warn('Scheduler worker unavailable',e.message);clockWorker?.terminate();clockWorker=null;};
       }catch(e){console.warn('Scheduler worker unavailable',e);}
@@ -1277,7 +1328,7 @@
     clockLast=null;clockChecks=0;clockErrorSum=0;clockErrorMax=0;clockRecoveries=0;clockDriver='timeout';
     // Keep the playback category stable during the initial iOS unlock.
     configureIOSAudioSession('playback');
-    if(tunerStream)stopTunerMic();
+    if(tunerStream||tunerMicPending)stopTunerMic();
     await ensureAudio();
     if(attempt!==startAttemptId)return false; // STOP or reset during async resume
     // v0.18: the first START after opening the app used to schedule its first
@@ -1309,7 +1360,9 @@
     practiceTimerEndsAt=state.training.timerEnabled&&!activePractice?Date.now()+state.training.timerMinutes*60000+ci*firstMeter.beats*firstBeatDur*1000:0;
     if(deadlineWatchdog)clearInterval(deadlineWatchdog);deadlineWatchdog=setInterval(settleDeadlines,500);
     countInEndTime=ci>0?nextNoteTime:0;
-    startTime=nextNoteTime;elapsed=0;playing=true;currentBeat=-1;currentDrumStep=-1;
+    startTime=nextNoteTime;elapsed=0;playing=true;
+    if(activePractice?.type==='routine'){const st=activePractice.item.steps?.[activePractice.index],left=routineRemainMs??(Number(st?.durationMin)||1)*60000;routineRemainMs=null;routineDeadlineWallAt=Date.now()+left;routineDeadline=audioCtx.currentTime+left/1000;}
+    currentBeat=-1;currentDrumStep=-1;
     requestWakeLock();startPracticeLog(!state.groove.genreEnabled||state.playbackMode==='metro'?'metronome':'groove');
     ensureClockDrivers();
     scheduleTick();
@@ -1321,6 +1374,7 @@
       scheduler=setTimeout(fallbackTick,document.hidden?240:32);
     };
     scheduler=setTimeout(fallbackTick,32);
+    if(miniMuted&&!document.body.classList.contains('mini-mode'))notify('음소거 상태입니다. M 키를 누르면 소리가 켜집니다.');
     renderCore();startVisualLoop();
     return true;
   }
@@ -1363,7 +1417,9 @@
   function stop(){bpmVisualQueue=[];
     ++startAttemptId; // cancel a pending iOS unlock/first-start operation
     startPending=null; // a new user tap must not reuse a cancelled unlock
-    stopPracticeLog();playing=false;normalizeNextMainClick=false;practiceTimerEndsAt=0;routineDeadlineWallAt=0;
+    stopPracticeLog();playing=false;normalizeNextMainClick=false;practiceTimerEndsAt=0;
+    // v0.28: STOP pauses a routine step. START continues its remaining time (automatic advance used to be lost).
+    if(routineDeadlineWallAt)routineRemainMs=Math.max(0,routineDeadlineWallAt-Date.now());routineDeadlineWallAt=0;
     if(deadlineWatchdog)clearInterval(deadlineWatchdog);deadlineWatchdog=null;
     if(scheduler)clearTimeout(scheduler);scheduler=null;
     clockWorker?.postMessage({type:'stop'});
@@ -1418,7 +1474,7 @@
         state.practice.resumeSession=null;persist();renderActivePractice();notify('연습 루틴을 완료했습니다.');deadlineBusy=false;return;
       }
       activePractice.index=index;saveResumeSession();
-      runRoutineStep().then(()=>{routineDeadlineWallAt=deadline;routineDeadline=(audioCtx?.currentTime||0)+Math.max(0,(deadline-Date.now())/1000);}).catch(e=>console.warn('Routine resume',e)).finally(()=>{deadlineBusy=false;});
+      runRoutineStep().then(()=>{if(!playing||activePractice?.index!==index)return;routineDeadlineWallAt=deadline;routineDeadline=(audioCtx?.currentTime||0)+Math.max(0,(deadline-Date.now())/1000);}).catch(e=>console.warn('Routine resume',e)).finally(()=>{deadlineBusy=false;});
       return;
     }
     if(practiceTimerEndsAt&&now>=practiceTimerEndsAt){
@@ -1472,7 +1528,7 @@
 
   function savePreset(){const name=$('presetName').value.trim()||`Preset ${presets.length+1}`;saveCurrentPreset(name);$('presetName').value='';}
   function loadPreset(p){if(playing)stop();applySnapshot(p,{capture:true,label:'프리셋 불러오기'});switchTab('metronome');notify(`${p.name} 불러오기 완료`);}
-  function switchTab(name){if(name!=='tuner'&&tunerStream)stopTunerMic();closeM22Sheet();document.body.dataset.tab=name;state.ui.lastTab=name;try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(state));}catch(e){console.warn('Tab not saved',e);}$$('.tab-page').forEach(x=>x.classList.remove('active'));const page=$(`tab${name[0].toUpperCase()+name.slice(1)}`);if(page)page.classList.add('active');const direct=name==='practiceTools'?'practice':(['metronome','groove','tuner','practice','more'].includes(name)?name:'more');$$('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===direct));if(name==='sound')renderSound();if(name==='groove')renderGroove();if(name==='tuner')renderTuner();if(name==='presets')renderPresets();if(name==='practice'||name==='practiceTools')renderPractice();else if(activePractice)renderActivePractice();renderUiExtras();window.scrollTo(0,0);}
+  function switchTab(name){if(name!=='tuner'&&(tunerStream||tunerMicPending))stopTunerMic();closeM22Sheet();document.body.dataset.tab=name;state.ui.lastTab=name;try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(state));}catch(e){console.warn('Tab not saved',e);}$$('.tab-page').forEach(x=>x.classList.remove('active'));const page=$(`tab${name[0].toUpperCase()+name.slice(1)}`);if(page)page.classList.add('active');const direct=name==='practiceTools'?'practice':(['metronome','groove','tuner','practice','more'].includes(name)?name:'more');$$('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===direct));if(name==='sound')renderSound();if(name==='groove')renderGroove();if(name==='tuner')renderTuner();if(name==='presets')renderPresets();if(name==='practice'||name==='practiceTools')renderPractice();else if(activePractice)renderActivePractice();renderUiExtras();window.scrollTo(0,0);}
   function updateMobileScrollDock(){const dock=$('mobileScrollDock');if(dock)dock.classList.add('hidden');document.body.classList.remove('mobile-dock-visible');}
 
   function moveDraft(arr,index,dir){const n=index+dir;if(n<0||n>=arr.length)return;[arr[index],arr[n]]=[arr[n],arr[index]];renderPractice();}
@@ -1483,7 +1539,7 @@
     const rl=$('routineList');rl.innerHTML='';(state.library.routines||[]).forEach(r=>{const row=document.createElement('div');row.className='practice-item';row.innerHTML=`<div><strong>${escapeHtml(r.name)}</strong><span>${r.steps.length}단계 · 총 ${r.steps.reduce((a,b)=>a+Number(b.durationMin||0),0)}분</span></div><button data-start>START</button><button data-del class="danger">삭제</button>`;row.querySelector('[data-start]').onclick=()=>startRoutine(r);row.querySelector('[data-del]').onclick=()=>{captureUndo('루틴 삭제');state.library.routines=state.library.routines.filter(x=>x.id!==r.id);persist();renderPractice();};rl.appendChild(row);});if(!state.library.routines.length)rl.innerHTML='<div class="quick-preset-empty">저장된 루틴이 없습니다.</div>';
     const sl=$('setlistList');sl.innerHTML='';(state.library.setlists||[]).forEach(r=>{const row=document.createElement('div');row.className='practice-item';row.innerHTML=`<div><strong>${escapeHtml(r.name)}</strong><span>${r.songs.length}곡 · ${escapeHtml(r.songs.map(x=>x.name).slice(0,3).join(' / '))}</span></div><button data-start>OPEN</button><button data-edit>편집</button><button data-del class="danger">삭제</button>`;row.querySelector('[data-start]').onclick=()=>startSetlist(r);row.querySelector('[data-edit]').onclick=()=>{setlistEditingId=r.id;setlistDraft=JSON.parse(JSON.stringify(r.songs));$('setlistName').value=r.name;renderPractice();$('setlistName').scrollIntoView({behavior:'auto',block:'center'});notify('세트리스트 편집 모드');};row.querySelector('[data-del]').onclick=()=>{captureUndo('세트리스트 삭제');state.library.setlists=state.library.setlists.filter(x=>x.id!==r.id);persist();renderPractice();};sl.appendChild(row);});if(!state.library.setlists.length)sl.innerHTML='<div class="quick-preset-empty">저장된 세트리스트가 없습니다.</div>';if($('saveSetlist'))$('saveSetlist').textContent=setlistEditingId?'세트리스트 수정 저장':'세트리스트 저장';renderActivePractice();renderPracticeStats();}
   function renderActivePractice(){const card=$('activePracticeSession'),global=$('globalPracticeBar');if(card)card.classList.toggle('hidden',!activePractice);if(global)global.classList.toggle('hidden',!activePractice||!!$('tabPractice')?.classList.contains('active'));if(!activePractice)return;const item=activePractice.item,index=activePractice.index;let title='',detail='';if(activePractice.type==='routine'){const st=item.steps[index];title=`${item.name} · ${index+1}/${item.steps.length}`;detail=`${st.snapshot.bpm} BPM · ${st.durationMin}분 · 자동 진행`;}else{const song=item.songs[index];title=`${item.name} · ${index+1}/${item.songs.length}`;detail=`${song.name} · ${song.snapshot.bpm} BPM · ${song.snapshot.beatsPerBar}/${song.snapshot.denominator}${song.note?` · ${song.note}`:''}`;}if($('activePracticeTitle'))$('activePracticeTitle').textContent=title;if($('activePracticeDetail'))$('activePracticeDetail').textContent=detail;if($('globalPracticeTitle'))$('globalPracticeTitle').textContent=title;if($('globalPracticeDetail'))$('globalPracticeDetail').textContent=detail;renderStage();}
-  async function runRoutineStep(){const st=activePractice?.item?.steps?.[activePractice.index];if(!st)return;if(playing)stop();applySnapshot(st.snapshot,{capture:false});switchTab('metronome');await start();routineDeadline=startTime+Number(st.durationMin||1)*60;routineDeadlineWallAt=Date.now()+Number(st.durationMin||1)*60000;practiceTimerEndsAt=0;renderActivePractice();}
+  async function runRoutineStep(){const st=activePractice?.item?.steps?.[activePractice.index];if(!st)return;if(playing)stop();routineRemainMs=null;applySnapshot(st.snapshot,{capture:false});switchTab('metronome');await start();renderActivePractice();}
   async function startRoutine(r){if(!r.steps?.length)return;activePractice={type:'routine',item:r,index:0};saveResumeSession();await runRoutineStep();notify(`${r.name} 루틴 시작`);}
   function startSetlist(r){if(!r.songs?.length)return;if(playing)stop();activePractice={type:'setlist',item:r,index:0};saveResumeSession();applySnapshot(r.songs[0].snapshot,{capture:true,label:'세트리스트 시작'});renderActivePractice();switchTab('metronome');notify(`${r.name} 세트리스트 열기`);}
   async function stepActivePractice(dir){if(!activePractice)return;const arr=activePractice.type==='routine'?activePractice.item.steps:activePractice.item.songs;const n=activePractice.index+dir;if(n<0||n>=arr.length){if(dir>0&&activePractice.type==='routine'){stop();notify('연습 루틴을 완료했습니다.');activePractice=null;routineDeadline=0;state.practice.resumeSession=null;persist();renderActivePractice();}return;}activePractice.index=n;saveResumeSession();if(activePractice.type==='routine')await runRoutineStep();else{if(playing)stop();applySnapshot(arr[n].snapshot,{capture:true,label:'곡 전환'});renderActivePractice();switchTab('metronome');}}
@@ -1527,11 +1583,11 @@
     try{
       if(playing)stop();captureUndo('백업 복원',true);cloudSafetyBackup('파일 백업 복원 전');
       if(selected.settings){state=deepMerge(defaults,data.settings);trainingExpanded=state.practice.trainingExpanded;selectedChainIndex=0;selectedGenre=state.groove.genre||'Rock';}
-      if(selected.presets)presets=data.presets.map(item=>({...item}));
+      if(selected.presets)presets=cleanPresets(data.presets).map(item=>({...item}));
       if(selected.backing)window.BeatronomeBackingAPI?.restoreBackup?.(data.backing);
       if(selected.settings)localStorage.setItem(SETTINGS_KEY,JSON.stringify(state));
       if(selected.presets)localStorage.setItem(PRESETS_KEY,JSON.stringify(presets));
-      cloudMarkLocalChange();renderAll();closeBackupPreview();notify('선택 항목 복원 완료 · 로컬 미디어는 다시 선택하세요.');
+      cloudMarkLocalChange();renderAll();closeBackupPreview();notify('선택한 항목을 복원했습니다.');
     }catch(err){
       console.warn('Backup restore rollback',err);
       state=deepMerge(defaults,oldState);presets=oldPresets;trainingExpanded=state.practice.trainingExpanded;
@@ -1555,13 +1611,18 @@
   function addPracticeSeconds(mode,seconds){if(!seconds||seconds<1)return;const key=practiceDateKey(),logs=state.library.practiceLogs||(state.library.practiceLogs={}),row=logs[key]||(logs[key]={metronome:0,groove:0,tuner:0,total:0});row[mode]=(row[mode]||0)+seconds;row.total=(row.total||0)+seconds;persist();renderPracticeStats();}
   function startPracticeLog(mode){if(practiceLogStart)return;practiceLogStart=Date.now();practiceLogMode=mode;}
   function stopPracticeLog(){if(!practiceLogStart)return;addPracticeSeconds(practiceLogMode,Math.round((Date.now()-practiceLogStart)/1000));practiceLogStart=0;}
+  // v0.28: iOS may end the app in the background without any event, which lost the whole session's minutes.
+  function checkpointPracticeLogs(){
+    if(practiceLogStart){const mode=practiceLogMode;stopPracticeLog();if(playing)startPracticeLog(mode);}
+    if(tunerLogStart){addPracticeSeconds('tuner',Math.round((Date.now()-tunerLogStart)/1000));tunerLogStart=0;} // restarted when visible again
+  }
   function renderPracticeStats(){if(!$('todayPracticeStats'))return;const logs=state.library.practiceLogs||{},today=logs[practiceDateKey()]||{};const min=x=>Math.round((x||0)/60);$('todayPracticeStats').innerHTML=`<div><b>${min(today.total)}</b><span>오늘 총 분</span></div><div><b>${min(today.metronome)}</b><span>Metronome</span></div><div><b>${min(today.groove)}</b><span>Groove</span></div><div><b>${min(today.tuner)}</b><span>Tuner</span></div>`;const wrap=$('practiceWeekBars');wrap.innerHTML='';const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d);}const max=Math.max(60,...days.map(d=>(logs[practiceDateKey(d)]?.total||0)));days.forEach(d=>{const sec=logs[practiceDateKey(d)]?.total||0,el=document.createElement('div');el.innerHTML=`<i style="height:${Math.max(4,sec/max*100)}%"></i><b>${Math.round(sec/60)}</b><span>${['일','월','화','수','목','금','토'][d.getDay()]}</span>`;wrap.appendChild(el);});}
 
   function saveResumeSession(){if(!activePractice){state.practice.resumeSession=null;}else state.practice.resumeSession={type:activePractice.type,id:activePractice.item.id,index:activePractice.index};persist();}
   function restoreResumeSession(){const r=state.practice.resumeSession;if(!r)return;const list=r.type==='routine'?state.library.routines:state.library.setlists,item=list.find(x=>x.id===r.id);if(!item)return;const max=(r.type==='routine'?item.steps:item.songs).length-1;activePractice={type:r.type,item,index:clamp(Number(r.index)||0,0,Math.max(0,max))};renderActivePractice();notify('지난 연습 세션을 복원했습니다.');}
 
   function renderGlobalSearch(q=''){const box=$('globalSearchResults');if(!box)return;const query=q.trim().toLowerCase();const items=[
-    ['메트로놈','BPM · 박자 · Training','metronome'],['그루브','Jazz · Rock · Funk · Drum','groove'],['튜너','기타 · 베이스 · Drop tuning','tuner'],['유튜브 연습','YouTube · Speed · Loop · 여기가 1박','practice'],['연습 도구','Routine · Set List · 기록','practiceTools'],['백킹트랙','Speed · Key · Loop · YouTube','practice'],['뮤직 지식','코드 · 스케일 · 재즈','knowledge'],['매뉴얼','기능 사용법','manual'],['클릭 사운드','Basic · Digital · Boost','sound'],['프리셋','저장된 설정','presets']
+    ['메트로놈','BPM · 박자 · Training','metronome'],['그루브','Jazz · Rock · Funk · Drum','groove'],['튜너','기타 · 베이스 · Drop tuning','tuner'],['유튜브 연습','YouTube · Speed · Loop · 여기가 1박','practice'],['연습 도구','Routine · Set List · 기록','practiceTools'],['뮤직 지식','코드 · 스케일 · 재즈','knowledge'],['매뉴얼','기능 사용법','manual'],['클릭 사운드','Basic · Digital · Boost','sound'],['프리셋','저장된 설정','presets']
   ];presets.forEach((p,i)=>items.push([p.name,`${p.bpm} BPM · Preset`,()=>loadPreset(p)]));state.library.routines.forEach(r=>items.push([r.name,`${r.steps.length}단계 · Routine`,()=>startRoutine(r)]));state.library.setlists.forEach(r=>items.push([r.name,`${r.songs.length}곡 · Set List`,()=>startSetlist(r)]));const filtered=items.filter(x=>!query||(x[0]+' '+x[1]).toLowerCase().includes(query)).slice(0,18);box.innerHTML='';filtered.forEach(([title,sub,action])=>{const b=document.createElement('button');b.innerHTML=`<strong>${escapeHtml(title)}</strong><span>${escapeHtml(sub)}</span>`;b.onclick=()=>{closeGlobalSearch();if(typeof action==='function')action();else switchTab(action);};box.appendChild(b);});if(query&&filtered.length<8){const b=document.createElement('button');b.innerHTML=`<strong>뮤직 지식에서 “${escapeHtml(q)}” 검색</strong><span>코드·스케일·뮤지션·이론 검색</span>`;b.onclick=()=>{closeGlobalSearch();switchTab('knowledge');setTimeout(()=>{if($('knowledgeSearch')){$('knowledgeSearch').value=q;$('knowledgeSearch').dispatchEvent(new Event('input'));}},40);};box.appendChild(b);}}
   function openGlobalSearch(){if(!$('globalSearchOverlay'))return;$('globalSearchOverlay').classList.remove('hidden');$('globalSearchInput').value='';renderGlobalSearch('');setTimeout(()=>$('globalSearchInput').focus(),40);}
   function closeGlobalSearch(){$('globalSearchOverlay')?.classList.add('hidden');}
@@ -1584,10 +1645,10 @@
   function renderKnowledgeMemory(){const fav=$('knowledgeFavorites'),rec=$('knowledgeRecent');if(!fav||!rec)return;const draw=(el,arr,empty)=>{el.innerHTML='';if(!arr.length){el.innerHTML=`<span class="knowledge-memory-empty">${empty}</span>`;return;}arr.slice(0,6).forEach(x=>{const b=document.createElement('button');b.textContent=x.label;b.onclick=()=>{switchTab('knowledge');window.BeatronomeKnowledgeFocus?.(x);};el.appendChild(b);});};draw(fav,state.library.knowledgeFavorites||[],'☆로 저장한 항목이 없습니다.');draw(rec,state.library.knowledgeRecent||[],'최근 본 항목이 없습니다.');}
   function knowledgeRecord(item){if(!item?.id)return;const arr=state.library.knowledgeRecent||(state.library.knowledgeRecent=[]);state.library.knowledgeRecent=[item,...arr.filter(x=>x.id!==item.id)].slice(0,10);persist();renderKnowledgeMemory();}
   function knowledgeToggleFavorite(item){if(!item?.id)return false;const arr=state.library.knowledgeFavorites||(state.library.knowledgeFavorites=[]),exists=arr.some(x=>x.id===item.id);state.library.knowledgeFavorites=exists?arr.filter(x=>x.id!==item.id):[item,...arr].slice(0,30);persist();renderKnowledgeMemory();notify(exists?'즐겨찾기에서 제거했습니다.':'즐겨찾기에 저장했습니다.');return !exists;}
-  function knowledgePractice(item){captureUndo('Knowledge 연습 시작');state.groove.genreEnabled=false;state.playbackMode='metro';state.bpm=item?.bpm||100;state.subdivision=item?.type==='scale'?2:1;state.practice.countInBars=1;persist();renderAll();switchTab('metronome');notify(`${item?.label||'이론'} · ${state.bpm} BPM 연습`);}
+  function knowledgePractice(item){if(playing)stop();captureUndo('Knowledge 연습 시작');state.groove.genreEnabled=false;state.playbackMode='metro';if(!state.ui.bpmLocked)state.bpm=clamp(Number(item?.bpm)||100,BPM_MIN,BPM_MAX);state.subdivision=item?.type==='scale'?2:1;state.practice.countInBars=1;persist();renderAll();switchTab('metronome');notify(`${item?.label||'이론'} · ${state.bpm} BPM 연습`);}
   window.BeatronomeBridge={recordKnowledge:knowledgeRecord,toggleKnowledgeFavorite:knowledgeToggleFavorite,startKnowledgePractice:knowledgePractice,isKnowledgeFavorite:id=>(state.library.knowledgeFavorites||[]).some(x=>x.id===id),refreshKnowledgeMemory:renderKnowledgeMemory};
 
-  const APP_VERSION='0.27';
+  const APP_VERSION='0.28';
   let swRegistration=null;
   let offlinePreparing=false;
   let updateWorker=null;
@@ -1706,7 +1767,7 @@
       if(status?.ready&&status.version===APP_VERSION){const r=await swRequest('CLEANUP_OLD_OFFLINE_CACHES');if(r?.deleted)console.info(`Beatronome removed ${r.deleted} old offline cache(s)`);}
     }catch(e){console.warn('Beatronome service worker registration failed',e);setOfflineUi(null);setUpdateUi(navigator.onLine?'latest':'offline');}
   }
-  function resetSettings(){if(playing)stop();if(tunerStream)stopTunerMic();captureUndo('설정 초기화');const library=state.library,cloudDeletedPresetIds=state.cloudDeletedPresetIds;state=deepMerge(defaults,{library,cloudDeletedPresetIds});trainingExpanded=state.practice.trainingExpanded;selectedChainIndex=0;selectedGenre='Rock';persist();renderAll();notify('기본값으로 초기화했습니다.');}
+  function resetSettings(){if(playing)stop();if(tunerStream||tunerMicPending)stopTunerMic();captureUndo('설정 초기화');const library=state.library,cloudDeletedPresetIds=state.cloudDeletedPresetIds;state=deepMerge(defaults,{library,cloudDeletedPresetIds});trainingExpanded=state.practice.trainingExpanded;selectedChainIndex=0;selectedGenre='Rock';persist();renderAll();notify('기본값으로 초기화했습니다.');}
 
   // Native selects are shared by the live metronome and Meter Chain editors.
   for(let i=1;i<=16;i++){
@@ -1748,7 +1809,7 @@
       if(!state.meterChainEnabled)return;
       const selected=getSelectedMeter();const next=Number(e.target.value);
       if(next===Number(selected[field]))return;
-      if(playing)stop();captureUndo('Meter Chain 박자 수정');setSelectedMeterField(field,next);renderCore();
+      stopForChainEdit();captureUndo('Meter Chain 박자 수정');setSelectedMeterField(field,next);renderCore();
     };
   }
   $('chainAddCustom').onclick=()=>addMeter(Number($('chainAddBeats').value),Number($('chainAddDenominator').value));
@@ -1945,10 +2006,12 @@
   };
 
   // Desktop scrolling uses the browser's native wheel/trackpad behavior.
-  document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openGlobalSearch();return;}if(e.key==='Escape'){closeGlobalSearch();closeM22Sheet();if(stageMode)setStageMode(false);return;}if(e.target?.matches('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();if(e.code==='Space'){e.preventDefault();playing?stop():start();}else if(e.key==='ArrowUp'){e.preventDefault();userSetBpm(state.bpm+(e.shiftKey?5:1),{capture:true});}else if(e.key==='ArrowDown'){e.preventDefault();userSetBpm(state.bpm-(e.shiftKey?5:1),{capture:true});}else if(k==='t'){e.preventDefault();handleTapTempo();}else if(k==='m'){e.preventDefault();toggleMiniMute();}else if(k==='f'){e.preventDefault();setFocusMode(!focusMode);}else if(k==='l'){e.preventDefault();toggleBpmLock();}else if(k==='s'){e.preventDefault();setStageMode(!stageMode);}else if(/^[1-9]$/.test(e.key)){const p=presets[Number(e.key)-1];if(p)loadPreset(p);}});
+  // v0.28: shortcuts must not change the metronome behind an open window; Escape also closes settings and focus mode.
+  function dialogOpen(){return document.body.classList.contains('bt-preset-open')||$$('.modal-backdrop,.search-overlay,.onboarding-overlay').some(el=>!el.classList.contains('hidden'));}
+  document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openGlobalSearch();return;}if(e.key==='Escape'){closeGlobalSearch();$('settingsModal')?.classList.add('hidden');closeM22Sheet();if(stageMode)setStageMode(false);if(focusMode)setFocusMode(false);return;}if(e.target?.matches('input,textarea,select')||dialogOpen()||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();if(e.code==='Space'){e.preventDefault();playing?stop():start();}else if(e.key==='ArrowUp'){e.preventDefault();userSetBpm(state.bpm+(e.shiftKey?5:1),{capture:true});}else if(e.key==='ArrowDown'){e.preventDefault();userSetBpm(state.bpm-(e.shiftKey?5:1),{capture:true});}else if(k==='t'){e.preventDefault();handleTapTempo();}else if(k==='m'){e.preventDefault();toggleMiniMute();}else if(k==='f'){e.preventDefault();setFocusMode(!focusMode);}else if(k==='l'){e.preventDefault();toggleBpmLock();}else if(k==='s'){e.preventDefault();setStageMode(!stageMode);}else if(/^[1-9]$/.test(e.key)){const p=presets[Number(e.key)-1];if(p)loadPreset(p);}});
   $$('.bottom-nav button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));$('savePreset').onclick=savePreset;if($('openSettings'))$('openSettings').onclick=()=>{$('settingsModal').classList.remove('hidden');refreshOfflineStatus();renderCloudUi();};$('closeSettings').onclick=()=>$('settingsModal').classList.add('hidden');$('settingsModal').onclick=e=>{if(e.target===$('settingsModal'))$('settingsModal').classList.add('hidden');};$('resetSettings').onclick=resetSettings;$('prepareOffline').onclick=()=>{if(offlinePreparing)return;if($('prepareOffline').textContent==='다시 확인')refreshOfflineStatus();else prepareOffline(true);};
   $('cloudLogin').onclick=cloudSignIn;$('cloudSignup').onclick=cloudSignUp;$('cloudSyncNow').onclick=()=>syncCloud(false);$('cloudLogout').onclick=cloudLogout;$('cloudAutoSync').onchange=e=>{cloudMeta.autoSync=!!e.target.checked;persistCloudMeta();renderCloudUi();if(cloudMeta.autoSync)scheduleCloudSync(200);};
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){settleDeadlines();configureIOSAudioSession('playback');if(playing){resumePlayingOnReturn();startVisualLoop();}requestWakeLock();refreshOfflineStatus();checkForAppUpdate();setTimeout(tryApplyUpdate,300);if(cloudSessionValid()&&navigator.onLine)scheduleCloudSync(300);}else{flushPendingBpmSave();if(playing){scheduleTick();cancelAnimationFrame(rafId);}wakeLock=null;}});window.addEventListener('pagehide',flushPendingBpmSave);window.addEventListener('pageshow',()=>{settleDeadlines();configureIOSAudioSession('playback');resumePlayingOnReturn();requestWakeLock();refreshOfflineStatus();checkForAppUpdate();renderCloudUi();if(cloudSessionValid()&&navigator.onLine)scheduleCloudSync(300);});window.addEventListener('online',()=>{refreshOfflineStatus().then(st=>{if(st&&!st.ready)prepareOffline(false);});checkForAppUpdate();if(cloudSessionValid())syncCloud(false);});window.addEventListener('offline',()=>{refreshOfflineStatus();setUpdateUi(updateReady?'ready':'offline');});window.addEventListener('beforeunload',()=>{releaseWakeLock();flushPendingBpmSave();stopPracticeLog();if(scheduler)clearTimeout(scheduler);clockWorker?.terminate();clockWorkletNode?.disconnect();if(tunerStream)stopTunerMic();if(audioCtx)audioCtx.close();});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){settleDeadlines();if(tunerStream)tunerLogStart=Date.now();configureIOSAudioSession(tunerStream?'play-and-record':'playback');if(playing){resumePlayingOnReturn();startVisualLoop();}requestWakeLock();refreshOfflineStatus();checkForAppUpdate();setTimeout(tryApplyUpdate,300);if(cloudSessionValid()&&navigator.onLine)scheduleCloudSync(300);}else{flushPendingBpmSave();checkpointPracticeLogs();if(playing){scheduleTick();cancelAnimationFrame(rafId);}wakeLock=null;}});window.addEventListener('pagehide',flushPendingBpmSave);window.addEventListener('pageshow',()=>{settleDeadlines();configureIOSAudioSession(tunerStream||tunerMicPending?'play-and-record':'playback');resumePlayingOnReturn();requestWakeLock();refreshOfflineStatus();checkForAppUpdate();renderCloudUi();if(cloudSessionValid()&&navigator.onLine)scheduleCloudSync(300);});window.addEventListener('online',()=>{refreshOfflineStatus().then(st=>{if(st&&!st.ready)prepareOffline(false);});checkForAppUpdate();if(cloudSessionValid())syncCloud(false);});window.addEventListener('offline',()=>{refreshOfflineStatus();setUpdateUi(updateReady?'ready':'offline');});window.addEventListener('beforeunload',()=>{releaseWakeLock();flushPendingBpmSave();stopPracticeLog();if(scheduler)clearTimeout(scheduler);clockWorker?.terminate();clockWorkletNode?.disconnect();if(tunerStream)stopTunerMic();if(audioCtx)audioCtx.close();});
 
   ensureNormalPattern();if(state.meterChainEnabled)ensureChain();renderAll();renderAudioDiagnostics();renderCloudUi();setOfflineUi(null);requestWakeLock();document.addEventListener('pointerdown',requestWakeLock,{once:true,passive:true});restoreResumeSession();const initialTab=document.getElementById(`tab${(state.ui.lastTab||'metronome')[0].toUpperCase()+(state.ui.lastTab||'metronome').slice(1)}`)?state.ui.lastTab:'metronome';switchTab(initialTab);registerOfflineWorker();if(!onboardingDisabled()&&!sessionStorage.getItem('beatronome-onboarding-deferred'))setTimeout(openOnboarding,450);else if(localStorage.getItem(SETTINGS_KEY))setTimeout(()=>notify('지난 세션 설정을 복원했습니다.'),350);if(cloudSessionValid()&&navigator.onLine){ensureCloudSession().then(ok=>{renderCloudUi();if(ok)syncCloud(true);});}
 })();

@@ -5,9 +5,19 @@
   const STORE_KEY='beatronome-backing-v1'; // Keep the existing storage key to preserve prior settings.
   const defaults={recentFiles:[],fileProfiles:{},source:'local',speed:100,key:0,volume:90,loopA:null,loopB:null,loopOn:false,trackBpm:120,metroTogether:false,localSyncOffsetMs:0,markers:{},youtube:{url:'',videoId:'',rate:1,loopA:null,loopB:null,loopOn:false,metroTogether:false,syncOffsetMs:0},trainer:{speedOn:false,speedStart:70,speedEnd:100,speedStep:5,speedLoops:2,keyOn:false,keyStart:0,keyStep:1,keyLoops:2}};
   const load=()=>{try{return {...defaults,...JSON.parse(localStorage.getItem(STORE_KEY)||'{}'),youtube:{...defaults.youtube,...(JSON.parse(localStorage.getItem(STORE_KEY)||'{}').youtube||{})},trainer:{...defaults.trainer,...(JSON.parse(localStorage.getItem(STORE_KEY)||'{}').trainer||{})}}}catch{return structuredClone(defaults)}};
+  // v0.28: damaged saved data (null markers, text where a time is expected) must not stop the practice tab.
+  function clean(d){
+    const obj=x=>!!x&&typeof x==='object'&&!Array.isArray(x),markers={};
+    for(const [k,v] of Object.entries(obj(d.markers)?d.markers:{}))if(Array.isArray(v))markers[k]=v.filter(m=>obj(m)&&Number.isFinite(Number(m.time))).map(m=>({...m,name:String(m.name||'Marker'),time:Number(m.time)}));
+    d.markers=markers;const y=d.youtube;
+    for(const k of ['loopA','loopB'])if(typeof y[k]!=='number'||!Number.isFinite(y[k]))y[k]=null;
+    if(!Number.isFinite(Number(y.rate))||Number(y.rate)<=0)y.rate=1;y.rate=Number(y.rate);y.videoId=typeof y.videoId==='string'?y.videoId:'';y.url=typeof y.url==='string'?y.url:'';
+    if(!Number.isFinite(Number(y.syncOffsetMs)))y.syncOffsetMs=0;
+    return d;
+  }
   // v0.24: MY FILE (local audio/video player) was removed at the user's request. The storage key and any
   // saved MY FILE fields (recentFiles, fileProfiles, speed, key, volume, loop, trainer) are kept untouched.
-  let s=load(), ytTrackKey=s.youtube?.videoId?`yt:${s.youtube.videoId}`:'', ytPlayer=null, ytTimer=null, ytMetroStarted=false, ytMetroStarting=null, ytLoadGeneration=0, ytMetroToken=0;
+  let s=clean(load()), ytTrackKey=s.youtube?.videoId?`yt:${s.youtube.videoId}`:'', ytPlayer=null, ytTimer=null, ytMetroStarted=false, ytMetroStarting=null, ytLoadGeneration=0, ytMetroToken=0;
   function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(s));}catch(e){console.warn('Backing preferences not saved',e);}}
   const notify=m=>window.BeatronomeAPI?.notify?.(m);
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -485,8 +495,8 @@
     validateBackup,
     restoreBackup:(data)=>{
       if(!validateBackup(data))throw new Error('잘못된 Backing 데이터');
-      s={...structuredClone(defaults),...JSON.parse(JSON.stringify(data)),
-        youtube:{...defaults.youtube,...data.youtube},trainer:{...defaults.trainer,...data.trainer}};
+      s=clean({...structuredClone(defaults),...JSON.parse(JSON.stringify(data)),
+        youtube:{...defaults.youtube,...data.youtube},trainer:{...defaults.trainer,...data.trainer}});
       stopYoutubeMetro();clearInterval(ytTimer);ytTimer=null;
       try{ytPlayer?.destroy?.();}catch{}ytPlayer=null;createYouTubeTarget();
       // Preserve YouTube URL metadata, but loading requires a fresh explicit user action.

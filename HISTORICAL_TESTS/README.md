@@ -1,3 +1,9 @@
+# Historical QA harnesses — v0.28 (2026-12-22)
+
+- v0.27 현행 4종 보관 → 루트 `QA_V028_*`. `QA_V027_TUNER_FIT.py`는 루트 유지, 신규 `QA_V028_FEATURE_AUDIT.py`.
+
+---
+
 # Historical QA harnesses — v0.27 (2026-12-13)
 
 - v0.26 현행 4종 보관 → 루트 `QA_V027_*`. `QA_V026_SIMULATION.py`는 루트 유지, 신규 `QA_V027_TUNER_FIT.py`.
