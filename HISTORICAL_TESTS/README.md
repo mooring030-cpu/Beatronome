@@ -1,3 +1,9 @@
+# Historical QA harnesses — v0.31 (2026-12-23)
+
+- v0.30 현행 4종 보관 → 루트 `QA_V031_*`. `QA_V030_IPHONE_FIT.py`는 루트 유지, 신규 `QA_V031_ALL_SCREENS.py`.
+
+---
+
 # Historical QA harnesses — v0.30 (2026-12-23)
 
 - v0.29 현행 4종 보관 → 루트 `QA_V030_*`. `QA_V029_CHORDS_BACKBEAT.py`는 루트 유지, 신규 `QA_V030_IPHONE_FIT.py`.

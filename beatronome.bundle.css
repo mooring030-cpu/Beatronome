@@ -3451,3 +3451,106 @@ body.viewport-short .bottom-nav{padding-bottom:8px!important}
 /* Scrolling tabs: titles start below the clock/status bar in the installed app. */
 body[data-tab]:not([data-tab="metronome"]):not([data-tab="tuner"]) main{padding-top:max(16px,calc(env(safe-area-inset-top) + 6px))!important}
 .knowledge-nav{top:env(safe-area-inset-top)!important}
+/* SOURCE: fix-v031.css */
+/* Beatronome v0.31 — every screen on real phones: bars, landscape, safe areas */
+/* Buttons without a style of their own (search results, favourites) were bright white boxes. Zero specificity: every designed button keeps its look. */
+:where(button){background:#1b2936;color:#f2e6cc;border:1px solid rgba(216,182,107,.22);border-radius:12px}
+/* Messages never swallow a tap on the button under them. */
+.toast{pointer-events:none!important}
+.one-hand-dock button{background:#1b2936;color:#f0d18d;border:1px solid rgba(216,182,107,.28);font-size:18px;padding:0}
+.one-hand-dock #oneHandTap,.one-hand-dock #oneHandLock{font-size:13px}
+.one-hand-dock .one-hand-play{background:linear-gradient(135deg,#8d4058,#6b2c42);color:#fff}
+/* Bars sit on the real menu height; the page keeps free exactly the room they take (--bt-dock-h, measured in app.js). */
+:root{--bt-dock-h:0px}
+.global-practice-bar{bottom:calc(var(--m22-nav-h) + 6px)!important}
+.one-hand-dock{bottom:calc(var(--m22-nav-h) + 6px)!important}
+body.bt-practice-bar .one-hand-dock{bottom:calc(var(--m22-nav-h) + 12px + var(--bt-practice-h,58px))!important}
+.undo-bar{bottom:calc(var(--m22-nav-h) + 10px + var(--bt-dock-h))!important}
+#app{padding-bottom:calc(var(--m22-nav-h) + 16px + var(--bt-dock-h))!important}
+body[data-tab="metronome"] #app,body[data-tab="tuner"] #app,body:not([data-tab]) #app{padding-bottom:0!important}
+body[data-tab="metronome"] main,body[data-tab="tuner"] main,body:not([data-tab]) main{padding-bottom:calc(var(--m22-nav-h) + 10px + var(--bt-dock-h))!important;padding-left:max(12px,env(safe-area-inset-left))!important;padding-right:max(12px,env(safe-area-inset-right))!important}
+#tabMetronome.metro22.active,#tabTuner.tuner24.active{height:calc(100dvh - var(--m22-nav-h) - var(--m22-top) - 10px - var(--bt-dock-h))}
+/* On one-screen pages, sheets and Stage the 5-second undo bar becomes one small button at the top left, over titles only. */
+body[data-tab="metronome"] .undo-bar,body[data-tab="tuner"] .undo-bar,body:has(.stage-overlay:not(.hidden)) .undo-bar{bottom:auto!important;top:calc(env(safe-area-inset-top) + 4px)!important;left:max(10px,env(safe-area-inset-left))!important;transform:none!important;width:auto!important;padding:3px!important;border-radius:14px}
+body[data-tab="metronome"] .undo-bar>:not(button),body[data-tab="tuner"] .undo-bar>:not(button),body:has(.stage-overlay:not(.hidden)) .undo-bar>:not(button){display:none!important}
+body[data-tab="metronome"] .undo-bar button::before,body[data-tab="tuner"] .undo-bar button::before,body:has(.stage-overlay:not(.hidden)) .undo-bar button::before{content:"↶ "}
+#tabTuner.tuner24.active{min-height:min-content}
+#tabTuner.tuner24 .tuner-display{min-height:200px!important}
+@media (max-width:360px){#tabMetronome.metro22 .m22-action b{font-size:10.5px!important;letter-spacing:-.6px!important}#tabTuner.tuner24 .tuner-strings{grid-template-columns:repeat(auto-fit,minmax(37px,1fr))!important;gap:5px!important}.knowledge-nav button{letter-spacing:0!important;font-size:10px!important;padding-left:2px!important;padding-right:2px!important}}
+/* Meter Chain: the item counter stays on one line. */
+#tabMetronome.metro22 .m22-meter-top{white-space:nowrap}
+@media (max-width:620px){body.chain-on #tabMetronome.metro22 #heroSubdivisionLabel{display:none!important}}
+@media (min-width:621px) and (max-width:1300px){#tabMetronome.metro22 .m22-action{justify-content:center;text-align:center;padding:0 4px}#tabMetronome.metro22 .m22-action i{display:none}#tabMetronome.metro22 .m22-action span{align-items:center;max-width:100%}#tabMetronome.metro22 .m22-action b,#tabMetronome.metro22 .m22-action small{max-width:100%}}
+.boost-presets button{white-space:normal;line-height:1.25}
+/* Stage: long song titles stay on one line; three-digit BPM always leaves room for −/＋. */
+.stage-top>div:first-child{min-width:0;flex:1 1 0}
+.stage-top>div:first-child>*{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage-top-actions{flex:0 0 auto}
+.stage-overlay{padding-left:max(16px,env(safe-area-inset-left))!important;padding-right:max(16px,env(safe-area-inset-right))!important}
+.stage-top{left:max(16px,env(safe-area-inset-left))!important;right:max(16px,env(safe-area-inset-right))!important}
+@media (max-width:430px){.stage-bpm strong{font-size:min(29vw,20vh)!important}.stage-bpm-row{gap:8px}.stage-meter-row{gap:4px}.stage-meter-row button{min-width:44px;padding:0 6px}}
+
+/* Phones held sideways */
+@media (max-height:500px) and (orientation:landscape){
+  :root{--m22-gap:6px;--m22-top:max(6px,env(safe-area-inset-top))}
+  .bottom-nav{padding:3px 10px max(3px,calc(env(safe-area-inset-bottom) - 9px))!important;border-radius:12px 12px 0 0!important}
+  .bottom-nav button{min-height:44px!important;flex-direction:row!important;gap:6px!important}
+  main{padding-left:max(12px,env(safe-area-inset-left))!important;padding-right:max(12px,env(safe-area-inset-right))!important}
+  #tabMetronome.metro22.active{flex-direction:row!important;gap:10px!important;height:calc(100dvh - var(--m22-nav-h) - var(--m22-top) - 8px - var(--bt-dock-h))!important;min-height:min-content!important}
+  #tabMetronome.metro22 .m22-main{container-type:size;flex:1 1 0;min-height:250px;border-radius:20px}
+  #tabMetronome.metro22 .m22-side{flex:1 1 0;min-width:0;max-width:none;gap:6px}
+  #tabMetronome.metro22 .m22-rhythm{flex:0 0 auto;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto auto;grid-template-areas:"beats beats den den" "sub sub sub tap";gap:6px}
+  #tabMetronome.metro22 .m22-sub-tile{grid-row:auto}
+  #tabMetronome.metro22 .m22-tile{padding:4px 7px 6px;gap:3px}
+  #tabMetronome.metro22 .m22-sub-seg{grid-template-columns:repeat(6,minmax(0,1fr))}
+  #tabMetronome.metro22 .m22-sub-seg button,#tabMetronome.metro22 .m22-stepper button,#tabMetronome.metro22 .m22-seg button,#tabMetronome.metro22 .m22-select-face{height:42px}
+  #tabMetronome.metro22 .m22-tap{font-size:22px}
+  #tabMetronome.metro22 .m22-actions{gap:6px}#tabMetronome.metro22 .m22-action{height:48px}
+  #tabMetronome.metro22 .m22-action b{font-size:11.5px;letter-spacing:-.35px}
+  #tabMetronome.metro22 .m22-head{flex:0 0 auto;min-height:38px;padding:6px 12px 0}
+  #tabMetronome.metro22 .m22-head-hint{display:none}
+  #tabMetronome.metro22 .m22-beat-grid{min-height:44px;margin:4px 12px 0!important;gap:6px}
+  #tabMetronome.metro22 .m22-beat-grid .beat-dot{gap:0;padding:2px}
+  #tabMetronome.metro22 .m22-beat-grid .beat-dot span{font-size:clamp(15px,7cqh,24px)!important;line-height:1.1}
+  #tabMetronome.metro22 .m22-beat-grid .beat-dot i{font-size:12px!important;line-height:1.1}
+  #tabMetronome.metro22 .m22-tempo{flex:0 0 auto;padding-top:4px!important;padding-bottom:8px!important;gap:2px!important}
+  #tabMetronome.metro22 .m22-bpm strong{font-size:clamp(46px,25cqh,110px)!important}
+  #tabMetronome.metro22 .m22-play{width:clamp(64px,26cqh,100px);height:clamp(64px,26cqh,100px)}
+  #tabMetronome.metro22 .m22-play #playIcon{font-size:24px}
+  #tabMetronome.metro22 .m22-step{width:clamp(52px,20cqh,76px);height:clamp(52px,20cqh,76px)}
+  #tabMetronome.metro22 .tempo-action-row.tempo-transport{margin-top:2px!important}
+  #tabMetronome.metro22 .m22-hint{display:none}
+  #tabTuner.tuner24.active{display:grid!important;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important;gap:8px!important;height:calc(100dvh - var(--m22-nav-h) - var(--m22-top) - 8px - var(--bt-dock-h))!important;min-height:min-content!important}
+  #tabTuner.tuner24>.page-title{display:none!important}
+  #tabTuner.tuner24 .tuner-display{grid-column:1!important;grid-row:1 / span 2!important}
+  #tabTuner.tuner24 .tuner-hero{grid-column:2!important;grid-row:1!important;padding:6px 8px!important}
+  #tabTuner.tuner24 .tuner-select-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+  #tabTuner.tuner24 .tuner-select-grid label{font-size:0!important;gap:0!important}
+  #tabTuner.tuner24 .tuner-settings-toggle{min-height:34px;margin-top:4px}
+  #tabTuner.tuner24 .tuner-strings-card{grid-column:2!important;grid-row:2!important;padding:6px 8px!important}
+  #tabTuner.tuner24 .tuner-strings-card .section-heading{display:none!important}
+  #tabTuner.tuner24 .tuner-strings{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  #tabTuner.tuner24 .tuner-strings>*{min-height:54px!important;padding:3px 2px!important}
+  #tabTuner.tuner24 .custom-tuning-card{grid-column:1/-1}
+  .stage-overlay{padding-top:max(8px,env(safe-area-inset-top))!important;padding-bottom:max(8px,env(safe-area-inset-bottom))!important;justify-content:space-between!important}
+  .stage-top{top:max(6px,env(safe-area-inset-top))!important}
+  .stage-top>div:first-child{max-width:calc(50vw - 230px)}
+  .stage-meter-row{margin-top:0!important}.stage-meter-row button{height:44px}
+  .stage-bpm-row .stage-step{width:68px;height:68px;font-size:36px}
+  .stage-bpm strong{font-size:min(19vh,86px)!important}
+  .stage-bpm>span{margin:0!important;line-height:1!important}
+  .stage-lamps{margin:2px 0!important}.stage-lamps i{width:34px!important;height:34px!important}
+  .stage-play-row .stage-tap,.stage-play{min-height:54px!important;height:54px!important;margin:0!important}
+  .stage-actions{margin:0!important}.stage-actions button{min-height:44px!important;height:44px!important}
+  .stage-note{display:none!important}
+  .focus-overlay{padding:10px max(20px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom))!important;gap:10px}
+  .focus-top{top:max(8px,env(safe-area-inset-top));left:max(18px,env(safe-area-inset-left));right:max(18px,env(safe-area-inset-right))}
+  .focus-bpm strong{font-size:32vh!important;line-height:.9}.focus-play{min-height:54px!important}
+  .onboarding-overlay{padding:8px!important}.onboarding-card{max-height:calc(100dvh - 16px);overflow-y:auto}
+  .mini-player{padding-left:max(12px,env(safe-area-inset-left))!important;padding-right:max(12px,env(safe-area-inset-right))!important}
+}
+/* Small alignment fixes seen during the audit */
+.focus-lamps .visual-lamp{font-style:normal;display:grid;place-items:center;line-height:1}
+.global-search-results button{margin-bottom:6px}
+body[data-tab="metronome"] .undo-bar button,body[data-tab="tuner"] .undo-bar button,body:has(.stage-overlay:not(.hidden)) .undo-bar button{min-height:36px!important;height:36px;padding:0 12px!important}
+@media (max-width:620px) and (orientation:portrait){.stage-lamps i{width:clamp(34px,10vw,46px)!important;height:clamp(34px,10vw,46px)!important}}

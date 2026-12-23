@@ -1246,7 +1246,7 @@
     // thread to prepare future audio nodes; actual clicks remain Web Audio.
     if(!clockWorkletNode&&!clockWorkletLoading&&audioCtx.audioWorklet&&window.AudioWorkletNode){
       const workletContext=audioCtx;
-      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.30')
+      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.31')
         .then(()=>{
           if(audioCtx!==workletContext||clockWorkletNode)return;
           clockWorkletNode=new AudioWorkletNode(audioCtx,'beatronome-audio-clock');
@@ -1260,7 +1260,7 @@
         .finally(()=>{if(audioCtx===workletContext)clockWorkletLoading=null;});
     }
     if(!clockWorker&&typeof Worker!=='undefined'){
-      try{clockWorker=new Worker('./clock-worker.js?v=0.30');
+      try{clockWorker=new Worker('./clock-worker.js?v=0.31');
         clockWorker.onmessage=()=>{if(playing){if(clockDriver!=='audio-worklet')clockDriver='worker';scheduleTick();}};
         clockWorker.onerror=e=>{console.warn('Scheduler worker unavailable',e.message);clockWorker?.terminate();clockWorker=null;};
       }catch(e){console.warn('Scheduler worker unavailable',e);}
@@ -1674,7 +1674,7 @@
     saveChordChart:({id,name,text})=>{captureUndo('코드 진행 저장');const list=state.library.chordCharts||[],item={id:id||uid(),name:String(name).slice(0,60),text:String(text).slice(0,2000),updatedAt:Date.now()};state.library.chordCharts=list.some(x=>x.id===item.id)?list.map(x=>x.id===item.id?item:x):[item,...list];persist();return item.id;},
     deleteChordChart:id=>{captureUndo('코드 진행 삭제');state.library.chordCharts=(state.library.chordCharts||[]).filter(x=>x.id!==id);persist();}};
 
-  const APP_VERSION='0.30';
+  const APP_VERSION='0.31';
   let swRegistration=null;
   let offlinePreparing=false;
   let updateWorker=null;
@@ -1830,7 +1830,13 @@
     // v0.27: watch the border box — the iPhone home-bar inset is nav PADDING (env(safe-area-inset-bottom)), which a
     // content-box observer never reports, so the full-screen tabs could end up taller than the space above the menu.
     if(window.ResizeObserver&&nav){try{new ResizeObserver(setNavH).observe(nav,{box:'border-box'});}catch{new ResizeObserver(setNavH).observe(nav);}}
-    ['resize','orientationchange','pageshow','load'].forEach(ev=>window.addEventListener(ev,setNavH));window.visualViewport?.addEventListener('resize',setNavH);[300,1200,3000].forEach(ms=>setTimeout(setNavH,ms));}catch{}
+    ['resize','orientationchange','pageshow','load'].forEach(ev=>window.addEventListener(ev,setNavH));
+    // v0.31: the practice bar and the one-hand bar stay on screen, so pages keep their height free (they used to cover buttons).
+    const bars=['globalPracticeBar','oneHandDock'].map($).filter(Boolean),setDocks=()=>{
+      const h=bars.map(el=>el.classList.contains('hidden')?0:Math.ceil(el.getBoundingClientRect().height)),root=document.documentElement.style;
+      document.body.classList.toggle('bt-practice-bar',h[0]>0);root.setProperty('--bt-practice-h',`${h[0]}px`);
+      root.setProperty('--bt-dock-h',`${h.reduce((n,x)=>n+(x?x+6:0),0)}px`);};
+    setDocks();bars.forEach(el=>{new MutationObserver(setDocks).observe(el,{attributes:true,attributeFilter:['class']});if(window.ResizeObserver)new ResizeObserver(setDocks).observe(el);});window.visualViewport?.addEventListener('resize',setNavH);[300,1200,3000].forEach(ms=>setTimeout(setNavH,ms));}catch{}
   $('meterChainToggle').onclick=()=>{if(playing)stop();captureUndo('Meter Chain 전환');state.meterChainEnabled=!state.meterChainEnabled;if(state.meterChainEnabled){ensureChain();selectedChainIndex=0;notify('Meter Chain을 켰습니다.');}persist();renderCore();};
   $$('#commonMeterRow [data-meter]').forEach(btn=>btn.onclick=()=>{const[b,d]=btn.dataset.meter.split('/').map(Number);addMeter(b,d);});
   $('chainMoveLeft').onclick=()=>moveSelectedMeter(-1);$('chainMoveRight').onclick=()=>moveSelectedMeter(1);$('chainDuplicate').onclick=duplicateSelectedMeter;$('chainDelete').onclick=deleteSelectedMeter;$('chainRepeatMinus').onclick=()=>changeSelectedRepeat(-1);$('chainRepeatPlus').onclick=()=>changeSelectedRepeat(1);

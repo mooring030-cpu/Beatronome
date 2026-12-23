@@ -1,3 +1,9 @@
+# Beatronome 프로젝트 현황 — v0.31 (2026-12-23)
+
+- v0.31 = 전체 화면 점검. 화면을 바꾸면 `QA_V031_ALL_SCREENS.py`와 `QA_V030_IPHONE_FIT.py`를 실행.
+
+---
+
 # Beatronome 프로젝트 현황 — v0.30 (2026-12-23)
 
 - v0.30 = iPhone 화면 맞춤. 화면을 바꾸면 `QA_V030_IPHONE_FIT.py`를 반드시 실행(안전 영역·iOS 버튼 여백 포함).
