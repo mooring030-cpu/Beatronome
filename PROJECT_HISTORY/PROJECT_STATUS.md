@@ -1,3 +1,9 @@
+# Beatronome 프로젝트 현황 — v0.30 (2026-12-23)
+
+- v0.30 = iPhone 화면 맞춤. 화면을 바꾸면 `QA_V030_IPHONE_FIT.py`를 반드시 실행(안전 영역·iOS 버튼 여백 포함).
+
+---
+
 # Beatronome 프로젝트 현황 — v0.29 (2026-12-22)
 
 - v0.29 = 2·4박 클릭, 코드 진행 연습. 릴리스마다 `QA_V026_SIMULATION.py`, `QA_V028_FEATURE_AUDIT.py`, `QA_V029_CHORDS_BACKBEAT.py` 실행.

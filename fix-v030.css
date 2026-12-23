@@ -1,0 +1,32 @@
+/* Beatronome v0.30 — iPhone 12/13 mini: START cut off, −/＋ wider than their cells */
+/* Recent iOS gives every button 1em of side padding by default (a 26px sign became a 54px button in a 38px cell).
+   Zero-specificity reset: any button that sets its own padding keeps it. */
+:where(button){padding:1px 6px}
+#tabMetronome.metro22 .m22-stepper button,#tabMetronome.metro22 .m22-seg button,#tabMetronome.metro22 .m22-step,#tabMetronome.metro22 .m22-play,#tabMetronome.metro22 .m22-tap,.gm-stepper button,.gm-seg button,.gm-step,.chord-step,.stage-bpm-row .stage-step{padding:0}
+/* The installed iPhone app can get a window that ends above the home bar; the menu then needs no second home-bar gap. */
+body.viewport-short .bottom-nav{padding-bottom:8px!important}
+#tabMetronome.metro22 .m22-logo{min-height:0!important}
+#tabMetronome.metro22 .m22-lock{position:relative;min-height:32px!important;height:32px}
+#tabMetronome.metro22 .m22-lock::after{content:"";position:absolute;inset:-7px 0}
+@media (max-width:620px) and (orientation:portrait){
+  /* The console sizes itself to the height that is really left, so START is always complete. When even the smallest
+     size does not fit, the page scrolls instead of cutting. */
+  #tabMetronome.metro22.active{min-height:min-content}
+  #tabMetronome.metro22 .m22-main{container-type:size;min-height:262px}
+  #tabMetronome.metro22 .m22-head{flex:0 0 auto;min-height:40px;padding-top:8px}
+  #tabMetronome.metro22 .m22-beat-grid{min-height:clamp(42px,18cqh,72px);margin-top:clamp(4px,2cqh,10px)!important}
+  #tabMetronome.metro22 .m22-beat-grid .beat-dot{gap:clamp(0px,1cqh,4px);padding:2px}
+  #tabMetronome.metro22 .m22-beat-grid .beat-dot span{font-size:clamp(15px,7cqh,30px)!important;line-height:1.1}
+  #tabMetronome.metro22 .m22-beat-grid .beat-dot i{font-size:clamp(11px,4.5cqh,18px)!important;line-height:1.1}
+  #tabMetronome.metro22 .m22-tempo{flex:0 0 auto;padding-top:clamp(4px,2cqh,12px)!important;padding-bottom:clamp(8px,3cqh,16px)!important;gap:clamp(2px,1.2cqh,8px)!important}
+  #tabMetronome.metro22 .m22-bpm strong{font-size:clamp(52px,min(25vw,25cqh),130px)!important}
+  #tabMetronome.metro22 .m22-play{width:clamp(66px,25cqh,118px);height:clamp(66px,25cqh,118px)}
+  #tabMetronome.metro22 .m22-play #playIcon{font-size:clamp(22px,8.5cqh,40px)}
+  #tabMetronome.metro22 .m22-step{width:clamp(54px,18.5cqh,86px);height:clamp(54px,18.5cqh,86px)}
+  #tabMetronome.metro22 .tempo-action-row.tempo-transport{margin-top:clamp(2px,1.4cqh,12px)!important}
+  #tabMetronome.metro22 .m22-hint{display:none}
+}
+@media (max-width:400px){#tabMetronome.metro22 .m22-action{padding:0 2px}#tabMetronome.metro22 .m22-action b{font-size:11.5px;letter-spacing:-.35px}}
+/* Scrolling tabs: titles start below the clock/status bar in the installed app. */
+body[data-tab]:not([data-tab="metronome"]):not([data-tab="tuner"]) main{padding-top:max(16px,calc(env(safe-area-inset-top) + 6px))!important}
+.knowledge-nav{top:env(safe-area-inset-top)!important}

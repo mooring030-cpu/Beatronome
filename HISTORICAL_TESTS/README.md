@@ -1,3 +1,9 @@
+# Historical QA harnesses — v0.30 (2026-12-23)
+
+- v0.29 현행 4종 보관 → 루트 `QA_V030_*`. `QA_V029_CHORDS_BACKBEAT.py`는 루트 유지, 신규 `QA_V030_IPHONE_FIT.py`.
+
+---
+
 # Historical QA harnesses — v0.29 (2026-12-22)
 
 - v0.28 현행 4종 보관 → 루트 `QA_V029_*`. `QA_V028_FEATURE_AUDIT.py`는 루트 유지(신규 검사가 불러 씀), 신규 `QA_V029_CHORDS_BACKBEAT.py`.

@@ -1246,7 +1246,7 @@
     // thread to prepare future audio nodes; actual clicks remain Web Audio.
     if(!clockWorkletNode&&!clockWorkletLoading&&audioCtx.audioWorklet&&window.AudioWorkletNode){
       const workletContext=audioCtx;
-      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.29')
+      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.30')
         .then(()=>{
           if(audioCtx!==workletContext||clockWorkletNode)return;
           clockWorkletNode=new AudioWorkletNode(audioCtx,'beatronome-audio-clock');
@@ -1260,7 +1260,7 @@
         .finally(()=>{if(audioCtx===workletContext)clockWorkletLoading=null;});
     }
     if(!clockWorker&&typeof Worker!=='undefined'){
-      try{clockWorker=new Worker('./clock-worker.js?v=0.29');
+      try{clockWorker=new Worker('./clock-worker.js?v=0.30');
         clockWorker.onmessage=()=>{if(playing){if(clockDriver!=='audio-worklet')clockDriver='worker';scheduleTick();}};
         clockWorker.onerror=e=>{console.warn('Scheduler worker unavailable',e.message);clockWorker?.terminate();clockWorker=null;};
       }catch(e){console.warn('Scheduler worker unavailable',e);}
@@ -1674,7 +1674,7 @@
     saveChordChart:({id,name,text})=>{captureUndo('코드 진행 저장');const list=state.library.chordCharts||[],item={id:id||uid(),name:String(name).slice(0,60),text:String(text).slice(0,2000),updatedAt:Date.now()};state.library.chordCharts=list.some(x=>x.id===item.id)?list.map(x=>x.id===item.id?item:x):[item,...list];persist();return item.id;},
     deleteChordChart:id=>{captureUndo('코드 진행 삭제');state.library.chordCharts=(state.library.chordCharts||[]).filter(x=>x.id!==id);persist();}};
 
-  const APP_VERSION='0.29';
+  const APP_VERSION='0.30';
   let swRegistration=null;
   let offlinePreparing=false;
   let updateWorker=null;
@@ -1823,7 +1823,10 @@
   $$('[data-m22-close]').forEach(b=>b.onclick=closeM22Sheet);
   $$('[data-backbeat]').forEach(b=>b.onclick=toggleBackbeat);bindMainBpmStep($('chordBpmMinus'),-1);bindMainBpmStep($('chordBpmPlus'),1);
   $$('[data-m22-play]').forEach(b=>b.onclick=()=>playing?stop():start());
-  try{const nav=document.querySelector('.bottom-nav');const setNavH=()=>document.documentElement.style.setProperty('--m22-nav-h',`${Math.ceil(nav?.getBoundingClientRect().height||76)}px`);setNavH();
+  // v0.30: an installed iPhone app may get a window that stops above the home bar (screen 812, window 762 on a 12 mini)
+  // while still reporting the home-bar inset; the menu then wasted 34px that START needed.
+  const markShortViewport=()=>{const app=navigator.standalone===true||window.matchMedia?.('(display-mode: standalone)').matches;document.body.classList.toggle('viewport-short',!!app&&window.innerHeight>window.innerWidth&&screen.height-window.innerHeight>=34);};
+  try{const nav=document.querySelector('.bottom-nav');const setNavH=()=>{markShortViewport();return document.documentElement.style.setProperty('--m22-nav-h',`${Math.ceil(nav?.getBoundingClientRect().height||76)}px`);};setNavH();
     // v0.27: watch the border box — the iPhone home-bar inset is nav PADDING (env(safe-area-inset-bottom)), which a
     // content-box observer never reports, so the full-screen tabs could end up taller than the space above the menu.
     if(window.ResizeObserver&&nav){try{new ResizeObserver(setNavH).observe(nav,{box:'border-box'});}catch{new ResizeObserver(setNavH).observe(nav);}}
