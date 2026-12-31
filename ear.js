@@ -7,8 +7,9 @@
   if(!$('tabEar')||!B?.getEar||!API)return;
 
   const NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],FLAT={1:'D♭',3:'E♭',6:'G♭',8:'A♭',10:'B♭'};
-  const INST={bass:{name:'베이스',strings:[43,38,33,28],labels:['G','D','A','E'],ref:36,low:31},
-    guitar:{name:'기타',strings:[64,59,55,50,45,40],labels:['E','B','G','D','A','E'],ref:48,low:43},
+  const INST={bass:{name:'베이스',strings:[43,38,33,28],labels:['G','D','A','E'],ref:36,low:31,frets:24},
+    bass5:{name:'베이스 5현',strings:[43,38,33,28,23],labels:['G','D','A','E','B'],ref:36,low:26,frets:24}, // low B0 = 30.9 Hz (v0.33)
+    guitar:{name:'기타',strings:[64,59,55,50,45,40],labels:['E','B','G','D','A','E'],ref:48,low:43,frets:12},
     piano:{name:'피아노',ref:60,low:55}};
   const STEPS=['같은 음','단2도','장2도','단3도','장3도','완전4도','증4도','완전5도','단6도','장6도','단7도','장7도','옥타브'];
   const DEGREE=['1','♭2','2','♭3','3','4','♯4','5','♭6','6','♭7','7'];
@@ -23,19 +24,21 @@
   const pcName=m=>NAMES[((m%12)+12)%12],octave=m=>Math.floor(m/12)-1;
   const both=m=>{const p=((m%12)+12)%12;return FLAT[p]?`${NAMES[p]} (${FLAT[p]})`:NAMES[p];};
   const acc=t=>String(t).replace(/♭/g,'<i class="acc">♭</i>'); // only for the fixed texts of this file
+  const isBass=()=>ear.inst.startsWith('bass');
   const freq=m=>B.earReferenceA()*2**((m-69)/12);
 
   /* ---------- sound ---------- */
   // One damped oscillator per partial (y = 2r·cos w·y1 − r²·y2): exact pitch and quick to render on a phone.
   function render(inst,f,sr){
-    const secs=inst==='bass'?2.4:2.2,n=Math.floor(sr*secs),out=new Float32Array(n);
-    const piano=inst==='piano',spot=inst==='bass'?.23:inst==='guitar'?.17:.12,stiff=piano?.00025:0;
-    const life=piano?Math.min(1.5,1.1*Math.sqrt(262/f)):inst==='bass'?1.05:Math.min(1.2,.9*Math.sqrt(196/f));
-    for(let h=1;h<=(inst==='bass'?14:16);h++){
+    const bass=inst.startsWith('bass');
+    const secs=bass?2.4:2.2,n=Math.floor(sr*secs),out=new Float32Array(n);
+    const piano=inst==='piano',spot=bass?.23:inst==='guitar'?.17:.12,stiff=piano?.00025:0;
+    const life=piano?Math.min(1.5,1.1*Math.sqrt(262/f)):bass?Math.min(1.05,1.05*Math.sqrt(196/f)):Math.min(1.2,.9*Math.sqrt(196/f));
+    for(let h=1;h<=(bass?Math.max(14,Math.ceil(900/f)):16);h++){
       const fh=f*h*Math.sqrt((1+stiff*h*h)/(1+stiff));if(fh>sr*.42||fh>9000)break;
-      let a=Math.abs(Math.sin(Math.PI*h*spot))/(piano?h**1.35:inst==='bass'?h**.95:h**1.15);
-      if(inst==='bass'&&h===1)a*=.8; // small speakers carry the second to fifth partials, so the lowest strings stay recognisable
-      const t=life/(1+(piano?.32:inst==='bass'?.38:.3)*(h-1)),r=Math.exp(-1/(sr*t));
+      let a=Math.abs(Math.sin(Math.PI*h*spot))/(piano?h**1.35:bass?h**.95:h**1.15);
+      if(bass&&h===1)a*=.8; // small speakers carry the second to fifth partials, so the lowest strings stay recognisable
+      const t=life/(1+(piano?.32:bass?.38:.3)*(h-1)),r=Math.exp(-1/(sr*t));
       for(const cents of piano&&h<6?[-.5,.5]:[0]){
         const w=2*Math.PI*fh*2**(cents/1200)/sr,k=2*r*Math.cos(w),rr=r*r;let y1=0,y2=-a*Math.sin(w)/r/(cents?2:1);
         for(let i=0;i<n;i++){const y=k*y1-rr*y2;out[i]+=y1;y2=y1;y1=y;}
@@ -43,7 +46,7 @@
     }
     // finger, pick or hammer touch: a few milliseconds of soft noise (fixed seed, so a note always sounds the same)
     let seed=7,low=0;const touch=Math.floor(sr*.012);
-    for(let i=0;i<touch;i++){seed=(seed*16807)%2147483647;low+=((seed/1073741823.5-1)-low)*(inst==='bass'?.08:.25);out[i]+=low*.12*(1-i/touch);}
+    for(let i=0;i<touch;i++){seed=(seed*16807)%2147483647;low+=((seed/1073741823.5-1)-low)*(bass?.08:.25);out[i]+=low*.12*(1-i/touch);}
     const fadeIn=Math.floor(sr*.002),fadeOut=Math.floor(sr*.25);let peak=0;
     for(let i=0;i<n;i++){if(i<fadeIn)out[i]*=i/fadeIn;if(i>n-fadeOut)out[i]*=(n-i)/fadeOut;peak=Math.max(peak,Math.abs(out[i]));}
     for(let i=0;i<n;i++)out[i]*=.55/peak;
@@ -78,7 +81,7 @@
   }
 
   /* ---------- state ---------- */
-  let ear=B.getEar(),mode='listen',half=0,pianoOct=4,last=null,quiz=null;
+  let ear=B.getEar(),mode='listen',pos=0,pianoOct=4,last=null,quiz=null;
   const save=patch=>{ear=B.setEar(patch);};
   const statOf=(level,key)=>ear.stats[`${level}:${key}`]||[0,0];
   // Unknown and often missed answers come up more; the same answer never comes three times in a row.
@@ -88,17 +91,18 @@
     let x=Math.random()*w.reduce((p,q)=>p+q,0);for(let i=0;i<set.length;i++){x-=w[i];if(x<=0)return set[i];}return set[set.length-1];
   }
   const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+  const upper=()=>isBass()&&Math.random()<.35?12:0; // 24 frets: part of the free-range questions sit an octave higher
   function makeQuestion(){
     const L=ear.level,I=INST[ear.inst],answer=choose(L,quiz.recent);quiz.recent.push(answer);
-    if(L===1){const a=rnd(I.low,I.low+12),up=Math.random()<.5,lowNote=a,high=a+answer;return {key:answer,first:up?lowNote:high,second:up?high:lowNote,answer:up?'second':'first'};}
-    if(L===5)return {key:answer,root:rnd(I.low+(ear.inst==='bass'?9:4),I.low+(ear.inst==='bass'?14:12)),answer};
-    const ref=L===4?rnd(I.low,I.low+11):I.ref;let target=ref+answer;
+    if(L===1){const a=rnd(I.low,I.low+12)+upper(),up=Math.random()<.5,lowNote=a,high=a+answer;return {key:answer,first:up?lowNote:high,second:up?high:lowNote,answer:up?'second':'first'};}
+    if(L===5)return {key:answer,root:rnd(I.low+(isBass()?9:4),I.low+(isBass()?14:12)),answer};
+    const ref=L===4?rnd(I.low,I.low+11)+upper():I.ref;let target=ref+answer;
     if(L===4&&answer&&target-12>=I.low-3&&Math.random()<.4)target-=12;
     return {key:answer,ref,target,answer:((target%12)+12)%12};
   }
   const chordNotes=(root,type,at=0)=>{
-    const ints=CHORDS[type].ints,arp=ints.map((n,i)=>({at:at+i*.3,midi:root+n,gain:.8,len:ear.inst==='bass'?.3:undefined}));
-    return ear.inst==='bass'?arp:[...arp.map(x=>({...x,len:.32})),...ints.map(n=>({at:at+1.4,midi:root+n,gain:.42}))]; // low bass chords blur, so they stay broken
+    const ints=CHORDS[type].ints,arp=ints.map((n,i)=>({at:at+i*.3,midi:root+n,gain:.8,len:isBass()?.3:undefined}));
+    return isBass()?arp:[...arp.map(x=>({...x,len:.32})),...ints.map(n=>({at:at+1.4,midi:root+n,gain:.42}))]; // low bass chords blur, so they stay broken
   };
   function questionNotes(q){
     if(ear.level===1)return [{at:0,midi:q.first,len:.75},{at:.9,midi:q.second}];
@@ -133,7 +137,7 @@
   function compare(midi){
     const q=quiz.q,L=ear.level;if(midi!==undefined)quiz.pickedMidi=midi;
     if(L===1){play([{at:0,midi:q.first,len:.75},{at:.9,midi:q.second,len:.75},{at:2,midi:q.first,len:.75},{at:2.9,midi:q.second}]);return;}
-    if(L===5){const gap=ear.inst==='bass'?1.6:2.6;play([...chordNotes(q.root,quiz.picked,0),...chordNotes(q.root,q.answer,gap)]);return;}
+    if(L===5){const gap=isBass()?1.6:2.6;play([...chordNotes(q.root,quiz.picked,0),...chordNotes(q.root,q.answer,gap)]);return;}
     // the choice is played in the octave nearest to the answer
     let mine=q.target-((q.target-quiz.pickedMidi)%12+12)%12;if(q.target-mine>6)mine+=12;
     play([{at:0,midi:mine,len:.75,mark:mine},{at:.9,midi:q.target,len:.75,mark:q.target},{at:2,midi:mine,len:.75,mark:mine},{at:2.9,midi:q.target,mark:q.target}]);
@@ -141,13 +145,20 @@
 
   /* ---------- screen ---------- */
   function markPlaying(midi){document.querySelectorAll('#earBoard .ear-key').forEach(k=>k.classList.toggle('sounding',midi!==null&&midi!==undefined&&(quiz?(Number(k.dataset.midi)-midi)%12===0:Number(k.dataset.midi)===midi)));}
+  // Seven frets fit a phone with 40 px cells, thirteen a wide screen; a quiz needs only the first window (all 12 notes are in it).
+  const wide=window.matchMedia('(min-width:760px) and (min-height:501px)'),span=()=>wide.matches?12:6;
+  function drawPositions(){
+    const box=$('earPositions'),n=ear.inst==='piano'?0:INST[ear.inst].frets/span();pos=Math.min(pos,Math.max(0,n-1));
+    box.classList.toggle('hidden',n<2||!!quiz);box.classList.toggle('four',n>2);
+    box.innerHTML=n<2?'':Array.from({length:n},(_,i)=>`<button type="button" data-ear-pos="${i}" class="${i===pos?'on':''}" aria-pressed="${i===pos}" aria-label="${i*span()}에서 ${(i+1)*span()}프렛">${i*span()}–${(i+1)*span()}${n>2?'':' 프렛'}</button>`).join('');
+  }
   function drawBoard(){
-    const box=$('earBoard'),I=INST[ear.inst];box.className=`ear-board ${ear.inst==='piano'?'piano':'frets'} ${half&&!quiz?'high':'low'}`;
+    const box=$('earBoard'),I=INST[ear.inst];box.className=`ear-board ${ear.inst==='piano'?'piano':'frets'}`;
     if(ear.inst==='piano'){
       const base=(pianoOct+1)*12,white=[0,2,4,5,7,9,11,12],black=[[1,1],[3,2],[6,4],[8,5],[10,6]];
       box.innerHTML=`<div class="ear-whites">${white.map(n=>key(base+n,'white')).join('')}</div>${black.map(([n,p])=>key(base+n,'black',`left:${p*12.5}%`)).join('')}`;
-    }else box.innerHTML=I.strings.map((open,s)=>`<div class="ear-string"><span class="ear-string-name">${I.labels[s]}</span>${Array.from({length:13},(_,f)=>key(open+f,`fret f${f}`,'',`${I.labels[s]}현 ${f}프렛 ${pcName(open+f)}`)).join('')}</div>`).join('')+
-      `<div class="ear-string ear-numbers" aria-hidden="true"><span class="ear-string-name"></span>${Array.from({length:13},(_,f)=>`<span class="fret f${f}">${f}</span>`).join('')}</div>`;
+    }else{const from=quiz?0:pos*span(),shown=Array.from({length:span()+1},(_,i)=>from+i);box.innerHTML=I.strings.map((open,s)=>`<div class="ear-string"><span class="ear-string-name">${I.labels[s]}</span>${shown.map(f=>key(open+f,`fret f${f}`,'',`${I.labels[s]}현 ${f}프렛 ${pcName(open+f)}`)).join('')}</div>`).join('')+
+      `<div class="ear-string ear-numbers" aria-hidden="true"><span class="ear-string-name"></span>${shown.map(f=>`<span class="fret f${f}${[3,5,7,9,12,15,17,19,21,24].includes(f)?' dot':''}">${f}</span>`).join('')}</div>`;}
     paintBoard();
   }
   const key=(midi,cls,style='',label)=>`<button type="button" class="ear-key ${cls}" data-midi="${midi}"${style?` style="${style}"`:''} aria-label="${label||pcName(midi)+octave(midi)}"><span>${pcName(midi)}</span></button>`;
@@ -177,8 +188,7 @@
     document.querySelectorAll('[data-ear-level]').forEach(b=>{const n=Number(b.dataset.earLevel),on=n===L;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.querySelector('small').textContent=ear.best[n]?`최고 ${ear.best[n]}/${ROUND}`:'기록 없음';});
     $('earListen').classList.toggle('hidden',mode!=='listen');$('earIdle').classList.toggle('hidden',phase!=='idle');$('earAsk').classList.toggle('hidden',!active);$('earResult').classList.toggle('hidden',phase!=='result');
     $('earBoardCard').classList.toggle('hidden',!board);$('earStatsCard').classList.toggle('hidden',phase!=='idle'&&phase!=='result');
-    $('earPositions').classList.toggle('hidden',ear.inst==='piano'||active);document.querySelectorAll('#tabEar>.ear-seg').forEach(x=>x.classList.toggle('hidden',active));$('earOctaves').classList.toggle('hidden',ear.inst!=='piano'||mode!=='listen');
-    document.querySelectorAll('[data-ear-half]').forEach(b=>b.classList.toggle('on',Number(b.dataset.earHalf)===half));
+    drawPositions();document.querySelectorAll('#tabEar>.ear-seg').forEach(x=>x.classList.toggle('hidden',active));$('earOctaves').classList.toggle('hidden',ear.inst!=='piano'||mode!=='listen');
     $('earOctave').textContent=`C${pianoOct}–C${pianoOct+1}`;$('earOctDown').disabled=pianoOct<=2;$('earOctUp').disabled=pianoOct>=5;
     $('earHelp').textContent=LEVELS[L].help;$('earRefRow').classList.toggle('hidden',L===1||L===5);
     $('earNoRef').classList.toggle('on',!ear.useRef);$('earNoRef').setAttribute('aria-pressed',String(!ear.useRef));
@@ -203,9 +213,10 @@
   function setMode(m){if(mode===m)return;if(quiz)logTime();silence();quiz=null;mode=m;last=null;renderPage();}
 
   document.querySelectorAll('[data-ear-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.earMode));
-  document.querySelectorAll('[data-ear-inst]').forEach(b=>b.onclick=()=>{silence();save({inst:b.dataset.earInst});last=null;renderPage();});
+  document.querySelectorAll('[data-ear-inst]').forEach(b=>b.onclick=()=>{silence();save({inst:b.dataset.earInst});last=null;pos=0;renderPage();});
   document.querySelectorAll('[data-ear-level]').forEach(b=>b.onclick=()=>{save({level:Number(b.dataset.earLevel)});renderPage();});
-  document.querySelectorAll('[data-ear-half]').forEach(b=>b.onclick=()=>{half=Number(b.dataset.earHalf);renderPage();});
+  $('earPositions').addEventListener('click',e=>{const b=e.target.closest('[data-ear-pos]');if(b){pos=Number(b.dataset.earPos);renderPage();}});
+  wide.addEventListener?.('change',()=>{pos=0;if($('tabEar').classList.contains('active'))renderPage();});
   $('earOctDown').onclick=()=>{pianoOct=Math.max(2,pianoOct-1);renderPage();};$('earOctUp').onclick=()=>{pianoOct=Math.min(5,pianoOct+1);renderPage();};
   $('earNoRef').onclick=()=>{save({useRef:!ear.useRef});renderPage();};
   $('earBoard').addEventListener('click',e=>{const k=e.target.closest('.ear-key');if(k&&!k.disabled)tapKey(Number(k.dataset.midi));});

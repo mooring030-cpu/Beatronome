@@ -3560,7 +3560,7 @@ body[data-tab="metronome"] .undo-bar button,body[data-tab="tuner"] .undo-bar but
 .ear-page.active{display:flex!important;flex-direction:column;gap:10px}
 .ear-page>.card{margin:0!important}
 .ear-page .hidden{display:none!important}
-.ear-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ear-seg.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ear-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ear-seg.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.ear-seg.four button{padding:0 2px;font-size:clamp(11.5px,3.4vw,14px);letter-spacing:-.4px;white-space:nowrap}
 .ear-seg button{min-height:44px;border-radius:12px;background:#0e1823;color:#b9c5cf;font-size:14px;font-weight:800;border:1px solid rgba(216,182,107,.16)}
 .ear-seg button.on{background:linear-gradient(145deg,#e0b562,#c99643);color:#1a1206;border-color:#f0d18d}
 .ear-seg button:disabled:not(.on){opacity:.4}
@@ -3594,7 +3594,7 @@ body[data-tab="metronome"] .undo-bar button,body[data-tab="tuner"] .undo-bar but
 .ear-string .fret{flex:1 1 0;min-width:0}
 .ear-string button.fret{height:44px;padding:0;border-radius:8px;background:#0e1823;border:1px solid rgba(216,182,107,.16);border-right-color:rgba(216,182,107,.45);color:#d9cdb5;font-size:14px;font-weight:800}
 .ear-string button.f0{background:#1b2230;border-right:3px solid #c99643}
-.ear-numbers span.fret{text-align:center;font-size:11px;font-weight:700;color:#72818f}
+.ear-numbers span.fret{text-align:center;font-size:11px;font-weight:700;color:#72818f}.ear-numbers span.dot{color:#e0b562}
 .ear-key.home{box-shadow:inset 0 0 0 2px rgba(224,181,98,.75)}
 .ear-key.sounding{background:linear-gradient(145deg,#e0b562,#c99643)!important;color:#1a1206!important}
 .ear-key:disabled{opacity:.3}
@@ -3605,8 +3605,7 @@ body[data-tab="metronome"] .undo-bar button,body[data-tab="tuner"] .undo-bar but
 .ear-key.black{position:absolute;top:0;width:9%;height:60%;transform:translateX(-50%);background:#121a24;color:#e7dcc4;border:1px solid #000;border-radius:0 0 7px 7px;font-size:11px}
 .ear-stat{display:grid;grid-template-columns:minmax(96px,auto) minmax(0,1fr) 84px;gap:10px;align-items:center;min-height:30px}
 .ear-stat b{font-size:13px;color:#d9cdb5;white-space:nowrap}.ear-stat i{height:8px;border-radius:9px;background:#1b2936;overflow:hidden}.ear-stat em{display:block;height:100%;background:#e0b562}.ear-stat span{font-size:12px;font-weight:700;color:#9fb0bd;text-align:right;white-space:nowrap}
-@media (max-width:759px),(max-height:500px){.ear-board.low .f7,.ear-board.low .f8,.ear-board.low .f9,.ear-board.low .f10,.ear-board.low .f11,.ear-board.low .f12,.ear-board.high .f0,.ear-board.high .f1,.ear-board.high .f2,.ear-board.high .f3,.ear-board.high .f4,.ear-board.high .f5{display:none}}
-@media (min-width:760px) and (min-height:501px){#earPositions{display:none!important}.ear-board.frets{gap:5px}.ear-string{gap:5px}.ear-string button.fret{height:50px;font-size:16px}}
+@media (min-width:760px) and (min-height:501px){.ear-board.frets{gap:5px}.ear-string{gap:5px}.ear-string button.fret{height:50px;font-size:16px}}
 @media (min-width:900px){.ear-page{max-width:980px;margin-left:auto;margin-right:auto}}
 @media (max-height:700px) and (orientation:portrait){.ear-verdict{min-height:1.5em}.ear-panel{gap:7px;padding:10px 12px!important}}
 .ear-page .acc{font-style:normal;font-size:.82em;margin:0 -.13em}
@@ -3619,3 +3618,4 @@ body[data-tab="metronome"] .undo-bar button,body[data-tab="tuner"] .undo-bar but
   .ear-levels{gap:4px}.ear-levels b{font-size:11.5px;letter-spacing:-.5px}.ear-levels button{min-height:64px}
   .ear-string button.fret{height:38px}.ear-page:has(#earAsk:not(.hidden)) .ear-numbers{display:none}.ear-board.piano{height:170px}
 }
+@media (max-width:620px) and (orientation:portrait){#earListen{padding:6px 12px 9px!important;gap:1px}#earListen .ear-name{font-size:38px}.ear-page .page-title{margin-bottom:0}}

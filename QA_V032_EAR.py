@@ -28,7 +28,7 @@ def wait_n(p, n):
 def every_note_in_tune(P):
     """All board notes of all three instruments at 44.1/48 kHz are within 4 cents; A4 reference is followed; no clipping."""
     out = []; p = P({})
-    r = p.ev(r"""()=>{const bad=[];let n=0,peak=0;for(const sr of [44100,48000])for(const [inst,a,b] of [['bass',28,55],['guitar',40,76],['piano',36,84]])for(let m=a;m<=b;m++){const x=BeatronomeEar.qaRender(inst,m,sr).slice(2400,2400+16384);for(const v of x)peak=Math.max(peak,Math.abs(v));
+    r = p.ev(r"""()=>{const bad=[];let n=0,peak=0;for(const sr of [44100,48000])for(const [inst,a,b] of [['bass5',23,67],['guitar',40,76],['piano',36,84]])for(let m=a;m<=b;m++){const x=BeatronomeEar.qaRender(inst,m,sr).slice(2400,2400+16384);for(const v of x)peak=Math.max(peak,Math.abs(v));
       // energy at the harmonics of the expected pitch, compared with neighbours 1 semitone away, and fine tuning by parabolic search on the first 4 partials
       const f=440*2**((m-69)/12),mag=g=>{let c=0,s=0;const N=x.length;for(let i=0;i<N;i++){const w=.5-.5*Math.cos(2*Math.PI*i/N),t=2*Math.PI*g*i/sr;c+=x[i]*w*Math.cos(t);s+=x[i]*w*Math.sin(t);}return Math.hypot(c,s);};
       let best=0,at=0;for(let c=-60;c<=60;c+=2){const e=mag(f*2**(c/1200))+mag(2*f*2**(c/1200));if(e>best){best=e;at=c;}}n++;if(Math.abs(at)>4)bad.push([inst,m,sr,at]);}return {n,bad,peak};}""")
@@ -44,9 +44,20 @@ def every_note_in_tune(P):
 def boards_are_correct(P):
     out = []; p = P({}); p.ev(f"{API}.switchTab('ear')")
     g = lambda: p.ev("()=>[...document.querySelectorAll('#earBoard .ear-string')].filter(r=>r.querySelector('button')).map(r=>[...r.querySelectorAll('button')].map(b=>+b.dataset.midi))")
-    if g() != [[o + f for f in range(13)] for o in (43, 38, 33, 28)]: out.append(f'bass {g()}')
+    def allpos(want, n, step=6):
+        for i in range(n):
+            p.ev("i=>document.querySelector(`[data-ear-pos=\"${i}\"]`).click()", i)
+            if g() != [[o + f for f in range(i * step, (i + 1) * step + 1)] for o in want]: out.append(f'{want} position {i}: {g()}')
+        if p.ev("()=>document.querySelectorAll('[data-ear-pos]').length") != n: out.append(f'{want}: number of positions')
+    allpos((43, 38, 33, 28), 4)
+    p.ev("()=>document.querySelector('[data-ear-inst=bass5]').click()")
+    if g()[4] != list(range(23, 30)): out.append('5-string does not start at fret 0')
+    allpos((43, 38, 33, 28, 23), 4)
+    p.ev("()=>document.querySelector('[data-ear-pos=\"0\"]').click()"); p.ev("()=>document.querySelector('[data-midi=\"23\"]').click()"); p.wait(150)
+    if 'B0 · 30.9 Hz' not in p.ev("()=>document.getElementById('earInfo').textContent"): out.append('low B')
+    p.pg.set_viewport_size({'width': 1024, 'height': 768}); p.wait(200); allpos((43, 38, 33, 28, 23), 2, 12); p.pg.set_viewport_size({'width': 390, 'height': 844}); p.wait(200)
     p.ev("()=>document.querySelector('[data-ear-inst=guitar]').click()")
-    if g() != [[o + f for f in range(13)] for o in (64, 59, 55, 50, 45, 40)]: out.append('guitar')
+    allpos((64, 59, 55, 50, 45, 40), 2)
     p.ev("()=>document.querySelector('[data-ear-inst=piano]').click()")
     k = p.ev("()=>[...document.querySelectorAll('.ear-key')].map(b=>{const r=b.getBoundingClientRect();return [b.textContent,+b.dataset.midi,r.left+r.width/2];}).sort((a,b)=>a[2]-b[2])")
     if [x[1] for x in k] != list(range(60, 73)): out.append(f'piano order {k}')
@@ -59,7 +70,7 @@ def boards_are_correct(P):
 def questions_follow_the_rules(P):
     """300 questions per instrument and level: right note set, playable range, answer consistent, never three times in a row."""
     out = []; sets = {2: {0, 4, 7}, 3: {0, 2, 4, 5, 7, 9, 11}, 4: set(range(12))}
-    for inst, lo, hi in (('bass', 28, 55), ('guitar', 40, 76), ('piano', 48, 84)):
+    for inst, lo, hi in (('bass', 28, 67), ('bass5', 23, 67), ('guitar', 40, 76), ('piano', 48, 84)):
         p = P({})
         for lv in range(1, 6):
             p.ev('([i,l])=>{BeatronomeBridge.setEar({inst:i,level:l});document.dispatchEvent(new CustomEvent("beatronome:rendered"));}', [inst, lv])
@@ -86,7 +97,7 @@ def weak_notes_come_more(P):
 def full_rounds(P):
     """A whole 10-question round by tapping, for each level: score, best, statistics, next level, practice time."""
     out = []
-    for inst, lv in (('bass', 1), ('piano', 2), ('bass', 3), ('guitar', 4), ('guitar', 5)):
+    for inst, lv in (('bass', 1), ('piano', 2), ('bass5', 3), ('guitar', 4), ('guitar', 5)):
         p = openq(P, inst, lv); p.click('earStart'); p.wait(150); right = 0
         for n in range(1, 11):
             q = wait_n(p, n)
