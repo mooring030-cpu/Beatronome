@@ -95,6 +95,12 @@
     const same=x.id&&typeof x.name==='string'&&Array.isArray(x[items])&&kept.length===x[items].length&&kept.every((e,j)=>e===x[items][j]);
     return same?x:{...x,id:x.id||uid(),name:String(x.name||`${label} ${i+1}`),[items]:kept};
   });
+  const cleanEar=e=>{
+    const stats={},best={},src=isObj(e)?e:{};
+    for(const [k,v] of Object.entries(isObj(src.stats)?src.stats:{}))if(/^[1-5]:[a-z0-9]{1,5}$/.test(k)&&Array.isArray(v)){const t=Math.max(0,Math.round(finite(v[1],0)));if(t)stats[k]=[clamp(Math.round(finite(v[0],0)),0,t),t];}
+    for(let i=1;i<=5;i++){const n=Math.round(finite(isObj(src.best)?src.best[i]:0,0));if(n>0)best[i]=Math.min(10,n);}
+    return {inst:['bass','guitar','piano'].includes(src.inst)?src.inst:'bass',level:clamp(Math.round(finite(src.level,2)),1,5),useRef:src.useRef!==false,stats,best};
+  };
   const cleanChords=c=>({id:typeof c?.id==='string'&&c.id?c.id:'major251',key:clamp(Math.round(finite(c?.key,0)),0,11),move:[0,1,5,10].includes(Number(c?.move))?Number(c.move):0,tones:c?.tones!==false});
   const cleanItems=list=>(Array.isArray(list)?list:[]).filter(x=>isObj(x)&&x.id);
 
@@ -182,7 +188,7 @@
     };
   }
   function deepMerge(base,obj){
-    const merged={...base,...(obj||{}),training:{...base.training,...(obj?.training||{})},groove:{...base.groove,...(obj?.groove||{})},tuner:{...base.tuner,...(obj?.tuner||{}),custom:{...base.tuner.custom,...(obj?.tuner?.custom||{})}},practice:{...base.practice,...(obj?.practice||{})},ui:{...base.ui,...(obj?.ui||{})},library:{routines:cleanList(obj?.library?.routines,'steps','Routine'),setlists:cleanList(obj?.library?.setlists,'songs','Set List'),chordCharts:(Array.isArray(obj?.library?.chordCharts)?obj.library.chordCharts:[]).filter(x=>isObj(x)&&x.id&&typeof x.text==='string').map(x=>typeof x.name==='string'&&x.name?x:{...x,name:'내 진행'}),meterChainPresets:cleanList(obj?.library?.meterChainPresets,'meters','Chain'),knowledgeFavorites:cleanItems(obj?.library?.knowledgeFavorites),knowledgeRecent:cleanItems(obj?.library?.knowledgeRecent),practiceLogs:isObj(obj?.library?.practiceLogs)?obj.library.practiceLogs:{}}};
+    const merged={...base,...(obj||{}),training:{...base.training,...(obj?.training||{})},groove:{...base.groove,...(obj?.groove||{})},tuner:{...base.tuner,...(obj?.tuner||{}),custom:{...base.tuner.custom,...(obj?.tuner?.custom||{})}},practice:{...base.practice,...(obj?.practice||{})},ui:{...base.ui,...(obj?.ui||{})},library:{routines:cleanList(obj?.library?.routines,'steps','Routine'),setlists:cleanList(obj?.library?.setlists,'songs','Set List'),ear:cleanEar(obj?.library?.ear),chordCharts:(Array.isArray(obj?.library?.chordCharts)?obj.library.chordCharts:[]).filter(x=>isObj(x)&&x.id&&typeof x.text==='string').map(x=>typeof x.name==='string'&&x.name?x:{...x,name:'내 진행'}),meterChainPresets:cleanList(obj?.library?.meterChainPresets,'meters','Chain'),knowledgeFavorites:cleanItems(obj?.library?.knowledgeFavorites),knowledgeRecent:cleanItems(obj?.library?.knowledgeRecent),practiceLogs:isObj(obj?.library?.practiceLogs)?obj.library.practiceLogs:{}}};
     merged.beatsPerBar=clamp(Math.round(Number(merged.beatsPerBar))||4,1,16);
     merged.denominator=[2,4,8,16].includes(Number(merged.denominator))?Number(merged.denominator):4;
     merged.pattern=normalizePattern(obj?.pattern||base.pattern,merged.beatsPerBar);
@@ -467,9 +473,9 @@
     if(playing)stop();
     // v0.28: minutes practised since the change are kept (undoing a BPM edit used to erase them), and a preset brought
     // back by undo is newer than its delete mark, so a cloud merge cannot delete it again.
-    const logs=state.library?.practiceLogs,alive=new Set(presets.map(p=>p.id));
+    const logs=state.library?.practiceLogs,earNow=state.library?.ear,alive=new Set(presets.map(p=>p.id));
     state=deepMerge(defaults,old.state);trainingExpanded=state.practice.trainingExpanded;
-    if(!old.restoreLogs&&logs&&state.library)state.library.practiceLogs=logs;
+    if(!old.restoreLogs&&logs&&state.library){state.library.practiceLogs=logs;if(earNow)state.library.ear=earNow;}
     presets=old.presets.map(p=>alive.has(p.id)?p:{...p,updatedAt:Date.now()});selectedChainIndex=old.selectedChainIndex;
     selectedGenre=state.groove.genre||'Rock';ensureNormalPattern();if(state.meterChainEnabled)ensureChain();
     if(old.backing)try{window.BeatronomeBackingAPI?.restoreBackup?.(old.backing);}catch(err){console.warn('Backing Undo failed',err);}
@@ -1246,7 +1252,7 @@
     // thread to prepare future audio nodes; actual clicks remain Web Audio.
     if(!clockWorkletNode&&!clockWorkletLoading&&audioCtx.audioWorklet&&window.AudioWorkletNode){
       const workletContext=audioCtx;
-      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.31')
+      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.32')
         .then(()=>{
           if(audioCtx!==workletContext||clockWorkletNode)return;
           clockWorkletNode=new AudioWorkletNode(audioCtx,'beatronome-audio-clock');
@@ -1260,7 +1266,7 @@
         .finally(()=>{if(audioCtx===workletContext)clockWorkletLoading=null;});
     }
     if(!clockWorker&&typeof Worker!=='undefined'){
-      try{clockWorker=new Worker('./clock-worker.js?v=0.31');
+      try{clockWorker=new Worker('./clock-worker.js?v=0.32');
         clockWorker.onmessage=()=>{if(playing){if(clockDriver!=='audio-worklet')clockDriver='worker';scheduleTick();}};
         clockWorker.onerror=e=>{console.warn('Scheduler worker unavailable',e.message);clockWorker?.terminate();clockWorker=null;};
       }catch(e){console.warn('Scheduler worker unavailable',e);}
@@ -1546,7 +1552,7 @@
 
   function savePreset(){const name=$('presetName').value.trim()||`Preset ${presets.length+1}`;saveCurrentPreset(name);$('presetName').value='';}
   function loadPreset(p){if(playing)stop();applySnapshot(p,{capture:true,label:'프리셋 불러오기'});switchTab('metronome');notify(`${p.name} 불러오기 완료`);}
-  function switchTab(name){if(name!=='tuner'&&(tunerStream||tunerMicPending))stopTunerMic();closeM22Sheet();document.body.dataset.tab=name;state.ui.lastTab=name;try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(state));}catch(e){console.warn('Tab not saved',e);}$$('.tab-page').forEach(x=>x.classList.remove('active'));const page=$(`tab${name[0].toUpperCase()+name.slice(1)}`);if(page)page.classList.add('active');const direct=name==='practiceTools'?'practice':(['metronome','groove','tuner','practice','more'].includes(name)?name:'more');$$('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===direct));if(name==='sound')renderSound();if(name==='groove')renderGroove();if(name==='tuner')renderTuner();if(name==='presets')renderPresets();if(name==='practice'||name==='practiceTools')renderPractice();else if(activePractice)renderActivePractice();renderUiExtras();if(name==='chords')document.dispatchEvent(new CustomEvent('beatronome:rendered'));window.scrollTo(0,0);}
+  function switchTab(name){if(name!=='tuner'&&(tunerStream||tunerMicPending))stopTunerMic();closeM22Sheet();document.body.dataset.tab=name;state.ui.lastTab=name;try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(state));}catch(e){console.warn('Tab not saved',e);}document.dispatchEvent(new CustomEvent('beatronome:tab',{detail:{name}}));$$('.tab-page').forEach(x=>x.classList.remove('active'));const page=$(`tab${name[0].toUpperCase()+name.slice(1)}`);if(page)page.classList.add('active');const direct=name==='practiceTools'?'practice':(['metronome','groove','tuner','practice','more'].includes(name)?name:'more');$$('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===direct));if(name==='sound')renderSound();if(name==='groove')renderGroove();if(name==='tuner')renderTuner();if(name==='presets')renderPresets();if(name==='practice'||name==='practiceTools')renderPractice();else if(activePractice)renderActivePractice();renderUiExtras();if(name==='chords')document.dispatchEvent(new CustomEvent('beatronome:rendered'));window.scrollTo(0,0);}
   function updateMobileScrollDock(){const dock=$('mobileScrollDock');if(dock)dock.classList.add('hidden');document.body.classList.remove('mobile-dock-visible');}
 
   function moveDraft(arr,index,dir){const n=index+dir;if(n<0||n>=arr.length)return;[arr[index],arr[n]]=[arr[n],arr[index]];renderPractice();}
@@ -1644,7 +1650,7 @@
   function restoreResumeSession(){const r=state.practice.resumeSession;if(!r)return;const list=r.type==='routine'?state.library.routines:state.library.setlists,item=list.find(x=>x.id===r.id);if(!item)return;const max=(r.type==='routine'?item.steps:item.songs).length-1;activePractice={type:r.type,item,index:clamp(Number(r.index)||0,0,Math.max(0,max))};renderActivePractice();notify('지난 연습 세션을 복원했습니다.');}
 
   function renderGlobalSearch(q=''){const box=$('globalSearchResults');if(!box)return;const query=q.trim().toLowerCase();const items=[
-    ['메트로놈','BPM · 박자 · Training','metronome'],['그루브','Jazz · Rock · Funk · Drum','groove'],['튜너','기타 · 베이스 · Drop tuning','tuner'],['유튜브 연습','YouTube · Speed · Loop · 여기가 1박','practice'],['연습 도구','Routine · Set List · 기록','practiceTools'],['코드 진행 연습','ii–V–I · 블루스 · 직접 입력','chords'],['2·4박 클릭','재즈 연습용 백비트 클릭','metronome'],['뮤직 지식','코드 · 스케일 · 재즈','knowledge'],['매뉴얼','기능 사용법','manual'],['클릭 사운드','Basic · Digital · Boost','sound'],['프리셋','저장된 설정','presets']
+    ['메트로놈','BPM · 박자 · Training','metronome'],['그루브','Jazz · Rock · Funk · Drum','groove'],['튜너','기타 · 베이스 · Drop tuning','tuner'],['유튜브 연습','YouTube · Speed · Loop · 여기가 1박','practice'],['연습 도구','Routine · Set List · 기록','practiceTools'],['코드 진행 연습','ii–V–I · 블루스 · 직접 입력','chords'],['음감 연습','베이스 · 기타 · 피아노 · 퀴즈','ear'],['2·4박 클릭','재즈 연습용 백비트 클릭','metronome'],['뮤직 지식','코드 · 스케일 · 재즈','knowledge'],['매뉴얼','기능 사용법','manual'],['클릭 사운드','Basic · Digital · Boost','sound'],['프리셋','저장된 설정','presets']
   ];presets.forEach((p,i)=>items.push([p.name,`${p.bpm} BPM · Preset`,()=>loadPreset(p)]));state.library.routines.forEach(r=>items.push([r.name,`${r.steps.length}단계 · Routine`,()=>startRoutine(r)]));state.library.setlists.forEach(r=>items.push([r.name,`${r.songs.length}곡 · Set List`,()=>startSetlist(r)]));const filtered=items.filter(x=>!query||(x[0]+' '+x[1]).toLowerCase().includes(query)).slice(0,18);box.innerHTML='';filtered.forEach(([title,sub,action])=>{const b=document.createElement('button');b.innerHTML=`<strong>${escapeHtml(title)}</strong><span>${escapeHtml(sub)}</span>`;b.onclick=()=>{closeGlobalSearch();if(typeof action==='function')action();else switchTab(action);};box.appendChild(b);});if(query&&filtered.length<8){const b=document.createElement('button');b.innerHTML=`<strong>뮤직 지식에서 “${escapeHtml(q)}” 검색</strong><span>코드·스케일·뮤지션·이론 검색</span>`;b.onclick=()=>{closeGlobalSearch();switchTab('knowledge');setTimeout(()=>{if($('knowledgeSearch')){$('knowledgeSearch').value=q;$('knowledgeSearch').dispatchEvent(new Event('input'));}},40);};box.appendChild(b);}}
   function openGlobalSearch(){if(!$('globalSearchOverlay'))return;$('globalSearchOverlay').classList.remove('hidden');$('globalSearchInput').value='';renderGlobalSearch('');setTimeout(()=>$('globalSearchInput').focus(),40);}
   function closeGlobalSearch(){$('globalSearchOverlay')?.classList.add('hidden');}
@@ -1669,12 +1675,14 @@
   function knowledgeToggleFavorite(item){if(!item?.id)return false;const arr=state.library.knowledgeFavorites||(state.library.knowledgeFavorites=[]),exists=arr.some(x=>x.id===item.id);state.library.knowledgeFavorites=exists?arr.filter(x=>x.id!==item.id):[item,...arr].slice(0,30);persist();renderKnowledgeMemory();notify(exists?'즐겨찾기에서 제거했습니다.':'즐겨찾기에 저장했습니다.');return !exists;}
   function knowledgePractice(item){if(playing)stop();captureUndo('Knowledge 연습 시작');state.groove.genreEnabled=false;state.playbackMode='metro';if(!state.ui.bpmLocked)state.bpm=clamp(Number(item?.bpm)||100,BPM_MIN,BPM_MAX);state.subdivision=item?.type==='scale'?2:1;state.practice.countInBars=1;persist();renderAll();switchTab('metronome');notify(`${item?.label||'이론'} · ${state.bpm} BPM 연습`);}
   window.BeatronomeBridge={recordKnowledge:knowledgeRecord,toggleKnowledgeFavorite:knowledgeToggleFavorite,startKnowledgePractice:knowledgePractice,isKnowledgeFavorite:id=>(state.library.knowledgeFavorites||[]).some(x=>x.id===id),refreshKnowledgeMemory:renderKnowledgeMemory,
+    getEar:()=>JSON.parse(JSON.stringify(cleanEar(state.library.ear))),setEar:patch=>{state.library.ear=cleanEar({...cleanEar(state.library.ear),...patch});persist();return JSON.parse(JSON.stringify(state.library.ear));},
+    earAudio:async()=>{await ensureAudio();return {ctx:audioCtx,out:master};},earReferenceA:()=>state.tuner.referenceA,logEar:seconds=>addPracticeSeconds('ear',seconds),
     getChordPractice:()=>({...state.chords}),setChordPractice:patch=>{state.chords=cleanChords({...state.chords,...patch});persist();return {...state.chords};},
     getChordCharts:()=>state.library.chordCharts||[],
     saveChordChart:({id,name,text})=>{captureUndo('코드 진행 저장');const list=state.library.chordCharts||[],item={id:id||uid(),name:String(name).slice(0,60),text:String(text).slice(0,2000),updatedAt:Date.now()};state.library.chordCharts=list.some(x=>x.id===item.id)?list.map(x=>x.id===item.id?item:x):[item,...list];persist();return item.id;},
     deleteChordChart:id=>{captureUndo('코드 진행 삭제');state.library.chordCharts=(state.library.chordCharts||[]).filter(x=>x.id!==id);persist();}};
 
-  const APP_VERSION='0.31';
+  const APP_VERSION='0.32';
   let swRegistration=null;
   let offlinePreparing=false;
   let updateWorker=null;
