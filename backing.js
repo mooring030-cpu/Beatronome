@@ -26,7 +26,7 @@
   function markersFor(key){return key?(s.markers[key]||(s.markers[key]=[])):[]}
   function renderMarkers(){const key=ytTrackKey,box=$('youtubeMarkerList'),arr=markersFor(key);box.innerHTML='';if(!key){box.innerHTML='<span class="backing-empty">영상을 먼저 불러오세요.</span>';return;}if(!arr.length){box.innerHTML='<span class="backing-empty">저장된 마커가 없습니다.</span>';return;}arr.sort((a,b)=>a.time-b.time).forEach((m,i)=>{const b=document.createElement('button');b.className='backing-marker';b.innerHTML=`<b>${escapeHtml(m.name)}</b><span>${fmt(m.time)}</span><i>×</i>`;b.onclick=e=>{if(e.target.tagName==='I'){arr.splice(i,1);save();renderMarkers();return;}ytSeek(m.time);};box.appendChild(b);});}
   function escapeHtml(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));}
-  function addMarker(){const key=ytTrackKey,time=ytPlayer?.getCurrentTime?.()||0;if(!key){notify('영상을 먼저 불러오세요.');return;}const name=(prompt('마커 이름','Marker')||'').trim();if(!name)return;markersFor(key).push({name,time});save();renderMarkers();}
+  function addMarker(){const key=ytTrackKey,time=ytPlayer?.getCurrentTime?.()||0;if(!key){notify('영상을 먼저 불러오세요.');return;}if(!youtubeReady())return;const name=(prompt('마커 이름','Marker')||'').trim();if(!name)return;markersFor(key).push({name,time});save();renderMarkers();}
 
   // YouTube official IFrame API
   let ytApiPromise=null;
@@ -441,8 +441,14 @@
   $('youtubeUrl').value=s.youtube.url||'';
   $('youtubeUrl').addEventListener('input',syncYouTubeClearButton);
   syncYouTubeClearButton();
+  // v0.34: the player object exists before its functions do. Tapping in that second stopped with an error
+  // (and “영상 + 메트로놈” started the click without the video).
+  function youtubeReady(){
+    if(typeof ytPlayer?.getPlayerState==='function'&&typeof ytPlayer.playVideo==='function')return true;
+    notify(ytPlayer?'영상을 준비하고 있습니다. 잠시 후 다시 눌러주세요.':'YouTube 영상을 먼저 불러오세요.');return false;
+  }
   $('youtubePlay').onclick=()=>{
-    if(!ytPlayer){notify('YouTube 영상을 먼저 불러오세요.');return;}
+    if(!youtubeReady())return;
     const isPlaying=ytPlayer.getPlayerState()===YT.PlayerState.PLAYING;
     if(isPlaying){ytPlayer.pauseVideo();stopYoutubeMetro();}
     else{
@@ -451,7 +457,7 @@
     }
   };
   $('youtubePlayTogether').onclick=()=>{
-    if(!ytPlayer){notify('YouTube 영상을 먼저 불러오세요.');return;}
+    if(!youtubeReady())return;
     s.youtube.metroTogether=true;
     save();renderYoutubeLoop();
     startYoutubeMetro(); // must begin synchronously within the tap gesture
@@ -466,10 +472,10 @@
     renderYoutubeLoop();
     youtubeMetroStatus('메트로놈 OFF · 영상은 계속 재생됩니다.');
   };
-  $('youtubeBack5').onclick=()=>ytSeek((ytPlayer?.getCurrentTime?.()||0)-5);$('youtubeForward5').onclick=()=>ytSeek((ytPlayer?.getCurrentTime?.()||0)+5);$('youtubeSeek').oninput=e=>{const d=ytPlayer?.getDuration?.()||0;if(d)ytSeek(Number(e.target.value)/1000*d);};$('youtubeSetA').onclick=()=>{if(!ytPlayer)return;s.youtube.loopA=ytPlayer.getCurrentTime();if(Number.isFinite(s.youtube.loopB)&&s.youtube.loopB<=s.youtube.loopA)s.youtube.loopB=null;save();renderYoutubeLoop();};$('youtubeSetB').onclick=()=>{if(!ytPlayer)return;s.youtube.loopB=ytPlayer.getCurrentTime();if(!Number.isFinite(s.youtube.loopA))s.youtube.loopA=0;if(s.youtube.loopB<=s.youtube.loopA+.05){notify('END는 START보다 뒤여야 합니다.');s.youtube.loopB=null;}save();renderYoutubeLoop();};$('youtubeLoopToggle').onclick=()=>{s.youtube.loopOn=!s.youtube.loopOn;save();renderYoutubeLoop();};$('youtubeLoopClear').onclick=()=>{s.youtube.loopA=s.youtube.loopB=null;s.youtube.loopOn=false;save();renderYoutubeLoop();};$('youtubeMetroTogether').onchange=e=>{
+  $('youtubeBack5').onclick=()=>ytSeek((ytPlayer?.getCurrentTime?.()||0)-5);$('youtubeForward5').onclick=()=>ytSeek((ytPlayer?.getCurrentTime?.()||0)+5);$('youtubeSeek').oninput=e=>{const d=ytPlayer?.getDuration?.()||0;if(d)ytSeek(Number(e.target.value)/1000*d);};$('youtubeSetA').onclick=()=>{if(!youtubeReady())return;s.youtube.loopA=ytPlayer.getCurrentTime();if(Number.isFinite(s.youtube.loopB)&&s.youtube.loopB<=s.youtube.loopA)s.youtube.loopB=null;save();renderYoutubeLoop();};$('youtubeSetB').onclick=()=>{if(!youtubeReady())return;s.youtube.loopB=ytPlayer.getCurrentTime();if(!Number.isFinite(s.youtube.loopA))s.youtube.loopA=0;if(s.youtube.loopB<=s.youtube.loopA+.05){notify('END는 START보다 뒤여야 합니다.');s.youtube.loopB=null;}save();renderYoutubeLoop();};$('youtubeLoopToggle').onclick=()=>{s.youtube.loopOn=!s.youtube.loopOn;save();renderYoutubeLoop();};$('youtubeLoopClear').onclick=()=>{s.youtube.loopA=s.youtube.loopB=null;s.youtube.loopOn=false;save();renderYoutubeLoop();};$('youtubeMetroTogether').onchange=e=>{
     s.youtube.metroTogether=e.target.checked;save();
     if(!s.youtube.metroTogether)stopYoutubeMetro();
-    else if(ytPlayer?.getPlayerState?.()===YT.PlayerState.PLAYING)startYoutubeMetro();
+    else if(window.YT?.PlayerState&&ytPlayer?.getPlayerState?.()===window.YT.PlayerState.PLAYING)startYoutubeMetro();
     else youtubeMetroStatus('ON · “영상 + 메트로놈”을 누르면 두 소리를 시작합니다.');
   };$('youtubeAddMarker').onclick=addMarker;
 

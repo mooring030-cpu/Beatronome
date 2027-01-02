@@ -812,7 +812,7 @@
     const wrap=$('sequencer');wrap.innerHTML='';
     const header=document.createElement('div');header.className='seq-header-row';header.innerHTML='<div class="seq-spacer">INSTRUMENT</div><div class="seq-grid seq-numbers">'+Array.from({length:16},(_,i)=>`<span class="${[0,4,8,12].includes(i)?'downbeat':''}">${i+1}</span>`).join('')+'</div>';wrap.appendChild(header);
     DRUM_INSTRUMENTS.forEach(([key,label])=>{const inst=state.groove.instruments[key];const row=document.createElement('div');row.className='seq-row';const controls=document.createElement('div');controls.className='seq-inst-controls';controls.innerHTML=`<strong>${label}</strong><div class="seq-inst-tools"><button class="seq-mute ${inst.muted?'on':''}" title="Mute">M</button><input class="seq-vol" type="range" min="0" max="100" step="5" value="${Math.round(inst.volume*100)}" title="Volume"><span>${Math.round(inst.volume*100)}</span></div>`;controls.querySelector('.seq-mute').onclick=()=>{inst.muted=!inst.muted;persist();renderSequencer();};const vol=controls.querySelector('.seq-vol');vol.oninput=e=>{inst.volume=Number(e.target.value)/100;controls.querySelector('.seq-inst-tools span').textContent=e.target.value;persist();};
-      const sg=document.createElement('div');sg.className='seq-grid';inst.pattern.forEach((on,i)=>{const b=document.createElement('button');b.className=`seq-step${on?' on':''}${[0,4,8,12].includes(i)?' downbeat':''}${currentDrumStep===i&&playing?' current':''}`;b.dataset.step=i;b.dataset.instrument=key;b.onclick=()=>{inst.pattern[i]=inst.pattern[i]?0:1;state.groove.selectedName='Custom';persist();b.classList.toggle('on',!!inst.pattern[i]);$('selectedGrooveName').textContent=`${state.groove.genre} · Custom`;};sg.appendChild(b);});row.append(controls,sg);wrap.appendChild(row);});
+      const sg=document.createElement('div');sg.className='seq-grid';inst.pattern.forEach((on,i)=>{const b=document.createElement('button');b.className=`seq-step${on?' on':''}${[0,4,8,12].includes(i)?' downbeat':''}${currentDrumStep===i&&playing?' current':''}`;b.dataset.step=i;b.dataset.instrument=key;b.setAttribute('aria-label',`${label} ${i+1}번째 칸`);b.setAttribute('aria-pressed',String(!!on));b.onclick=()=>{inst.pattern[i]=inst.pattern[i]?0:1;state.groove.selectedName='Custom';persist();b.classList.toggle('on',!!inst.pattern[i]);b.setAttribute('aria-pressed',String(!!inst.pattern[i]));$('selectedGrooveName').textContent=`${state.groove.genre} · Custom`;};sg.appendChild(b);});row.append(controls,sg);wrap.appendChild(row);});
   }
   function updateDrumStepVisual(){document.querySelectorAll('.seq-step').forEach(el=>el.classList.toggle('current',playing&&Number(el.dataset.step)===currentDrumStep));}
 
@@ -1252,7 +1252,7 @@
     // thread to prepare future audio nodes; actual clicks remain Web Audio.
     if(!clockWorkletNode&&!clockWorkletLoading&&audioCtx.audioWorklet&&window.AudioWorkletNode){
       const workletContext=audioCtx;
-      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.33')
+      clockWorkletLoading=workletContext.audioWorklet.addModule('./audio-clock-worklet.js?v=0.34')
         .then(()=>{
           if(audioCtx!==workletContext||clockWorkletNode)return;
           clockWorkletNode=new AudioWorkletNode(audioCtx,'beatronome-audio-clock');
@@ -1266,7 +1266,7 @@
         .finally(()=>{if(audioCtx===workletContext)clockWorkletLoading=null;});
     }
     if(!clockWorker&&typeof Worker!=='undefined'){
-      try{clockWorker=new Worker('./clock-worker.js?v=0.33');
+      try{clockWorker=new Worker('./clock-worker.js?v=0.34');
         clockWorker.onmessage=()=>{if(playing){if(clockDriver!=='audio-worklet')clockDriver='worker';scheduleTick();}};
         clockWorker.onerror=e=>{console.warn('Scheduler worker unavailable',e.message);clockWorker?.terminate();clockWorker=null;};
       }catch(e){console.warn('Scheduler worker unavailable',e);}
@@ -1577,7 +1577,7 @@
       backing:window.BeatronomeBackingAPI?.getBackupData?.()||null,
       excludes:['locally selected audio/video files (reselect on destination)','cloud authentication/session']};
     const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');
-    a.href=URL.createObjectURL(blob);a.download=`Beatronome_Full_Backup_${new Date().toISOString().slice(0,10)}.json`;
+    a.href=URL.createObjectURL(blob);a.download=`Beatronome_Full_Backup_${practiceDateKey()}.json`;
     a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);notify('전체 설정/마커 백업을 저장했습니다.');
   }
   let backupPreview=null;
@@ -1636,7 +1636,14 @@
   function updateStageBeat(){if(!stageMode||!$('stageLamps'))return;const m=getSelectedMeter(),lamps=$('stageLamps');if(lamps.children.length!==m.beats){renderStage();return;}Array.from(lamps.children).forEach((el,i)=>el.classList.toggle('active',playing&&i===currentBeat));if($('stageBpm'))$('stageBpm').textContent=state.bpm;if($('stagePlay'))$('stagePlay').textContent=playing?'Ⅱ STOP':'▶ START';}
 
   function practiceDateKey(d=new Date()){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`;}
-  function addPracticeSeconds(mode,seconds){if(!seconds||seconds<1)return;const key=practiceDateKey(),logs=state.library.practiceLogs||(state.library.practiceLogs={}),row=logs[key]||(logs[key]={metronome:0,groove:0,tuner:0,total:0});row[mode]=(row[mode]||0)+seconds;row.total=(row.total||0)+seconds;persist();renderPracticeStats();}
+  function addPracticeSeconds(mode,seconds){if(!seconds||seconds<1)return;
+    // v0.34: practice across midnight belongs to both days (all of it used to go to the new day).
+    const now=new Date(),today=Math.floor((now-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/1000);
+    if(seconds>today&&seconds<86400){const y=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1),before=seconds-today;addPracticeRow(practiceDateKey(y),mode,before);addPracticeRow(practiceDateKey(now),mode,today);}
+    else addPracticeRow(practiceDateKey(now),mode,seconds);
+    persist();renderPracticeStats();
+  }
+  function addPracticeRow(key,mode,seconds){if(seconds<1)return;const logs=state.library.practiceLogs||(state.library.practiceLogs={}),row=logs[key]||(logs[key]={metronome:0,groove:0,tuner:0,total:0});row[mode]=(row[mode]||0)+seconds;row.total=(row.total||0)+seconds;}
   function startPracticeLog(mode){if(practiceLogStart)return;practiceLogStart=Date.now();practiceLogMode=mode;}
   function stopPracticeLog(){if(!practiceLogStart)return;addPracticeSeconds(practiceLogMode,Math.round((Date.now()-practiceLogStart)/1000));practiceLogStart=0;}
   // v0.28: iOS may end the app in the background without any event, which lost the whole session's minutes.
@@ -1644,7 +1651,7 @@
     if(practiceLogStart){const mode=practiceLogMode;stopPracticeLog();if(playing)startPracticeLog(mode);}
     if(tunerLogStart){addPracticeSeconds('tuner',Math.round((Date.now()-tunerLogStart)/1000));tunerLogStart=0;} // restarted when visible again
   }
-  function renderPracticeStats(){if(!$('todayPracticeStats'))return;const logs=state.library.practiceLogs||{},today=logs[practiceDateKey()]||{};const min=x=>Math.round((x||0)/60);$('todayPracticeStats').innerHTML=`<div><b>${min(today.total)}</b><span>오늘 총 분</span></div><div><b>${min(today.metronome)}</b><span>Metronome</span></div><div><b>${min(today.groove)}</b><span>Groove</span></div><div><b>${min(today.tuner)}</b><span>Tuner</span></div>`;const wrap=$('practiceWeekBars');wrap.innerHTML='';const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d);}const max=Math.max(60,...days.map(d=>(logs[practiceDateKey(d)]?.total||0)));days.forEach(d=>{const sec=logs[practiceDateKey(d)]?.total||0,el=document.createElement('div');el.innerHTML=`<i style="height:${Math.max(4,sec/max*100)}%"></i><b>${Math.round(sec/60)}</b><span>${['일','월','화','수','목','금','토'][d.getDay()]}</span>`;wrap.appendChild(el);});}
+  function renderPracticeStats(){if(!$('todayPracticeStats'))return;const logs=state.library.practiceLogs||{},today=logs[practiceDateKey()]||{};const min=x=>Math.round((x||0)/60);$('todayPracticeStats').innerHTML=`<div><b>${min(today.total)}</b><span>오늘 총 분</span></div><div><b>${min(today.metronome)}</b><span>Metronome</span></div><div><b>${min(today.groove)}</b><span>Groove</span></div><div><b>${min(today.tuner)}</b><span>Tuner</span></div><div><b>${min(today.ear)}</b><span>음감</span></div>`;const wrap=$('practiceWeekBars');wrap.innerHTML='';const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d);}const max=Math.max(60,...days.map(d=>(logs[practiceDateKey(d)]?.total||0)));days.forEach(d=>{const sec=logs[practiceDateKey(d)]?.total||0,el=document.createElement('div');el.innerHTML=`<i style="height:${Math.max(4,sec/max*100)}%"></i><b>${Math.round(sec/60)}</b><span>${['일','월','화','수','목','금','토'][d.getDay()]}</span>`;wrap.appendChild(el);});}
 
   function saveResumeSession(){if(!activePractice){state.practice.resumeSession=null;}else state.practice.resumeSession={type:activePractice.type,id:activePractice.item.id,index:activePractice.index};persist();}
   function restoreResumeSession(){const r=state.practice.resumeSession;if(!r)return;const list=r.type==='routine'?state.library.routines:state.library.setlists,item=list.find(x=>x.id===r.id);if(!item)return;const max=(r.type==='routine'?item.steps:item.songs).length-1;activePractice={type:r.type,item,index:clamp(Number(r.index)||0,0,Math.max(0,max))};renderActivePractice();notify('지난 연습 세션을 복원했습니다.');}
@@ -1682,7 +1689,7 @@
     saveChordChart:({id,name,text})=>{captureUndo('코드 진행 저장');const list=state.library.chordCharts||[],item={id:id||uid(),name:String(name).slice(0,60),text:String(text).slice(0,2000),updatedAt:Date.now()};state.library.chordCharts=list.some(x=>x.id===item.id)?list.map(x=>x.id===item.id?item:x):[item,...list];persist();return item.id;},
     deleteChordChart:id=>{captureUndo('코드 진행 삭제');state.library.chordCharts=(state.library.chordCharts||[]).filter(x=>x.id!==id);persist();}};
 
-  const APP_VERSION='0.33';
+  const APP_VERSION='0.34';
   let swRegistration=null;
   let offlinePreparing=false;
   let updateWorker=null;
@@ -2003,7 +2010,7 @@
   }
   function downloadDiagnostics(){
     const data=collectAudioDiagnostics(),blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');
-    a.href=URL.createObjectURL(blob);a.download=`Beatronome_Audio_Diagnostics_${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),800);
+    a.href=URL.createObjectURL(blob);a.download=`Beatronome_Audio_Diagnostics_${practiceDateKey()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),800);
   }
   $('audioDiagnoseRefresh').onclick=renderAudioDiagnostics;
   $('exportCloudRecovery').onclick=exportLatestCloudSafetyBackup;

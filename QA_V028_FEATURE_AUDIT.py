@@ -17,6 +17,7 @@ try{localStorage.setItem('beatronome-onboarding-done','1');localStorage.setItem(
 API = 'window.BeatronomeAPI'
 CLICK = "id=>document.getElementById(id).click()"
 TESTS = []
+TZ = __import__('os').environ.get('QA_TZ')  # e.g. Pacific/Kiritimati: local date differs from UTC for 14 hours a day
 
 
 def test(f): TESTS.append(f); return f
@@ -368,7 +369,7 @@ def main():
             if FILTER not in t.__name__: continue
             ctxs = []
             def P(seed=None, presets=None, backing=None, raw=None, init=''):
-                c = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', accept_downloads=True); ctxs.append(c)
+                c = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', accept_downloads=True, timezone_id=TZ); ctxs.append(c)
                 return Page(c, url, seed, presets, backing, raw, init)
             try: r = t(P)
             except Exception as e: r = [f'crashed: {str(e)[:300]}']

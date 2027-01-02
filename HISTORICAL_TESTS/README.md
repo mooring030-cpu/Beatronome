@@ -1,3 +1,9 @@
+# Historical QA harnesses — v0.34 (2027-01-02)
+
+- v0.33 현행 4종 보관 → 루트 `QA_V034_*`.
+
+---
+
 # Historical QA harnesses — v0.33 (2026-12-31)
 
 - v0.32 현행 4종 보관 → 루트 `QA_V033_*`. `QA_V032_EAR.py`는 루트 유지.

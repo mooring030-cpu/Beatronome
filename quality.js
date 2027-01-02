@@ -54,7 +54,7 @@
 
   const panel=panels.get('app');
   const block=document.createElement('div');block.className='card quality-report';block.id='qualityCenter';
-  block.innerHTML=`<div class="section-heading"><div><span class="eyebrow">QUALITY CENTER</span><h3>상태 진단 · 문제 보고</h3></div><span class="quality-chip">v${window.BeatronomeAPI?.getVersion?.()||'0.33'}</span></div>
+  block.innerHTML=`<div class="section-heading"><div><span class="eyebrow">QUALITY CENTER</span><h3>상태 진단 · 문제 보고</h3></div><span class="quality-chip">v${window.BeatronomeAPI?.getVersion?.()||'0.34'}</span></div>
     <p class="quality-note">메트로놈·튜너·연습 중 발생한 문제를 확인합니다. 진단 결과에는 비밀번호, 로그인 토큰, 저장한 곡명 및 프리셋 내용이 포함되지 않습니다.</p>
     <div class="quality-actions"><button type="button" id="qualityRun" class="primary">상태 진단</button><button type="button" id="qualityAudio">클릭 간격 듣기</button><button type="button" id="qualityCopy">결과 복사</button><button type="button" id="qualityDownload">진단 파일 저장</button></div>
     <pre class="quality-result" id="qualityResult" aria-live="polite">[상태 진단]을 눌러 현재 기기와 앱 상태를 확인하세요.</pre>
@@ -96,7 +96,7 @@
   }
   $('qualityRun').onclick=collect;
   $('qualityCopy').onclick=async()=>{if(!report)await collect();try{await navigator.clipboard.writeText(result.textContent);window.BeatronomeAPI?.notify?.('진단 결과가 복사되었습니다.');}catch{window.BeatronomeAPI?.notify?.('복사가 차단되었습니다. 파일 저장을 사용하세요.');}};
-  $('qualityDownload').onclick=async()=>{if(!report)await collect();const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`Beatronome_diagnostic_${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),300);};
+  $('qualityDownload').onclick=async()=>{if(!report)await collect();const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`Beatronome_diagnostic_${new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),300);};
   $('qualityRecover').onclick=()=>{const api=window.BeatronomeAPI;if(!api?.getRecoveryCount?.()){window.BeatronomeAPI?.notify?.('이 기기에 동기화 전 백업이 없습니다.');return;}if(api.restoreCloudSafetyBackup()){window.BeatronomeAPI?.notify?.('기기 백업을 복원했습니다.');collect();}};
   $('qualityAudio').onclick=async()=>{
     const Ctx=window.AudioContext||window.webkitAudioContext;

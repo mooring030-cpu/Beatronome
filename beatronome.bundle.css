@@ -3619,3 +3619,8 @@ body[data-tab="metronome"] .undo-bar button,body[data-tab="tuner"] .undo-bar but
   .ear-string button.fret{height:38px}.ear-page:has(#earAsk:not(.hidden)) .ear-numbers{display:none}.ear-board.piano{height:170px}
 }
 @media (max-width:620px) and (orientation:portrait){#earListen{padding:6px 12px 9px!important;gap:1px}#earListen .ear-name{font-size:38px}.ear-page .page-title{margin-bottom:0}}
+/* SOURCE: fix-v034.css */
+/* Beatronome v0.34 — practice log shows ear training time */
+@media (min-width:621px){.today-stats{grid-template-columns:repeat(5,1fr)!important}}
+@media (max-width:620px){.today-stats>div:first-child{grid-column:1/-1}}
+.today-stats span{font-size:11px}
